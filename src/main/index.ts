@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -19,6 +20,7 @@ import {
 } from '@shared/connections'
 import { IPC, type AppInfo } from '@shared/ipc'
 import {
+  LIMITS,
   parseConnectRequest,
   parseHostTarget,
   parseId,
@@ -114,6 +116,16 @@ function registerIpc(): void {
     platform: process.platform,
     electron: process.versions.electron,
   }))
+
+  ipcMain.handle(IPC.clipboardRead, (event): Promise<string> | string =>
+    isTrustedSender(event) ? clipboard.readText() : '',
+  )
+
+  ipcMain.on(IPC.clipboardWrite, (event, text: unknown) => {
+    if (isTrustedSender(event) && typeof text === 'string' && text.length <= LIMITS.writeMax) {
+      void clipboard.writeText(text)
+    }
+  })
 
   ipcMain.handle(IPC.sshConnect, async (event, raw: unknown): Promise<ConnectResult> => {
     if (!isTrustedSender(event)) return { ok: false, error: 'Origem não autorizada.' }

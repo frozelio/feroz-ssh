@@ -61,7 +61,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] **T7 Abas** - varias sessoes, estado por aba, atalhos, indicador
   - Aceite: abrir 3 sessoes ao mesmo tempo sem misturar saida
   - Feito: nomes distintos para abas repetidas; Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+1..9, Ctrl+Shift+W (fechar), Ctrl+Shift+T (nova) e botao do meio; "Cancelar" funciona durante "Conectando…"; menu do app reduzido ao de edicao (Ctrl+R e Ctrl+W nao derrubam mais as sessoes). e2e no app real com 3 sessoes contra o servidor local.
-  - Nao verificado: copiar e colar no terminal com o teclado de verdade depois da troca do menu.
+  - Depois da T7: menu no clique direito do terminal (Copiar, Colar, Selecionar tudo) e Ctrl+Shift+C / Ctrl+Shift+V. Ctrl+Insert e Shift+Insert ja funcionavam (confirmado pelo usuario).
   - Dependencias: T3, T6
 
 ### Checkpoint 2 (apos T7)

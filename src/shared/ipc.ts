@@ -9,6 +9,8 @@ import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshState
 /** Contrato IPC entre main e renderer. Lista fechada de canais: nada alem disto atravessa a ponte. */
 export const IPC = {
   appInfo: 'app:info',
+  clipboardRead: 'clipboard:read',
+  clipboardWrite: 'clipboard:write',
   sshConnect: 'ssh:connect',
   sshCancelConnect: 'ssh:cancel-connect',
   sshAttach: 'ssh:attach',
@@ -43,6 +45,11 @@ export type Unsubscribe = () => void
 export interface FerozApi {
   app: {
     info(): Promise<AppInfo>
+  }
+  /** Area de transferencia (so texto), para copiar e colar no terminal. */
+  clipboard: {
+    read(): Promise<string>
+    write(text: string): void
   }
   ssh: {
     connect(request: ConnectRequest): Promise<ConnectResult>

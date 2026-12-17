@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
+import { clipboardShortcut } from '../clipboard-keys'
 import { readTerminalTheme } from '../terminal-theme'
+import { ContextMenu } from './ContextMenu'
 
 interface TerminalViewProps {
   sessionId: string
@@ -11,11 +13,24 @@ interface TerminalViewProps {
 
 const MONO = "'Cascadia Code', 'Cascadia Mono', Consolas, monospace"
 
+function copySelection(term: Terminal) {
+  const text = term.getSelection()
+  if (text) window.feroz?.clipboard.write(text)
+}
+
+/** `paste` do xterm respeita o "bracketed paste": varias linhas nao sao executadas uma a uma. */
+async function pasteInto(term: Terminal) {
+  const text = await window.feroz?.clipboard.read()
+  if (text) term.paste(text)
+}
+
 /** Um terminal xterm.js ligado a uma sessao SSH. Fica montado mesmo com a aba escondida (guarda o historico). */
 export function TerminalView({ sessionId, active }: TerminalViewProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   useEffect(() => {
     const host = hostRef.current
@@ -33,6 +48,16 @@ export function TerminalView({ sessionId, active }: TerminalViewProps) {
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(host)
+    term.attachCustomKeyEventHandler((e) => {
+      const action = clipboardShortcut(e)
+      if (!action) return true
+      e.preventDefault()
+      if (e.type === 'keydown') {
+        if (action === 'copy') copySelection(term)
+        else void pasteInto(term)
+      }
+      return false
+    })
     termRef.current = term
     fitRef.current = fit
 
@@ -88,5 +113,40 @@ export function TerminalView({ sessionId, active }: TerminalViewProps) {
     termRef.current?.focus()
   }, [active])
 
-  return <div className="terminal-host" ref={hostRef} />
+  function run(action: (term: Terminal) => void) {
+    const term = termRef.current
+    if (!term) return
+    action(term)
+    term.focus()
+  }
+
+  return (
+    <>
+      <div
+        className="terminal-host"
+        ref={hostRef}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          const hasSelection = termRef.current?.hasSelection() ?? false
+          setMenu({ x: e.clientX, y: e.clientY, hasSelection })
+        }}
+      />
+      {menu && active && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={closeMenu}
+          items={[
+            {
+              label: 'Copiar',
+              disabled: !menu.hasSelection,
+              run: () => run(copySelection),
+            },
+            { label: 'Colar', run: () => run((term) => void pasteInto(term)) },
+            { label: 'Selecionar tudo', run: () => run((term) => term.selectAll()) },
+          ]}
+        />
+      )}
+    </>
+  )
 }

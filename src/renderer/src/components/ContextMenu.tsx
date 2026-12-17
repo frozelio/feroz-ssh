@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 export interface MenuItem {
   label: string
   danger?: boolean
+  disabled?: boolean
   run(): void
 }
 
@@ -31,7 +32,7 @@ export function ContextMenu({
       })
     }
     opener.current = document.activeElement as HTMLElement | null
-    ref.current?.querySelector('button')?.focus()
+    ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
   }, [x, y])
 
   useEffect(() => {
@@ -47,7 +48,9 @@ export function ContextMenu({
   }, [onClose])
 
   function onKeyDown(e: KeyboardEvent) {
-    const buttons = [...(ref.current?.querySelectorAll('button') ?? [])]
+    const buttons = [
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []),
+    ]
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
     if (e.key === 'Escape' || e.key === 'Tab') {
       opener.current?.focus()
@@ -66,6 +69,7 @@ export function ContextMenu({
           key={item.label}
           type="button"
           role="menuitem"
+          disabled={item.disabled}
           className={item.danger ? 'danger' : undefined}
           onClick={() => {
             onClose()

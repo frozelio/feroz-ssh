@@ -13,6 +13,10 @@ const api: FerozApi = {
   app: {
     info: () => ipcRenderer.invoke(IPC.appInfo),
   },
+  clipboard: {
+    read: () => ipcRenderer.invoke(IPC.clipboardRead),
+    write: (text) => ipcRenderer.send(IPC.clipboardWrite, text),
+  },
   ssh: {
     connect: (request) => ipcRenderer.invoke(IPC.sshConnect, request),
     cancelConnect: () => ipcRenderer.send(IPC.sshCancelConnect),

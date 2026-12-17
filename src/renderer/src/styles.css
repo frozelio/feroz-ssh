@@ -140,6 +140,12 @@ button {
   background: var(--surface-3);
 }
 
+.context-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: none;
+}
+
 .context-menu button.danger {
   color: var(--danger);
 }
