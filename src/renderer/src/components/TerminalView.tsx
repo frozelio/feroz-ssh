@@ -1,0 +1,92 @@
+import { useEffect, useRef } from 'react'
+import { Terminal } from '@xterm/xterm'
+import { FitAddon } from '@xterm/addon-fit'
+import '@xterm/xterm/css/xterm.css'
+import { readTerminalTheme } from '../terminal-theme'
+
+interface TerminalViewProps {
+  sessionId: string
+  active: boolean
+}
+
+const MONO = "'Cascadia Code', 'Cascadia Mono', Consolas, monospace"
+
+/** Um terminal xterm.js ligado a uma sessao SSH. Fica montado mesmo com a aba escondida (guarda o historico). */
+export function TerminalView({ sessionId, active }: TerminalViewProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const termRef = useRef<Terminal | null>(null)
+  const fitRef = useRef<FitAddon | null>(null)
+
+  useEffect(() => {
+    const host = hostRef.current
+    const api = window.feroz
+    if (!host || !api) return
+
+    const term = new Terminal({
+      fontFamily: MONO,
+      fontSize: 13,
+      lineHeight: 1.2,
+      cursorBlink: true,
+      scrollback: 5000,
+      theme: readTerminalTheme(),
+    })
+    const fit = new FitAddon()
+    term.loadAddon(fit)
+    term.open(host)
+    termRef.current = term
+    fitRef.current = fit
+
+    const safeFit = () => {
+      // Escondido (display: none) nao tem tamanho: o fit simplesmente nao faz nada.
+      try {
+        fit.fit()
+      } catch {
+        // ainda sem layout
+      }
+    }
+
+    const offData = api.ssh.onData((event) => {
+      if (event.id === sessionId) term.write(event.data)
+    })
+    const inputSub = term.onData((data) => api.ssh.write(sessionId, data))
+    const resizeSub = term.onResize(({ cols, rows }) => api.ssh.resize(sessionId, cols, rows))
+
+    safeFit()
+    // Informa o tamanho real e libera o que o main reteve (banner inicial).
+    api.ssh.resize(sessionId, term.cols, term.rows)
+    api.ssh.attach(sessionId)
+
+    const resizeObserver = new ResizeObserver(safeFit)
+    resizeObserver.observe(host)
+    const themeObserver = new MutationObserver(() => {
+      term.options.theme = readTerminalTheme()
+    })
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-style'],
+    })
+
+    return () => {
+      themeObserver.disconnect()
+      resizeObserver.disconnect()
+      resizeSub.dispose()
+      inputSub.dispose()
+      offData()
+      term.dispose()
+      termRef.current = null
+      fitRef.current = null
+    }
+  }, [sessionId])
+
+  useEffect(() => {
+    if (!active) return
+    try {
+      fitRef.current?.fit()
+    } catch {
+      // sem layout
+    }
+    termRef.current?.focus()
+  }, [active])
+
+  return <div className="terminal-host" ref={hostRef} />
+}

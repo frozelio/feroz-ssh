@@ -1,0 +1,114 @@
+# feroz-ssh: lista de tarefas
+
+Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + resultado visivel).
+
+## Fase 0: Fundacao
+- [x] **T1 Scaffold** - Electron + Vite + React + TS, ESLint/Prettier, Vitest, defaults seguros
+  - Aceite: `npm run dev` abre a janela; `npm test` passa; `contextIsolation` ligado e `nodeIntegration` desligado
+  - Verificacao: teste que le as opcoes da janela; abrir o app
+  - Dependencias: nenhuma | Arquivos: `package.json`, `src/main`, `src/preload`, `src/renderer`, config
+- [x] **T2 Tema e shell** - tokens de design, claro/escuro, layout (arvore, abas, status), fontes
+  - Aceite: alternar claro/escuro; layout responsivo ao redimensionar; contraste legivel
+  - Verificacao: capturas de tela nos dois temas
+  - Dependencias: T1
+
+### Checkpoint 0 (apos T2)
+- [x] Testes passam, app abre, usuario aprova o visual (escolhido: estilo Ambar)
+
+## Fase 1: Terminal SSH
+- [x] **T3 Sessao SSH basica** - `SshSession`, IPC tipado, aba xterm.js, senha, resize, fechar
+  - Aceite: conecta ao servidor de teste, digita comandos, ve a saida, redimensiona, fecha sem vazar
+  - Verificacao: teste de integracao com `ssh2.Server` local
+  - Feito: 107 testes passam; ponta a ponta no Electron real contra servidor local (senha errada, porta fechada, porta invalida, conexao, eco com acentos, resize, duas abas isoladas, fechar tudo, tema claro).
+  - Resolvido na T4: a chave do servidor agora e confirmada pelo usuario e guardada (known_hosts).
+  - Dependencias: T1, T2
+- [x] **T4 Autenticacao e known hosts** - chave + passphrase, Pageant/OpenSSH agent, keyboard-interactive, host key
+  - Aceite: primeira conexao pergunta e salva a chave do host; chave diferente bloqueia com aviso
+  - Verificacao: testes dos tres metodos; teste de host key trocada
+  - Feito: senha, chave (com e sem senha), agente (Pageant + pipe do OpenSSH), keyboard-interactive; known_hosts com confirmacao na primeira conexao e bloqueio de chave trocada (sem "aceitar mesmo assim"; so "Remover chave antiga"). 191 testes, e2e no app real contra servidor local.
+  - Nao verificado ainda: Pageant e agente do OpenSSH reais (so testados com agentes de mentira) -> Checkpoint 1.
+  - Dependencias: T3
+
+### Checkpoint 1 (apos T4)
+- [ ] Conectar a um servidor real por senha, chave e Pageant
+  - Agente (Pageant/ssh-agent) e senha confirmados pelo usuario em servidor real. Chave privada (com e sem senha da chave) ainda nao testada em servidor real.
+
+## Fase 2: Conexoes e armazenamento
+- [x] **T5 Modelo e armazenamento** - pastas/conexoes, CRUD, JSON versionado, `safeStorage`
+  - Aceite: dados sobrevivem a reiniciar; segredos nunca aparecem em texto no arquivo
+  - Verificacao: testes de CRUD, migracao e busca de segredo no arquivo
+  - Feito: `connections.json` (pastas aninhadas ate 8 niveis + conexoes, sem nenhum segredo) e `secrets.json` (senhas cifradas pelo safeStorage/DPAPI), ambos com gravacao atomica, copia `.bak`, quarentena de arquivo danificado e modo somente leitura para versao mais nova. IPC: `connections.*` e `ssh.connectSaved` (as senhas guardadas so existem no main). 295 testes; e2e no app real com reinicio.
+  - Cuidado conhecido: o Electron so grava a chave de cifra em `Local State` ~10 s depois de criada; por isso ela e criada na abertura do app (`warmUpCipher`). Sem isso, matar o app logo depois da primeira senha salva a tornava ilegivel.
+  - Fora do escopo da T5 (vai para T6): UI de pastas/conexoes, favoritos na tela, quick connect, pedir a senha quando `secret-missing`.
+  - Dependencias: T1
+- [ ] **T6 UI da arvore** - fatiada em 6a, 6b e 6c (cada uma fecha sozinha e deixa o app funcionando)
+  - Aceite geral: fluxo completo sem tocar em arquivo; busca filtra em tempo real
+  - Dependencias: T2, T5
+  - [x] **T6a Arvore real e conectar** - trocar os dados de exemplo (`demo.ts`) pelo `connections.list()`; pastas que abrem e fecham; duplo clique conecta com `ssh.connectSaved`; se vier `secret-missing`, pedir a senha e conectar; mostrar o `notice` e o `readOnlyReason` do snapshot; estado vazio com convite para criar a primeira conexao
+    - Aceite: conexoes salvas (criadas por script/IPC) aparecem na barra lateral e abrem uma sessao; sem senha salva, o app pede e conecta
+    - Verificacao: testes da logica da arvore (ordenar, aninhar, filtrar); e2e no app real contra o servidor local de teste, com senha salva e sem senha salva
+    - Feito: arvore vinda de `connections.list()` (`tree.ts`; `demo.ts` removido); duplo clique ou Enter conecta; o dialogo so fica aberto se faltar ou falhar algo (chave do servidor, senha ausente ou errada); avisos e estado vazio na barra lateral. 301 testes; e2e no app real contra servidor local (senha salva, sem senha, senha errada salva, busca, recolher pasta, Enter).
+    - A senha digitada ao conectar NAO e salva; o "Nova conexao" ainda so conecta (salvar e T6b). Conexao por chave ou agente salva nao foi exercitada no e2e.
+  - [ ] **T6b Criar e editar** - dialogo de conexao (nome, endereco, porta, usuario, metodo, chave, senha salva, pasta, anotacoes) e de pasta; reaproveitar o `ConnectDialog` atual; botao "Salvar" separado de "Conectar"; avisar quando `warning` vier (senha nao salva)
+    - Aceite: criar, editar e renomear conexoes e pastas pela interface; a senha digitada nunca reaparece ao reabrir (so "senha salva")
+    - Verificacao: testes de validacao do formulario; e2e: criar, reiniciar o app, a conexao continua la
+    - Feito: "Nova conexao" tem Salvar separado de Conectar; editar por lapis na linha ou F2 (conexao e pasta); botao "Nova pasta"; senha salva nunca volta para a tela ("Senha salva" + opcao de apagar). Logica em `connection-form.ts`. e2e no app real com dados isolados: criar, reiniciar, editar, apagar senha, renomear pasta, conectar sem salvar e com senha salva, temas claro e escuro. Chave e agente salvos nao foram exercitados no e2e.
+  - [ ] **T6c Organizar** - mover (arrastar ou menu), apagar com confirmacao (pasta com conteudo pergunta antes), favoritos no topo, busca em tempo real, conexao rapida (barra `usuario@host:porta`), menu de contexto
+    - Aceite: organizar uma lista de 20+ conexoes so pela interface; busca acha por nome, endereco e usuario
+    - Verificacao: testes de busca/ordenacao/mover; e2e com capturas em claro e escuro; teclado funciona (setas, Enter, F2, Delete)
+- [ ] **T7 Abas** - varias sessoes, estado por aba, atalhos, indicador
+  - Aceite: abrir 3 sessoes ao mesmo tempo sem misturar saida
+  - Dependencias: T3, T6
+
+### Checkpoint 2 (apos T7)
+- [ ] Uso diario basico funciona: salvar, organizar, abrir varias abas
+
+## Fase 4: Importar do mRemoteNG
+- [ ] **T10 Parser do confCons.xml** - so SSH1/SSH2, senha mestra, preservar pastas
+  - Aceite: fixture sintetica importa igual ao esperado; senha mestra errada falha com clareza
+  - Verificacao: testes com fixture gerada pelo mesmo algoritmo; **arquivo real so com autorizacao**
+  - Dependencias: T5
+- [ ] **T11 UI de importacao** - escolher arquivo, senha mestra, previa, importar
+  - Aceite: previa mostra o que sera criado; nada e gravado antes de confirmar
+  - Dependencias: T6, T10
+
+- [ ] **T11b Backup: exportar e importar do feroz-ssh** - arquivo unico com pastas, conexoes e (opcional) segredos
+  - Aceite: exportar sem senha de backup NAO leva segredos; com senha de backup, leva cifrado (scrypt + AES-256-GCM); importar numa instalacao limpa restaura tudo; senha de backup errada falha com clareza; nada e gravado antes de confirmar
+  - Motivo: a DPAPI do `safeStorage` prende as senhas a este usuario do Windows; sem backup proprio, trocar de PC perde as senhas
+  - Verificacao: testes de ida e volta, de senha errada e de arquivo adulterado; busca de segredo em texto no arquivo exportado
+  - Dependencias: T5, T6
+- [ ] **T11c Importar do `~/.ssh/config`** - hosts, usuario, porta e `IdentityFile`
+  - Aceite: previa do que sera criado; `Host *` e curingas nao viram conexoes; `Include`, `ProxyJump` e opcoes nao suportadas aparecem como avisos, nunca somem em silencio; nada e gravado antes de confirmar
+  - Verificacao: testes com arquivos de exemplo sinteticos (nunca o config real do usuario sem autorizacao)
+  - Dependencias: T5, T6, T11
+
+### Checkpoint 4 (apos T11c)
+- [ ] Conexoes do mRemoteNG e do `~/.ssh/config` importadas e funcionando; backup exportado e restaurado numa pasta de dados limpa
+
+## Fase 5: Polimento e entrega
+- [ ] **T12 Preferencias e atalhos** - tema, fonte, tamanho, scrollback
+  - Dependencias: T7
+- [ ] **T13 Instalador** - electron-builder (NSIS), icone, versao
+  - Aceite: instala, abre, conecta e desinstala limpo numa pasta nova; inclui `LICENSE` (GPL-2.0), `THIRD-PARTY-NOTICES` e icone proprio (possivel distribuicao futura)
+  - Dependencias: T12
+- [ ] **T14 Revisao de seguranca e testes ponta a ponta**
+  - Aceite: checklist do Electron ok; nenhuma senha em log; fluxo completo passa; `npm audit` sem criticos; instalador sem dados do usuario
+  - Dependencias: todas
+
+### Checkpoint final
+- [ ] Todos os criterios de "pronto" do plano atendidos
+
+## Depois da 1.0 (adiado): SFTP
+
+> Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.
+
+- [ ] **T8 Servico SFTP** - listar, stat, enviar, baixar, mkdir, renomear, apagar, chmod
+  - Aceite: cada operacao funciona e falha com mensagem clara
+  - Verificacao: testes contra servidor de teste
+  - Dependencias: T3
+- [ ] **T9 Painel de arquivos** - lista/arvore, arrastar e soltar, fila com progresso e cancelamento
+  - Aceite: enviar e baixar arquivo grande com progresso e cancelamento
+  - Dependencias: T7, T8
+
+### Checkpoint (apos T8 e T9)
+- [ ] SFTP completo no uso real

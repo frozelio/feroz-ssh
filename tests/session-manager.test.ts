@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest'
+import {
+  MAX_BACKLOG_CHARS,
+  MAX_SESSIONS,
+  SessionManager,
+  type SessionFactory,
+  type SessionLike,
+} from '../src/main/ssh/session-manager'
+import type { ConnectRequest, ConnectResult, SshDataEvent, SshStateEvent } from '../src/shared/ssh'
+import type { SshSessionListeners } from '../src/main/ssh/ssh-session'
+
+const request: ConnectRequest = {
+  host: 'h',
+  port: 22,
+  username: 'u',
+  auth: { method: 'password', password: 'p' },
+  cols: 80,
+  rows: 24,
+}
+
+class FakeSession implements SessionLike {
+  calls: string[] = []
+  constructor(readonly listeners: SshSessionListeners) {}
+  connect() {
+    this.calls.push('connect')
+  }
+  write(t: string) {
+    this.calls.push(`write:${t}`)
+  }
+  resize(c: number, r: number) {
+    this.calls.push(`resize:${c}x${r}`)
+  }
+  close() {
+    this.calls.push('close')
+  }
+}
+
+function setup() {
+  const data: SshDataEvent[] = []
+  const states: SshStateEvent[] = []
+  const sessions: FakeSession[] = []
+  const factory: SessionFactory = (_req, listeners) => {
+    const s = new FakeSession(listeners)
+    sessions.push(s)
+    return s
+  }
+  const manager = new SessionManager(
+    { data: (e) => data.push(e), state: (e) => states.push(e) },
+    factory,
+  )
+  /** Abre uma sessao ja conectada (o duble "conecta" logo em seguida). */
+  async function open(fingerprint?: string): Promise<string> {
+    const pending = manager.connect(request)
+    sessions.at(-1)?.listeners.onState('connecting')
+    sessions.at(-1)?.listeners.onState('connected', { fingerprint })
+    const result = await pending
+    if (!result.ok) throw new Error('esperava conexao ok: ' + result.error)
+    return result.id
+  }
+  return { manager, data, states, sessions, open }
+}
+
+describe('SessionManager.connect', () => {
+  it('so responde quando a conexao estabelece, devolvendo o id', async () => {
+    const { manager, sessions } = setup()
+    let resolvido: ConnectResult | null = null
+    const pending = manager.connect(request).then((r) => (resolvido = r))
+    await Promise.resolve()
+    expect(sessions[0]?.calls).toEqual(['connect'])
+    expect(resolvido).toBeNull() // ainda conectando
+
+    sessions[0]?.listeners.onState('connected')
+    await pending
+    expect(resolvido).toMatchObject({ ok: true })
+    expect(manager.size).toBe(1)
+  })
+
+  it('falha de autenticacao: devolve o erro, nao guarda a sessao e nao avisa o renderer', async () => {
+    const { manager, sessions, states } = setup()
+    const pending = manager.connect(request)
+    sessions[0]?.listeners.onState('connecting')
+    sessions[0]?.listeners.onState('error', { message: 'Usuário ou senha incorretos.' })
+
+    expect(await pending).toEqual({ ok: false, error: 'Usuário ou senha incorretos.' })
+    expect(manager.size).toBe(0)
+    expect(states).toEqual([])
+  })
+
+  it('queda antes de conectar tambem e falha', async () => {
+    const { manager, sessions } = setup()
+    const pending = manager.connect(request)
+    sessions[0]?.listeners.onState('closed', { message: 'Conexão encerrada.' })
+    expect(await pending).toEqual({ ok: false, error: 'Conexão encerrada.' })
+    expect(manager.size).toBe(0)
+  })
+
+  it('se criar a sessao lancar erro, responde com falha em vez de travar', async () => {
+    const manager = new SessionManager({ data: () => undefined, state: () => undefined }, () => {
+      throw new Error('boom')
+    })
+    const r = await manager.connect(request)
+    expect(r.ok).toBe(false)
+    expect(manager.size).toBe(0)
+  })
+
+  it('recusa passar do limite de sessoes', async () => {
+    const { manager, open } = setup()
+    for (let i = 0; i < MAX_SESSIONS; i++) await open()
+    const extra = await manager.connect(request)
+    expect(extra.ok).toBe(false)
+    expect(manager.size).toBe(MAX_SESSIONS)
+  })
+})
+
+describe('SessionManager: saida e estado depois de conectar', () => {
+  it('avisa o renderer do estado "connected" com a impressao digital e o id', async () => {
+    const { states, open } = setup()
+    const id = await open('SHA256:abc')
+    expect(states).toEqual([{ id, state: 'connected', fingerprint: 'SHA256:abc' }])
+  })
+
+  it('retem a saida ate o attach e entrega tudo de uma vez, na ordem', async () => {
+    const { manager, data, sessions, open } = setup()
+    const id = await open()
+    sessions[0]?.listeners.onData('bem-')
+    sessions[0]?.listeners.onData('vindo')
+    expect(data).toEqual([])
+
+    manager.attach(id)
+    expect(data).toEqual([{ id, data: 'bem-vindo' }])
+
+    sessions[0]?.listeners.onData('!')
+    expect(data.at(-1)).toEqual({ id, data: '!' })
+  })
+
+  it('attach repetido nao reenvia o que ja foi entregue', async () => {
+    const { manager, data, sessions, open } = setup()
+    const id = await open()
+    sessions[0]?.listeners.onData('x')
+    manager.attach(id)
+    manager.attach(id)
+    expect(data).toHaveLength(1)
+  })
+
+  it('limita o que fica retido', async () => {
+    const { manager, data, sessions, open } = setup()
+    const id = await open()
+    const bloco = 'a'.repeat(64 * 1024)
+    for (let i = 0; i < 20; i++) sessions[0]?.listeners.onData(bloco)
+    manager.attach(id)
+    expect(data[0]?.data.length).toBeLessThanOrEqual(MAX_BACKLOG_CHARS + bloco.length)
+  })
+
+  it('queda depois de conectar vira evento "closed" para o renderer, e a sessao segue listada', async () => {
+    const { manager, states, sessions, open } = setup()
+    const id = await open()
+    sessions[0]?.listeners.onState('closed', { message: 'Conexão encerrada pelo servidor.' })
+    expect(states.at(-1)).toEqual({
+      id,
+      state: 'closed',
+      message: 'Conexão encerrada pelo servidor.',
+    })
+    expect(manager.size).toBe(1) // some quando o renderer fecha a aba
+    manager.close(id)
+    expect(manager.size).toBe(0)
+  })
+})
+
+describe('SessionManager: comandos', () => {
+  it('write, resize e close vao para a sessao certa; id desconhecido e ignorado', async () => {
+    const { manager, sessions, open } = setup()
+    const a = await open()
+    const b = await open()
+    manager.write(a, 'ls')
+    manager.resize(b, 120, 40)
+    manager.write('nao-existe', 'x')
+    manager.close(a)
+    expect(sessions[0]?.calls).toEqual(['connect', 'write:ls', 'close'])
+    expect(sessions[1]?.calls).toEqual(['connect', 'resize:120x40'])
+    expect(manager.size).toBe(1)
+    manager.write(a, 'depois de fechada')
+    expect(sessions[0]?.calls).not.toContain('write:depois de fechada')
+  })
+
+  it('closeAll fecha todas', async () => {
+    const { manager, sessions, open } = setup()
+    await open()
+    await open()
+    manager.closeAll()
+    expect(manager.size).toBe(0)
+    expect(sessions.every((s) => s.calls.includes('close'))).toBe(true)
+  })
+})

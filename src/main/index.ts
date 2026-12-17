@@ -1,0 +1,242 @@
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  session,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+} from 'electron'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import {
+  parseConnectionInput,
+  parseDeleteFolder,
+  parseFolderInput,
+  parseSavedConnect,
+  type ConnectionsResult,
+} from '@shared/connections'
+import { IPC, type AppInfo } from '@shared/ipc'
+import {
+  parseConnectRequest,
+  parseHostTarget,
+  parseId,
+  parsePromptAnswer,
+  parseResize,
+  parseWrite,
+  type ConnectResult,
+} from '@shared/ssh'
+import { electronCipher, warmUpCipher } from './connections/electron-cipher'
+import { ConnectionService } from './connections/service'
+import { ConnectionStore } from './connections/store'
+import { SecretVault } from './connections/vault'
+import { createHostKeyPolicy } from './ssh/host-key-policy'
+import { KnownHosts } from './ssh/known-hosts'
+import { Prompter } from './ssh/prompter'
+import { SessionManager, createSshFactory } from './ssh/session-manager'
+import { createWindowOptions, isAllowedNavigation } from './window-options'
+
+const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+
+let mainWindow: BrowserWindow | null = null
+
+function sendToRenderer(channel: string, payload: unknown): void {
+  const wc = mainWindow?.webContents
+  if (wc && !wc.isDestroyed()) wc.send(channel, payload)
+}
+
+// Criados quando o app esta pronto (precisam do caminho de dados do usuario).
+let sessions: SessionManager
+let knownHosts: KnownHosts
+let prompter: Prompter
+let connections: ConnectionService
+
+function createServices(): void {
+  warmUpCipher()
+  knownHosts = new KnownHosts(join(app.getPath('userData'), 'known_hosts.json'))
+  prompter = new Prompter((event) => sendToRenderer(IPC.sshPrompt, event))
+  connections = new ConnectionService(
+    new ConnectionStore(join(app.getPath('userData'), 'connections.json')),
+    new SecretVault(join(app.getPath('userData'), 'secrets.json'), electronCipher),
+  )
+  sessions = new SessionManager(
+    {
+      data: (event) => sendToRenderer(IPC.sshData, event),
+      state: (event) => sendToRenderer(IPC.sshState, event),
+    },
+    createSshFactory({
+      verifyHostKey: createHostKeyPolicy(knownHosts, prompter),
+      promptInteractive: (question) => prompter.askInteractive(question),
+    }),
+  )
+}
+
+function stopEverything(): void {
+  prompter?.cancelAll()
+  sessions?.closeAll()
+}
+
+/** So aceita mensagens vindas da pagina do proprio app. */
+function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
+  const url = event.senderFrame?.url ?? ''
+  return isAllowedNavigation(url, devServerUrl)
+}
+
+function createWindow(): BrowserWindow {
+  const win = new BrowserWindow(createWindowOptions(join(__dirname, '../preload/index.js')))
+  mainWindow = win
+
+  win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    stopEverything()
+    if (mainWindow === win) mainWindow = null
+  })
+
+  // Nenhuma janela nova e nenhuma navegacao para fora do app.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!isAllowedNavigation(url, devServerUrl)) event.preventDefault()
+  })
+
+  if (devServerUrl) {
+    void win.loadURL(devServerUrl)
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+  return win
+}
+
+function registerIpc(): void {
+  ipcMain.handle(IPC.appInfo, (): AppInfo => ({
+    name: app.getName(),
+    version: app.getVersion(),
+    platform: process.platform,
+    electron: process.versions.electron,
+  }))
+
+  ipcMain.handle(IPC.sshConnect, async (event, raw: unknown): Promise<ConnectResult> => {
+    if (!isTrustedSender(event)) return { ok: false, error: 'Origem não autorizada.' }
+    const parsed = parseConnectRequest(raw)
+    if (!parsed.ok) return { ok: false, error: parsed.error }
+    return sessions.connect(parsed.value)
+  })
+
+  ipcMain.on(IPC.sshAttach, (event, raw: unknown) => {
+    const p = parseId(raw)
+    if (isTrustedSender(event) && p.ok) sessions.attach(p.value.id)
+  })
+
+  ipcMain.on(IPC.sshWrite, (event, raw: unknown) => {
+    const p = parseWrite(raw)
+    if (isTrustedSender(event) && p.ok) sessions.write(p.value.id, p.value.data)
+  })
+
+  ipcMain.on(IPC.sshResize, (event, raw: unknown) => {
+    const p = parseResize(raw)
+    if (isTrustedSender(event) && p.ok) sessions.resize(p.value.id, p.value.cols, p.value.rows)
+  })
+
+  ipcMain.on(IPC.sshClose, (event, raw: unknown) => {
+    const p = parseId(raw)
+    if (isTrustedSender(event) && p.ok) sessions.close(p.value.id)
+  })
+
+  ipcMain.on(IPC.sshPromptAnswer, (event, raw: unknown) => {
+    const p = parsePromptAnswer(raw)
+    if (isTrustedSender(event) && p.ok) prompter.answer(p.value.requestId, p.value.value)
+  })
+
+  ipcMain.handle(IPC.sshPickKey, async (event): Promise<string | null> => {
+    if (!isTrustedSender(event) || !mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Escolher chave privada',
+      defaultPath: join(homedir(), '.ssh'),
+      properties: ['openFile', 'showHiddenFiles'],
+    })
+    return result.canceled ? null : (result.filePaths[0] ?? null)
+  })
+
+  ipcMain.handle(IPC.sshConnectSaved, async (event, raw: unknown): Promise<ConnectResult> => {
+    if (!isTrustedSender(event)) return { ok: false, error: 'Origem não autorizada.' }
+    const parsed = parseSavedConnect(raw)
+    if (!parsed.ok) return { ok: false, error: parsed.error }
+    const built = connections.buildConnectRequest(
+      parsed.value.id,
+      parsed.value.cols,
+      parsed.value.rows,
+    )
+    if (!built.ok)
+      return { ok: false, error: built.error, ...(built.code ? { code: built.code } : {}) }
+    return sessions.connect(built.request)
+  })
+
+  const untrusted: ConnectionsResult = { ok: false, error: 'Origem não autorizada.' }
+
+  ipcMain.handle(IPC.connectionsList, (event): ConnectionsResult => {
+    return isTrustedSender(event) ? connections.list() : untrusted
+  })
+
+  ipcMain.handle(IPC.connectionsSave, (event, raw: unknown): ConnectionsResult => {
+    if (!isTrustedSender(event)) return untrusted
+    const parsed = parseConnectionInput(raw)
+    return parsed.ok ? connections.saveConnection(parsed.value) : { ok: false, error: parsed.error }
+  })
+
+  ipcMain.handle(IPC.connectionsDelete, (event, raw: unknown): ConnectionsResult => {
+    if (!isTrustedSender(event)) return untrusted
+    const parsed = parseId(raw)
+    return parsed.ok
+      ? connections.deleteConnection(parsed.value.id)
+      : { ok: false, error: parsed.error }
+  })
+
+  ipcMain.handle(IPC.folderSave, (event, raw: unknown): ConnectionsResult => {
+    if (!isTrustedSender(event)) return untrusted
+    const parsed = parseFolderInput(raw)
+    return parsed.ok ? connections.saveFolder(parsed.value) : { ok: false, error: parsed.error }
+  })
+
+  ipcMain.handle(IPC.folderDelete, (event, raw: unknown): ConnectionsResult => {
+    if (!isTrustedSender(event)) return untrusted
+    const parsed = parseDeleteFolder(raw)
+    return parsed.ok ? connections.deleteFolder(parsed.value) : { ok: false, error: parsed.error }
+  })
+
+  ipcMain.handle(IPC.sshForgetHostKey, (event, raw: unknown): boolean => {
+    if (!isTrustedSender(event)) return false
+    const p = parseHostTarget(raw)
+    return p.ok ? knownHosts.forget(p.value.host, p.value.port) : false
+  })
+}
+
+// Uma unica instancia do app.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const [win] = BrowserWindow.getAllWindows()
+    if (win) {
+      if (win.isMinimized()) win.restore()
+      win.focus()
+    }
+  })
+
+  void app.whenReady().then(() => {
+    // Nega qualquer pedido de permissao do renderer (camera, notificacoes, etc.).
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
+      callback(false),
+    )
+    createServices()
+    registerIpc()
+    createWindow()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+
+  app.on('before-quit', () => stopEverything())
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

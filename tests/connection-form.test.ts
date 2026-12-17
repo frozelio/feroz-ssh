@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import type { Folder, SavedConnection } from '@shared/connections'
+import {
+  buildConnectionInput,
+  emptyForm,
+  folderOptions,
+  formFromSaved,
+  type ConnectionForm,
+} from '../src/renderer/src/connection-form'
+
+const base: ConnectionForm = { ...emptyForm(), host: 'srv.local', username: 'ana' }
+
+const saved: SavedConnection = {
+  id: 'c1',
+  name: 'Banco',
+  host: 'db.local',
+  port: 2222,
+  username: 'ana',
+  auth: { method: 'password' },
+  folderId: 'p1',
+  favorite: true,
+  notes: 'nota',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  hasPassword: true,
+  hasPassphrase: false,
+}
+
+function input(form: ConnectionForm, existing?: SavedConnection) {
+  const r = buildConnectionInput(form, existing)
+  if (!r.ok) throw new Error(r.error)
+  return r.value
+}
+
+describe('buildConnectionInput', () => {
+  it('usa o endereco como nome quando o nome fica em branco', () => {
+    expect(input(base).name).toBe('srv.local')
+    expect(input({ ...base, port: '2200' }).name).toBe('srv.local:2200')
+  })
+
+  it('so envia a senha quando foi digitada', () => {
+    expect(input(base).secrets).toBeUndefined()
+    expect(input({ ...base, password: 'abc' }).secrets).toEqual({ password: 'abc' })
+  })
+
+  it('editar sem mexer na senha mantem a guardada, o favorito e o id', () => {
+    const value = input(formFromSaved(saved), saved)
+    expect(value.secrets).toBeUndefined()
+    expect(value).toMatchObject({ id: 'c1', favorite: true, folderId: 'p1', port: 2222 })
+  })
+
+  it('o formulario de edicao nunca traz segredo preenchido', () => {
+    const form = formFromSaved(saved)
+    expect(form.password).toBe('')
+    expect(form.passphrase).toBe('')
+  })
+
+  it('apagar a senha salva manda null, mesmo com algo digitado', () => {
+    const form = { ...formFromSaved(saved), password: 'x', forgetPassword: true }
+    expect(input(form, saved).secrets).toEqual({ password: null })
+  })
+
+  it('chave: envia o caminho e a senha da chave, nunca a senha de login', () => {
+    const value = input({
+      ...base,
+      method: 'key',
+      keyPath: 'C:/k/id',
+      passphrase: 'frase',
+      password: 'sobrou',
+    })
+    expect(value.auth).toEqual({ method: 'key', keyPath: 'C:/k/id' })
+    expect(value.secrets).toEqual({ passphrase: 'frase' })
+  })
+
+  it('agente nao envia segredo', () => {
+    expect(input({ ...base, method: 'agent', password: 'x' }).secrets).toBeUndefined()
+  })
+
+  it('pasta vazia vira raiz', () => {
+    expect(input(base).folderId).toBeNull()
+  })
+
+  it.each([
+    [{ host: '' }, /endereço/],
+    [{ username: ' ' }, /usuário/],
+    [{ port: '' }, /porta/],
+    [{ port: '70000' }, /porta/],
+    [{ method: 'key' as const, keyPath: '' }, /chave privada/],
+  ])('recusa %o com mensagem', (patch, message) => {
+    const r = buildConnectionInput({ ...base, ...patch })
+    expect(r.ok ? '' : r.error).toMatch(message)
+  })
+})
+
+describe('folderOptions', () => {
+  const folders: Folder[] = [
+    { id: 'b', name: 'Beta', parentId: null },
+    { id: 'a', name: 'Alfa', parentId: null },
+    { id: 'a1', name: 'Filha', parentId: 'a' },
+  ]
+
+  it('lista em ordem de arvore, com o nivel de cada pasta', () => {
+    expect(folderOptions(folders)).toEqual([
+      { id: 'a', name: 'Alfa', depth: 0 },
+      { id: 'a1', name: 'Filha', depth: 1 },
+      { id: 'b', name: 'Beta', depth: 0 },
+    ])
+  })
+
+  it('ao mover uma pasta, ela e as filhas nao aparecem como destino', () => {
+    expect(folderOptions(folders, 'a').map((f) => f.id)).toEqual(['b'])
+  })
+})

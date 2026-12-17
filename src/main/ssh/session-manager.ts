@@ -1,0 +1,175 @@
+import { randomUUID } from 'node:crypto'
+import type { ConnectRequest, ConnectResult, SshDataEvent, SshStateEvent } from '@shared/ssh'
+import {
+  SshSession,
+  type SessionInfo,
+  type SshSessionDeps,
+  type SshSessionListeners,
+} from './ssh-session'
+
+/** O que o renderer recebe depois de conectado: so mensagem e impressao digital. */
+function publicInfo(info?: SessionInfo): { message?: string; fingerprint?: string } {
+  return {
+    ...(info?.message !== undefined ? { message: info.message } : {}),
+    ...(info?.fingerprint !== undefined ? { fingerprint: info.fingerprint } : {}),
+  }
+}
+
+export const MAX_SESSIONS = 20
+/** Limite do que fica guardado ate o renderer assumir a sessao (evita crescer sem fim). */
+export const MAX_BACKLOG_CHARS = 256 * 1024
+
+/** Contrato minimo de uma sessao, para poder trocar por um duble nos testes. */
+export interface SessionLike {
+  connect(): void | Promise<void>
+  write(text: string): void
+  resize(cols: number, rows: number): void
+  close(): void
+}
+
+export type SessionFactory = (
+  request: ConnectRequest,
+  listeners: SshSessionListeners,
+) => SessionLike
+
+export interface ManagerEvents {
+  data(event: SshDataEvent): void
+  state(event: SshStateEvent): void
+}
+
+interface Entry {
+  session: SessionLike
+  /** Ja conectou: so a partir daqui o renderer ouve falar da sessao. */
+  opened: boolean
+  attached: boolean
+  backlog: string
+}
+
+/**
+ * Guarda as sessoes abertas e traduz os eventos delas para o renderer.
+ *
+ * - connect() so responde quando a conexao esta estabelecida (ou falhou), para o dialogo
+ *   poder mostrar "senha incorreta" sem criar aba.
+ * - A saida fica retida ate o renderer chamar attach(), para nao perder o banner inicial.
+ */
+export class SessionManager {
+  private readonly entries = new Map<string, Entry>()
+
+  constructor(
+    private readonly events: ManagerEvents,
+    private readonly factory: SessionFactory,
+  ) {}
+
+  get size(): number {
+    return this.entries.size
+  }
+
+  connect(request: ConnectRequest): Promise<ConnectResult> {
+    if (this.entries.size >= MAX_SESSIONS) {
+      return Promise.resolve({
+        ok: false,
+        error: `Limite de ${MAX_SESSIONS} sessões abertas atingido.`,
+      })
+    }
+
+    const id = randomUUID()
+    return new Promise<ConnectResult>((resolve) => {
+      const entry: Entry = {
+        session: undefined as unknown as SessionLike,
+        opened: false,
+        attached: false,
+        backlog: '',
+      }
+
+      const listeners: SshSessionListeners = {
+        onData: (text) => {
+          if (entry.attached) {
+            this.events.data({ id, data: text })
+          } else if (entry.backlog.length < MAX_BACKLOG_CHARS) {
+            entry.backlog += text
+          }
+        },
+        onState: (state, info) => {
+          if (entry.opened) {
+            this.events.state({ id, state, ...publicInfo(info) })
+            return
+          }
+          if (state === 'connected') {
+            entry.opened = true
+            this.events.state({ id, state, ...publicInfo(info) })
+            resolve({ ok: true, id })
+          } else if (state === 'error' || state === 'closed') {
+            this.entries.delete(id)
+            resolve({
+              ok: false,
+              error: info?.message ?? 'Não foi possível conectar ao servidor.',
+              ...(info?.code ? { code: info.code } : {}),
+              ...(info?.hostKeyChange ? { hostKeyChange: info.hostKeyChange } : {}),
+            })
+          }
+        },
+      }
+
+      try {
+        entry.session = this.factory(request, listeners)
+      } catch {
+        resolve({ ok: false, error: 'Não foi possível iniciar a conexão.' })
+        return
+      }
+      this.entries.set(id, entry)
+      // connect() nunca lanca (os erros viram estado "error"); o catch cobre so um defeito inesperado.
+      Promise.resolve(entry.session.connect()).catch(() =>
+        listeners.onState('error', { message: 'Não foi possível conectar ao servidor.' }),
+      )
+    })
+  }
+
+  /** O renderer ja esta ouvindo: entrega o que ficou retido e segue em tempo real. */
+  attach(id: string): void {
+    const entry = this.entries.get(id)
+    if (!entry || entry.attached) return
+    entry.attached = true
+    if (entry.backlog.length > 0) {
+      const data = entry.backlog
+      entry.backlog = ''
+      this.events.data({ id, data })
+    }
+  }
+
+  write(id: string, data: string): void {
+    this.entries.get(id)?.session.write(data)
+  }
+
+  resize(id: string, cols: number, rows: number): void {
+    this.entries.get(id)?.session.resize(cols, rows)
+  }
+
+  /** Fecha e esquece a sessao (o renderer fechou a aba). */
+  close(id: string): void {
+    const entry = this.entries.get(id)
+    if (!entry) return
+    this.entries.delete(id)
+    entry.session.close()
+  }
+
+  closeAll(): void {
+    for (const id of [...this.entries.keys()]) this.close(id)
+  }
+}
+
+/** Fabrica real: cada sessao recebe as mesmas regras (chave do servidor, perguntas ao usuario). */
+export function createSshFactory(deps: SshSessionDeps): SessionFactory {
+  return (request, listeners) =>
+    new SshSession(
+      {
+        host: request.host,
+        port: request.port,
+        username: request.username,
+        auth: request.auth,
+        cols: request.cols,
+        rows: request.rows,
+      },
+      listeners,
+      deps,
+    )
+}

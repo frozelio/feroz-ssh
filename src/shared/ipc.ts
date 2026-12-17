@@ -1,0 +1,77 @@
+import type {
+  ConnectionInput,
+  ConnectionsResult,
+  DeleteFolderRequest,
+  FolderInput,
+} from './connections'
+import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshStateEvent } from './ssh'
+
+/** Contrato IPC entre main e renderer. Lista fechada de canais: nada alem disto atravessa a ponte. */
+export const IPC = {
+  appInfo: 'app:info',
+  sshConnect: 'ssh:connect',
+  sshAttach: 'ssh:attach',
+  sshWrite: 'ssh:write',
+  sshResize: 'ssh:resize',
+  sshClose: 'ssh:close',
+  sshData: 'ssh:data',
+  sshState: 'ssh:state',
+  sshPrompt: 'ssh:prompt',
+  sshPromptAnswer: 'ssh:prompt-answer',
+  sshPickKey: 'ssh:pick-key',
+  sshForgetHostKey: 'ssh:forget-host-key',
+  sshConnectSaved: 'ssh:connect-saved',
+  connectionsList: 'connections:list',
+  connectionsSave: 'connections:save',
+  connectionsDelete: 'connections:delete',
+  folderSave: 'connections:folder-save',
+  folderDelete: 'connections:folder-delete',
+} as const
+
+export type IpcChannel = (typeof IPC)[keyof typeof IPC]
+
+export interface AppInfo {
+  name: string
+  version: string
+  platform: string
+  electron: string
+}
+
+export type Unsubscribe = () => void
+
+export interface FerozApi {
+  app: {
+    info(): Promise<AppInfo>
+  }
+  ssh: {
+    connect(request: ConnectRequest): Promise<ConnectResult>
+    /** Avisa que o terminal ja esta ouvindo; o main entrega o que ficou retido. */
+    attach(id: string): void
+    write(id: string, data: string): void
+    resize(id: string, cols: number, rows: number): void
+    close(id: string): void
+    onData(listener: (event: SshDataEvent) => void): Unsubscribe
+    onState(listener: (event: SshStateEvent) => void): Unsubscribe
+    /** Perguntas do main durante a conexao (confirmar chave do servidor, codigo de verificacao). */
+    onPrompt(listener: (event: PromptEvent) => void): Unsubscribe
+    /**
+     * Responde a uma pergunta: `true`/`false` para a chave do servidor; a lista de respostas
+     * (ou `null` para cancelar) para a verificacao interativa.
+     */
+    answerPrompt(requestId: string, value: boolean | string[] | null): void
+    /** Abre o seletor de arquivos do sistema e devolve o caminho, ou null se cancelou. */
+    pickKeyFile(): Promise<string | null>
+    /** Remove a chave guardada de um servidor (depois de ela ter mudado). Devolve se havia algo. */
+    forgetHostKey(host: string, port: number): Promise<boolean>
+    /** Conecta usando uma conexao salva; as senhas guardadas sao usadas so no main. */
+    connectSaved(id: string, cols: number, rows: number): Promise<ConnectResult>
+  }
+  connections: {
+    list(): Promise<ConnectionsResult>
+    /** Cria (sem `id`) ou altera (com `id`) uma conexao. Segredos so entram em `secrets`. */
+    save(input: ConnectionInput): Promise<ConnectionsResult>
+    remove(id: string): Promise<ConnectionsResult>
+    saveFolder(input: FolderInput): Promise<ConnectionsResult>
+    removeFolder(request: DeleteFolderRequest): Promise<ConnectionsResult>
+  }
+}
