@@ -14,7 +14,17 @@ import { activateTab, closeTab, openTab, type TabsState } from './sessions'
 import { connectionStatus, usesSavedAuth } from './tree'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
 import { FolderDialog } from './components/FolderDialog'
+import { ContextMenu, type MenuItem } from './components/ContextMenu'
+import { ConfirmDelete, MoveDialog } from './components/OrganizeDialogs'
 import { Sidebar } from './components/Sidebar'
+import type { Item } from './components/TreeItem'
+import {
+  describeDeletion,
+  moveConnection,
+  moveFolder,
+  toggleFavorite,
+  type QuickTarget,
+} from './organize'
 import { StatusBar } from './components/StatusBar'
 import { Tabs } from './components/Tabs'
 import { EmptyState, SessionPanel, type LiveState, type SessionInfo } from './components/Workspace'
@@ -83,7 +93,11 @@ export function App() {
   const [dialog, setDialog] = useState<{
     saved?: SavedConnection
     editing?: SavedConnection
+    prefill?: QuickTarget
   } | null>(null)
+  const [menu, setMenu] = useState<{ item: Item; x: number; y: number } | null>(null)
+  const [deleting, setDeleting] = useState<Item | null>(null)
+  const [moving, setMoving] = useState<Item | null>(null)
   const [folderDialog, setFolderDialog] = useState<{ folder?: Folder } | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   const { snapshot, error, apply } = useConnections()
@@ -171,6 +185,100 @@ export function App() {
     return null
   }
 
+  const findConnection = (id: string) => snapshot?.connections.find((c) => c.id === id)
+  const findFolder = (id: string) => snapshot?.folders.find((f) => f.id === id)
+
+  /** Gravacao sem dialogo proprio: a falha aparece na barra lateral. */
+  async function change(request: Promise<ConnectionsResult>) {
+    const result = await apply(request)
+    setWarning(result.ok ? (result.warning ?? null) : result.error)
+  }
+
+  function moveItem(item: Item, folderId: string | null) {
+    const api = window.feroz
+    if (!api || !snapshot) return
+    if (item.kind === 'folder') {
+      const input = moveFolder(snapshot.folders, item.id, folderId)
+      if (input) void change(api.connections.saveFolder(input))
+    } else {
+      const connection = findConnection(item.id)
+      const input = connection && moveConnection(connection, folderId)
+      if (input) void change(api.connections.save(input))
+    }
+  }
+
+  function deleteItem(item: Item) {
+    const api = window.feroz
+    setDeleting(null)
+    if (!api) return
+    void change(
+      item.kind === 'folder'
+        ? api.connections.removeFolder({ id: item.id, cascade: true })
+        : api.connections.remove(item.id),
+    )
+  }
+
+  function editItem(item: Item) {
+    if (item.kind === 'folder') {
+      const folder = findFolder(item.id)
+      if (folder) setFolderDialog({ folder })
+    } else {
+      const editing = findConnection(item.id)
+      if (editing) setDialog({ editing })
+    }
+  }
+
+  function menuItems(item: Item): MenuItem[] {
+    const canEdit = !!snapshot && !snapshot.readOnlyReason
+    const connection = item.kind === 'connection' ? findConnection(item.id) : undefined
+    const items: MenuItem[] = []
+    if (connection) items.push({ label: 'Conectar', run: () => openSaved(connection) })
+    if (!canEdit) return items
+    items.push({ label: 'Editar', run: () => editItem(item) })
+    if (connection) {
+      items.push({
+        label: connection.favorite ? 'Tirar dos favoritos' : 'Marcar como favorito',
+        run: () => {
+          const api = window.feroz
+          if (api) void change(api.connections.save(toggleFavorite(connection)))
+        },
+      })
+    }
+    items.push({ label: 'Mover para…', run: () => setMoving(item) })
+    items.push({ label: 'Apagar…', danger: true, run: () => setDeleting(item) })
+    return items
+  }
+
+  function deletionText(item: Item): { title: string; message: string; action: string } {
+    if (item.kind === 'connection') {
+      return {
+        title: 'Apagar conexão',
+        message: `Apagar “${findConnection(item.id)?.name}” e a senha salva dela? Não dá para desfazer.`,
+        action: 'Apagar',
+      }
+    }
+    const name = findFolder(item.id)?.name
+    const inside = describeDeletion(item.id, snapshot?.folders ?? [], snapshot?.connections ?? [])
+    const parts = [
+      inside.connections > 0
+        ? `${inside.connections} ${inside.connections === 1 ? 'conexão' : 'conexões'}`
+        : null,
+      inside.folders > 0
+        ? `${inside.folders} ${inside.folders === 1 ? 'subpasta' : 'subpastas'}`
+        : null,
+    ].filter(Boolean)
+    return parts.length === 0
+      ? { title: 'Apagar pasta', message: `Apagar a pasta vazia “${name}”?`, action: 'Apagar' }
+      : {
+          title: 'Apagar pasta e conteúdo',
+          message: `A pasta “${name}” tem ${parts.join(' e ')}. Tudo será apagado, com as senhas salvas. Não dá para desfazer.`,
+          action: 'Apagar tudo',
+        }
+  }
+
+  const movingFolder = moving?.kind === 'folder' ? findFolder(moving.id) : undefined
+  const movingConnection = moving?.kind === 'connection' ? findConnection(moving.id) : undefined
+
   function close(id: string) {
     window.feroz?.ssh.close(id)
     setTabState((s) => closeTab(s, id))
@@ -204,8 +312,11 @@ export function App() {
           onOpen={openSaved}
           onNew={() => setDialog({})}
           onNewFolder={() => setFolderDialog({})}
-          onEdit={(connection) => setDialog({ editing: connection })}
-          onEditFolder={(folder) => setFolderDialog({ folder })}
+          onQuickConnect={(prefill) => setDialog({ prefill })}
+          onEdit={editItem}
+          onDelete={setDeleting}
+          onMenu={(item, x, y) => setMenu({ item, x, y })}
+          onDropInto={moveItem}
         />
         <main className="panel main">
           {hasTabs && (
@@ -238,12 +349,41 @@ export function App() {
         <ConnectDialog
           saved={dialog.saved}
           editing={dialog.editing}
+          prefill={dialog.prefill}
           folders={snapshot?.folders ?? []}
           canSave={!!snapshot && !snapshot.readOnlyReason}
           encryptionAvailable={snapshot?.encryptionAvailable ?? true}
           onSave={saveConnection}
           onSubmit={connect}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems(menu.item)}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmDelete
+          {...deletionText(deleting)}
+          onConfirm={() => deleteItem(deleting)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+      {moving && (
+        <MoveDialog
+          name={movingFolder?.name ?? movingConnection?.name ?? ''}
+          folders={snapshot?.folders ?? []}
+          current={movingFolder?.parentId ?? movingConnection?.folderId ?? null}
+          excludeId={movingFolder?.id}
+          onMove={(folderId) => {
+            moveItem(moving, folderId)
+            setMoving(null)
+          }}
+          onClose={() => setMoving(null)}
         />
       )}
       {folderDialog && (

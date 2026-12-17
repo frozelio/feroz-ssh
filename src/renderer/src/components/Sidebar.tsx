@@ -1,14 +1,23 @@
-import { useMemo, useState } from 'react'
-import type { ConnectionsSnapshot, Folder, SavedConnection } from '@shared/connections'
+import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import type { ConnectionsSnapshot, SavedConnection } from '@shared/connections'
 import type { SessionState } from '@shared/ssh'
-import { buildTree, filterTree, type TreeNode } from '../tree'
+import { favoritesOf, parseQuickConnect, type QuickTarget } from '../organize'
+import { buildTree, filterTree } from '../tree'
 import { Icon } from './Icon'
+import {
+  ConnectionRow,
+  DRAG_TYPE,
+  draggedItem,
+  TreeItem,
+  type Item,
+  type TreeHandlers,
+} from './TreeItem'
 
 interface SidebarProps {
   /** null enquanto a lista ainda nao chegou. */
   snapshot: ConnectionsSnapshot | null
   error: string | null
-  /** Aviso do ultimo salvamento (por exemplo, a senha nao pode ser guardada). */
+  /** Aviso da ultima gravacao (por exemplo, a senha nao pode ser guardada). */
   warning: string | null
   /** Estado das sessoes abertas, por id de conexao. */
   statuses: Record<string, SessionState>
@@ -17,19 +26,43 @@ interface SidebarProps {
   onOpen(connection: SavedConnection): void
   onNew(): void
   onNewFolder(): void
-  onEdit(connection: SavedConnection): void
-  onEditFolder(folder: Folder): void
+  onQuickConnect(target: QuickTarget): void
+  onEdit(item: Item): void
+  onDelete(item: Item): void
+  onMenu(item: Item, x: number, y: number): void
+  onDropInto(item: Item, folderId: string | null): void
+}
+
+/** Setas andam pela lista; esquerda e direita recolhem, abrem e sobem para a pasta. */
+function onTreeKeys(e: KeyboardEvent<HTMLElement>) {
+  const rows = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+  const current = document.activeElement as HTMLElement
+  const i = rows.indexOf(current)
+  if (i < 0) return
+  const expanded = current.getAttribute('aria-expanded')
+  if (e.key === 'ArrowDown') rows[i + 1]?.focus()
+  else if (e.key === 'ArrowUp') rows[i - 1]?.focus()
+  else if (e.key === 'Home') rows[0]?.focus()
+  else if (e.key === 'End') rows[rows.length - 1]?.focus()
+  else if (e.key === 'ArrowRight') {
+    if (expanded === 'false') current.click()
+    else if (expanded === 'true') rows[i + 1]?.focus()
+  } else if (e.key === 'ArrowLeft') {
+    if (expanded === 'true') current.click()
+    else {
+      const own = current.closest('[role="group"]')
+      const group = expanded === null ? own : own?.parentElement?.closest('[role="group"]')
+      group?.querySelector<HTMLElement>('[role="treeitem"]')?.focus()
+    }
+  } else return
+  e.preventDefault()
 }
 
 export function Sidebar(props: SidebarProps) {
-  const { snapshot, error, warning, statuses, selectedId, onSelect, onOpen, onNew } = props
-  const canEdit = !!snapshot && !snapshot.readOnlyReason
-
-  function editFolder(id: string) {
-    const folder = snapshot?.folders.find((f) => f.id === id)
-    if (folder) props.onEditFolder(folder)
-  }
+  const { snapshot, error, warning, onNew } = props
   const [query, setQuery] = useState('')
+  const [quick, setQuick] = useState('')
+  const [quickError, setQuickError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const tree = useMemo(
     () => (snapshot ? buildTree(snapshot.folders, snapshot.connections) : []),
@@ -37,6 +70,9 @@ export function Sidebar(props: SidebarProps) {
   )
   const visible = useMemo(() => filterTree(tree, query), [tree, query])
   const searching = query.trim().length > 0
+  // Na busca a lista de favoritos some, para cada resultado aparecer uma vez so.
+  const favorites = snapshot && !searching ? favoritesOf(snapshot.connections) : []
+  const canEdit = !!snapshot && !snapshot.readOnlyReason
 
   function toggle(id: string) {
     setCollapsed((prev) => {
@@ -45,6 +81,33 @@ export function Sidebar(props: SidebarProps) {
       else next.add(id)
       return next
     })
+  }
+
+  function quickConnect(e: FormEvent) {
+    e.preventDefault()
+    const parsed = parseQuickConnect(quick)
+    if (!parsed.ok) {
+      setQuickError(parsed.error)
+      return
+    }
+    setQuick('')
+    setQuickError(null)
+    props.onQuickConnect(parsed.value)
+  }
+
+  const handlers: TreeHandlers = {
+    statuses: props.statuses,
+    selectedId: props.selectedId,
+    collapsed,
+    forceOpen: searching,
+    canEdit,
+    onToggle: toggle,
+    onSelect: props.onSelect,
+    onOpen: props.onOpen,
+    onEdit: props.onEdit,
+    onDelete: props.onDelete,
+    onMenu: props.onMenu,
+    onDropInto: props.onDropInto,
   }
 
   return (
@@ -72,6 +135,27 @@ export function Sidebar(props: SidebarProps) {
           <Icon name="plus" />
         </button>
       </header>
+
+      <form className="search" onSubmit={quickConnect}>
+        <Icon name="terminal" size={15} />
+        <input
+          name="quick"
+          placeholder="usuario@servidor:porta"
+          aria-label="Conexão rápida"
+          autoComplete="off"
+          spellCheck={false}
+          value={quick}
+          onChange={(e) => {
+            setQuick(e.target.value)
+            setQuickError(null)
+          }}
+        />
+      </form>
+      {quickError && (
+        <p className="sidebar-note warn" role="alert">
+          {quickError}
+        </p>
+      )}
 
       <label className="search">
         <Icon name="search" size={15} />
@@ -105,7 +189,29 @@ export function Sidebar(props: SidebarProps) {
         </p>
       )}
 
-      <nav className="tree" role="tree" aria-label="Lista de conexões">
+      <nav
+        className="tree"
+        role="tree"
+        aria-label="Lista de conexões"
+        onKeyDown={onTreeKeys}
+        // Soltar fora de uma pasta leva o item para a raiz.
+        onDragOver={(e) => {
+          if (canEdit && e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault()
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          const dragged = draggedItem(e)
+          if (dragged) props.onDropInto(dragged, null)
+        }}
+      >
+        {favorites.length > 0 && (
+          <div role="group" aria-label="Favoritos" className="favorites">
+            <h3>Favoritos</h3>
+            {favorites.map((c) => (
+              <ConnectionRow key={c.id} connection={c} depth={1} h={handlers} />
+            ))}
+          </div>
+        )}
         {snapshot && tree.length === 0 ? (
           <div className="tree-empty">
             <p>Nenhuma conexão salva ainda.</p>
@@ -116,141 +222,9 @@ export function Sidebar(props: SidebarProps) {
         ) : snapshot && visible.length === 0 ? (
           <p className="tree-empty">Nenhuma conexão encontrada para “{query.trim()}”.</p>
         ) : (
-          visible.map((node) => (
-            <TreeItem
-              key={node.id}
-              node={node}
-              depth={0}
-              statuses={statuses}
-              selectedId={selectedId}
-              collapsed={collapsed}
-              forceOpen={searching}
-              onToggle={toggle}
-              onSelect={onSelect}
-              onOpen={onOpen}
-              canEdit={canEdit}
-              onEdit={props.onEdit}
-              onEditFolder={editFolder}
-            />
-          ))
+          visible.map((node) => <TreeItem key={node.id} node={node} depth={0} h={handlers} />)
         )}
       </nav>
     </aside>
-  )
-}
-
-interface TreeItemProps {
-  node: TreeNode
-  depth: number
-  statuses: Record<string, SessionState>
-  selectedId: string | null
-  collapsed: Set<string>
-  forceOpen: boolean
-  onToggle(id: string): void
-  onSelect(id: string): void
-  onOpen(connection: SavedConnection): void
-  canEdit: boolean
-  onEdit(connection: SavedConnection): void
-  onEditFolder(id: string): void
-}
-
-function EditButton({ label, onClick }: { label: string; onClick(): void }) {
-  return (
-    <button
-      type="button"
-      className="icon-btn row-edit"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-    >
-      <Icon name="edit" size={14} />
-    </button>
-  )
-}
-
-const STATUS_LABEL: Record<SessionState, string> = {
-  connecting: 'Conectando',
-  connected: 'Conectado',
-  closed: 'Sessão encerrada',
-  error: 'Falha na sessão',
-}
-
-function TreeItem(props: TreeItemProps) {
-  const { node, depth, statuses, selectedId, collapsed, forceOpen, onToggle, onSelect, onOpen } =
-    props
-  const indent = { ['--depth' as string]: depth }
-
-  if (node.kind === 'folder') {
-    const open = forceOpen || !collapsed.has(node.id)
-    return (
-      <div role="group">
-        <div className="row-wrap">
-          <button
-            type="button"
-            role="treeitem"
-            aria-expanded={open}
-            className="row row-folder"
-            style={indent}
-            onClick={() => onToggle(node.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'F2' && props.canEdit) props.onEditFolder(node.id)
-            }}
-          >
-            <span className={`chevron${open ? ' open' : ''}`}>
-              <Icon name="chevron" size={14} />
-            </span>
-            <Icon name={open ? 'folder-open' : 'folder'} size={16} />
-            <span className="row-name">{node.name}</span>
-            <span className="row-count">{node.count}</span>
-          </button>
-          {props.canEdit && (
-            <EditButton
-              label={`Editar pasta ${node.name}`}
-              onClick={() => props.onEditFolder(node.id)}
-            />
-          )}
-        </div>
-        {open &&
-          node.children.map((child) => (
-            <TreeItem key={child.id} {...props} node={child} depth={depth + 1} />
-          ))}
-      </div>
-    )
-  }
-
-  const { connection } = node
-  const selected = selectedId === node.id
-  const status = statuses[node.id]
-  return (
-    <div className="row-wrap">
-      <button
-        type="button"
-        role="treeitem"
-        aria-selected={selected}
-        className={`row row-host${selected ? ' selected' : ''}`}
-        style={indent}
-        onClick={() => onSelect(node.id)}
-        onDoubleClick={() => onOpen(connection)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            // Sem isto o Enter tambem "clicaria" no botao que ganhar o foco no dialogo.
-            e.preventDefault()
-            onOpen(connection)
-          }
-          if (e.key === 'F2' && props.canEdit) props.onEdit(connection)
-        }}
-        title={`${connection.username}@${connection.host}:${connection.port}`}
-      >
-        <span
-          className={`dot ${status ?? ''}`}
-          aria-label={status ? STATUS_LABEL[status] : 'Sem sessão'}
-        />
-        <span className="row-name">{connection.name}</span>
-        <span className="row-addr">{connection.host}</span>
-      </button>
-      {props.canEdit && (
-        <EditButton label={`Editar ${connection.name}`} onClick={() => props.onEdit(connection)} />
-      )}
-    </div>
   )
 }

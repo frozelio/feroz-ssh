@@ -41,7 +41,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Cuidado conhecido: o Electron so grava a chave de cifra em `Local State` ~10 s depois de criada; por isso ela e criada na abertura do app (`warmUpCipher`). Sem isso, matar o app logo depois da primeira senha salva a tornava ilegivel.
   - Fora do escopo da T5 (vai para T6): UI de pastas/conexoes, favoritos na tela, quick connect, pedir a senha quando `secret-missing`.
   - Dependencias: T1
-- [ ] **T6 UI da arvore** - fatiada em 6a, 6b e 6c (cada uma fecha sozinha e deixa o app funcionando)
+- [x] **T6 UI da arvore** - fatiada em 6a, 6b e 6c (cada uma fecha sozinha e deixa o app funcionando)
   - Aceite geral: fluxo completo sem tocar em arquivo; busca filtra em tempo real
   - Dependencias: T2, T5
   - [x] **T6a Arvore real e conectar** - trocar os dados de exemplo (`demo.ts`) pelo `connections.list()`; pastas que abrem e fecham; duplo clique conecta com `ssh.connectSaved`; se vier `secret-missing`, pedir a senha e conectar; mostrar o `notice` e o `readOnlyReason` do snapshot; estado vazio com convite para criar a primeira conexao
@@ -53,9 +53,11 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
     - Aceite: criar, editar e renomear conexoes e pastas pela interface; a senha digitada nunca reaparece ao reabrir (so "senha salva")
     - Verificacao: testes de validacao do formulario; e2e: criar, reiniciar o app, a conexao continua la
     - Feito: "Nova conexao" tem Salvar separado de Conectar; editar por lapis na linha ou F2 (conexao e pasta); botao "Nova pasta"; senha salva nunca volta para a tela ("Senha salva" + opcao de apagar). Logica em `connection-form.ts`. e2e no app real com dados isolados: criar, reiniciar, editar, apagar senha, renomear pasta, conectar sem salvar e com senha salva, temas claro e escuro. Chave e agente salvos nao foram exercitados no e2e.
-  - [ ] **T6c Organizar** - mover (arrastar ou menu), apagar com confirmacao (pasta com conteudo pergunta antes), favoritos no topo, busca em tempo real, conexao rapida (barra `usuario@host:porta`), menu de contexto
+  - [x] **T6c Organizar** - mover (arrastar ou menu), apagar com confirmacao (pasta com conteudo pergunta antes), favoritos no topo, busca em tempo real, conexao rapida (barra `usuario@host:porta`), menu de contexto
     - Aceite: organizar uma lista de 20+ conexoes so pela interface; busca acha por nome, endereco e usuario
     - Verificacao: testes de busca/ordenacao/mover; e2e com capturas em claro e escuro; teclado funciona (setas, Enter, F2, Delete)
+    - Feito: menu de contexto, arrastar para pasta (ou para o vazio = raiz), "Mover para", apagar com confirmacao (foco no Cancelar), favoritos no topo, conexao rapida e teclado (setas, Home/End, Enter, F2, Delete). Logica em `organize.ts`. e2e no app real com 22 conexoes, claro e escuro. O arrastar foi exercitado com eventos gerados por script, nao com o mouse.
+    - Pendente conhecido: enquanto conecta, o dialogo nao deixa cancelar (comportamento anterior); um endereco que nao responde prende a tela ate o tempo limite.
 - [ ] **T7 Abas** - varias sessoes, estado por aba, atalhos, indicador
   - Aceite: abrir 3 sessoes ao mesmo tempo sem misturar saida
   - Dependencias: T3, T6

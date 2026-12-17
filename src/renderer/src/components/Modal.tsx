@@ -1,0 +1,38 @@
+import { useEffect, type FormEvent, type ReactNode } from 'react'
+import { Icon } from './Icon'
+
+interface ModalProps {
+  title: string
+  onClose(): void
+  onSubmit(): void
+  children: ReactNode
+}
+
+export function Modal({ title, onClose, onSubmit, children }: ModalProps) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    onSubmit()
+  }
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal" role="dialog" aria-modal="true" aria-label={title} onSubmit={submit}>
+        <header className="modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
+            <Icon name="close" />
+          </button>
+        </header>
+        {children}
+      </form>
+    </div>
+  )
+}

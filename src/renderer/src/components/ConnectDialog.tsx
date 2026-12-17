@@ -33,6 +33,8 @@ interface ConnectDialogProps {
   /** Conexao salva sendo editada: so salva, nao conecta. */
   editing?: SavedConnection
   folders: Folder[]
+  /** Dados da conexao rapida para uma conexao nova. */
+  prefill?: { username: string; host: string; port: string }
   /** Falso se a lista de conexoes nao pode ser alterada. */
   canSave: boolean
   encryptionAvailable: boolean
@@ -57,7 +59,11 @@ const AGENT_HINT =
 export function ConnectDialog(props: ConnectDialogProps) {
   const { saved, editing, folders, canSave, encryptionAvailable, onSave, onSubmit, onClose } = props
   const [initial] = useState<ConnectionForm>(() =>
-    editing ? formFromSaved(editing) : saved ? formFromSaved(saved) : emptyForm(),
+    editing
+      ? formFromSaved(editing)
+      : saved
+        ? formFromSaved(saved)
+        : { ...emptyForm(), ...props.prefill },
   )
   const [name, setName] = useState(initial.name)
   const [folderId, setFolderId] = useState(initial.folderId)
