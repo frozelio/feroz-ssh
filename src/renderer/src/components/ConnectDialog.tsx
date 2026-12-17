@@ -45,6 +45,8 @@ interface ConnectDialogProps {
   /** Devolve a falha (com mensagem em pt-BR) ou null se a conexao foi iniciada. */
   onSubmit(values: ConnectValues): Promise<ConnectFailure | null>
   onClose(): void
+  /** Fecha o dialogo e desiste da conexao em andamento. */
+  onCancelConnect(): void
 }
 
 const METHODS: { id: AuthMethod; label: string }[] = [
@@ -80,6 +82,10 @@ export function ConnectDialog(props: ConnectDialogProps) {
   const [failure, setFailure] = useState<ConnectFailure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [connecting, setConnecting] = useState(false)
+  // Conectando da para desistir; gravando, nao.
+  const locked = busy && !connecting
+  const dismiss = connecting ? props.onCancelConnect : onClose
   const [prompt, setPrompt] = useState<PromptEvent | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const hostRef = useRef<HTMLInputElement>(null)
@@ -95,11 +101,11 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose()
+      if (e.key === 'Escape' && !locked) dismiss()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
+  }, [locked, dismiss])
 
   // Perguntas do main durante a conexao (confirmar a chave do servidor, codigo de verificacao).
   useEffect(() => {
@@ -200,8 +206,10 @@ export function ConnectDialog(props: ConnectDialogProps) {
       return
     }
     setBusy(true)
+    setConnecting(true)
     const result = await onSubmit({ host, port: portNumber, username, auth: buildAuth() })
     setBusy(false)
+    setConnecting(false)
     setPrompt(null)
     if (!result) return
     // Faltar a senha salva nao e um erro: e so o pedido dela.
@@ -248,9 +256,9 @@ export function ConnectDialog(props: ConnectDialogProps) {
           <button
             type="button"
             className="icon-btn"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label="Fechar"
-            disabled={busy}
+            disabled={locked}
           >
             <Icon name="close" />
           </button>
@@ -548,7 +556,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {!prompt && !changed && (
           <footer className="modal-actions">
-            <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+            <button type="button" className="btn ghost" onClick={dismiss} disabled={locked}>
               Cancelar
             </button>
             {!saved && !editing && (

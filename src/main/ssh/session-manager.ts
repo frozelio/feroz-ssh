@@ -152,6 +152,11 @@ export class SessionManager {
     entry.session.close()
   }
 
+  /** O usuario desistiu enquanto conectava: fecha o que ainda nao abriu. */
+  cancelPending(): void {
+    for (const [id, entry] of [...this.entries]) if (!entry.opened) this.close(id)
+  }
+
   closeAll(): void {
     for (const id of [...this.entries.keys()]) this.close(id)
   }

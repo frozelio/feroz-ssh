@@ -57,9 +57,11 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
     - Aceite: organizar uma lista de 20+ conexoes so pela interface; busca acha por nome, endereco e usuario
     - Verificacao: testes de busca/ordenacao/mover; e2e com capturas em claro e escuro; teclado funciona (setas, Enter, F2, Delete)
     - Feito: menu de contexto, arrastar para pasta (ou para o vazio = raiz), "Mover para", apagar com confirmacao (foco no Cancelar), favoritos no topo, conexao rapida e teclado (setas, Home/End, Enter, F2, Delete). Logica em `organize.ts`. e2e no app real com 22 conexoes, claro e escuro. O arrastar foi exercitado com eventos gerados por script, nao com o mouse.
-    - Pendente conhecido: enquanto conecta, o dialogo nao deixa cancelar (comportamento anterior); um endereco que nao responde prende a tela ate o tempo limite.
-- [ ] **T7 Abas** - varias sessoes, estado por aba, atalhos, indicador
+    - O cancelamento durante "Conectando…" foi resolvido na T7.
+- [x] **T7 Abas** - varias sessoes, estado por aba, atalhos, indicador
   - Aceite: abrir 3 sessoes ao mesmo tempo sem misturar saida
+  - Feito: nomes distintos para abas repetidas; Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+1..9, Ctrl+Shift+W (fechar), Ctrl+Shift+T (nova) e botao do meio; "Cancelar" funciona durante "Conectando…"; menu do app reduzido ao de edicao (Ctrl+R e Ctrl+W nao derrubam mais as sessoes). e2e no app real com 3 sessoes contra o servidor local.
+  - Nao verificado: copiar e colar no terminal com o teclado de verdade depois da troca do menu.
   - Dependencias: T3, T6
 
 ### Checkpoint 2 (apos T7)

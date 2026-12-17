@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  Menu,
   session,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
@@ -121,6 +122,12 @@ function registerIpc(): void {
     return sessions.connect(parsed.value)
   })
 
+  ipcMain.on(IPC.sshCancelConnect, (event) => {
+    if (!isTrustedSender(event)) return
+    sessions.cancelPending()
+    prompter.cancelAll()
+  })
+
   ipcMain.on(IPC.sshAttach, (event, raw: unknown) => {
     const p = parseId(raw)
     if (isTrustedSender(event) && p.ok) sessions.attach(p.value.id)
@@ -226,6 +233,9 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
       callback(false),
     )
+    // O menu padrao do Electron tem Ctrl+R (recarregar) e Ctrl+W (fechar a janela), que
+    // derrubariam as sessoes. Fica so o de edicao, pelos atalhos de copiar e colar.
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'editMenu' }]))
     createServices()
     registerIpc()
     createWindow()

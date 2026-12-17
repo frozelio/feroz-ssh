@@ -191,3 +191,22 @@ describe('SessionManager: comandos', () => {
     expect(sessions.every((s) => s.calls.includes('close'))).toBe(true)
   })
 })
+
+describe('SessionManager.cancelPending', () => {
+  it('desiste do que esta conectando sem tocar nas sessoes abertas', async () => {
+    const { manager, sessions, states, open } = setup()
+    await open()
+    const before = states.length
+    const pending = manager.connect(request)
+    // como a sessao real: ao fechar, avisa o estado
+    const fake = sessions[1] as FakeSession
+    fake.close = () => fake.listeners.onState('closed', { message: 'Sessão encerrada.' })
+
+    manager.cancelPending()
+
+    await expect(pending).resolves.toMatchObject({ ok: false })
+    expect(manager.size).toBe(1)
+    expect(sessions[0]?.calls).not.toContain('close')
+    expect(states).toHaveLength(before)
+  })
+})

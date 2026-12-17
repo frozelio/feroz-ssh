@@ -15,6 +15,7 @@ const api: FerozApi = {
   },
   ssh: {
     connect: (request) => ipcRenderer.invoke(IPC.sshConnect, request),
+    cancelConnect: () => ipcRenderer.send(IPC.sshCancelConnect),
     attach: (id) => ipcRenderer.send(IPC.sshAttach, { id }),
     write: (id, data) => ipcRenderer.send(IPC.sshWrite, { id, data }),
     resize: (id, cols, rows) => ipcRenderer.send(IPC.sshResize, { id, cols, rows }),

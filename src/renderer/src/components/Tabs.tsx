@@ -20,7 +20,13 @@ export function Tabs({ tabs, activeId, onActivate, onClose }: TabsProps) {
       {tabs.map((tab) => {
         const active = tab.id === activeId
         return (
-          <div key={tab.id} className={`tab${active ? ' active' : ''}`}>
+          <div
+            key={tab.id}
+            className={`tab${active ? ' active' : ''}`}
+            // Botao do meio fecha, como no navegador.
+            onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+            onAuxClick={(e) => e.button === 1 && onClose(tab.id)}
+          >
             <button
               type="button"
               role="tab"

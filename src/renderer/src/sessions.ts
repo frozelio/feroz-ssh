@@ -25,3 +25,55 @@ export function closeTab(state: TabsState, id: string): TabsState {
     state.activeId === id ? (openIds[Math.min(index, openIds.length - 1)] ?? null) : state.activeId
   return { openIds, activeId }
 }
+
+/** Aba anterior (-1) ou seguinte (+1), dando a volta. */
+export function cycleTab(state: TabsState, step: 1 | -1): TabsState {
+  const { openIds, activeId } = state
+  const index = activeId === null ? -1 : openIds.indexOf(activeId)
+  if (index === -1) return state
+  return { openIds, activeId: openIds[(index + step + openIds.length) % openIds.length] ?? null }
+}
+
+/** Aba pelo numero do atalho: 1 a 8 sao a posicao, 9 e sempre a ultima. */
+export function tabByNumber(state: TabsState, n: number): TabsState {
+  const id = n === 9 ? state.openIds[state.openIds.length - 1] : state.openIds[n - 1]
+  return id === undefined ? state : { ...state, activeId: id }
+}
+
+/** Duas sessoes do mesmo servidor ganham "(2)", "(3)"... para dar para distinguir. */
+export function uniqueName(name: string, taken: string[]): string {
+  let candidate = name
+  for (let n = 2; taken.includes(candidate); n++) candidate = `${name} (${n})`
+  return candidate
+}
+
+export type Shortcut =
+  | { action: 'cycle'; step: 1 | -1 }
+  | { action: 'number'; n: number }
+  | { action: 'close' }
+  | { action: 'new' }
+
+interface Keys {
+  key: string
+  code: string
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  metaKey: boolean
+}
+
+/**
+ * Atalhos das abas. So combinacoes que o shell remoto nao usa: Ctrl+W, Ctrl+T e Alt+numero
+ * continuam indo para o terminal. AltGr chega como Ctrl+Alt e e ignorado.
+ */
+export function tabShortcut(e: Keys): Shortcut | null {
+  if (!e.ctrlKey || e.altKey || e.metaKey) return null
+  if (e.key === 'Tab') return { action: 'cycle', step: e.shiftKey ? -1 : 1 }
+  if (e.shiftKey) {
+    if (e.code === 'KeyW') return { action: 'close' }
+    if (e.code === 'KeyT') return { action: 'new' }
+    return null
+  }
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
+  return digit ? { action: 'number', n: Number(digit[1]) } : null
+}

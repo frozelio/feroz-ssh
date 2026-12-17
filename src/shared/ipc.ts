@@ -10,6 +10,7 @@ import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshState
 export const IPC = {
   appInfo: 'app:info',
   sshConnect: 'ssh:connect',
+  sshCancelConnect: 'ssh:cancel-connect',
   sshAttach: 'ssh:attach',
   sshWrite: 'ssh:write',
   sshResize: 'ssh:resize',
@@ -45,6 +46,8 @@ export interface FerozApi {
   }
   ssh: {
     connect(request: ConnectRequest): Promise<ConnectResult>
+    /** Desiste da conexao que ainda esta sendo estabelecida. */
+    cancelConnect(): void
     /** Avisa que o terminal ja esta ouvindo; o main entrega o que ficou retido. */
     attach(id: string): void
     write(id: string, data: string): void

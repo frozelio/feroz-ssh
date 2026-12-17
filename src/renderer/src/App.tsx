@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   ConnectionInput,
   ConnectionsResult,
@@ -10,7 +10,16 @@ import type {
 import type { FerozApi } from '@shared/ipc'
 import type { SessionState } from '@shared/ssh'
 import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from './appearance'
-import { activateTab, closeTab, openTab, type TabsState } from './sessions'
+import {
+  activateTab,
+  closeTab,
+  cycleTab,
+  openTab,
+  tabByNumber,
+  tabShortcut,
+  uniqueName,
+  type TabsState,
+} from './sessions'
 import { connectionStatus, usesSavedAuth } from './tree'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
 import { FolderDialog } from './components/FolderDialog'
@@ -133,14 +142,28 @@ export function App() {
     if (status) statuses[connectionId] = status
   }
 
+  const cancelled = useRef(false)
+
+  function cancelConnect() {
+    cancelled.current = true
+    window.feroz?.ssh.cancelConnect()
+    setDialog(null)
+  }
+
   async function connect(values: ConnectValues): Promise<ConnectFailure | null> {
     const api = window.feroz
     if (!api) return { error: 'A conexão só funciona dentro do aplicativo.' }
     const saved = dialog?.saved
+    cancelled.current = false
     const result =
       saved && usesSavedAuth(saved.auth, values.auth)
         ? await api.ssh.connectSaved(saved.id, 100, 30)
         : await api.ssh.connect({ ...values, cols: 100, rows: 30 })
+    if (cancelled.current) {
+      // Conectou no mesmo instante em que o usuario desistiu: fecha sem abrir aba.
+      if (result.ok) api.ssh.close(result.id)
+      return null
+    }
     if (!result.ok) {
       return {
         error: result.error,
@@ -154,7 +177,10 @@ export function App() {
       ...prev,
       [result.id]: {
         id: result.id,
-        name,
+        name: uniqueName(
+          name,
+          Object.values(prev).map((i) => i.name),
+        ),
         host: values.host,
         username: values.username,
         ...(saved ? { connectionId: saved.id } : {}),
@@ -298,6 +324,23 @@ export function App() {
   }
 
   const hasTabs = tabs.length > 0
+  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu)
+
+  // Na fase de captura, antes do terminal: senao o xterm mandaria a tecla para o servidor.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const shortcut = tabShortcut(e)
+      if (!shortcut || modalOpen) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (shortcut.action === 'new') setDialog({})
+      else if (shortcut.action === 'cycle') setTabState((s) => cycleTab(s, shortcut.step))
+      else if (shortcut.action === 'number') setTabState((s) => tabByNumber(s, shortcut.n))
+      else if (tabState.activeId) close(tabState.activeId)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  })
 
   return (
     <div className="app">
@@ -356,6 +399,7 @@ export function App() {
           onSave={saveConnection}
           onSubmit={connect}
           onClose={() => setDialog(null)}
+          onCancelConnect={cancelConnect}
         />
       )}
       {menu && (
