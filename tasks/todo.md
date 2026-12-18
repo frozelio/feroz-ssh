@@ -139,7 +139,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 - [x] **T23 "Salvar e conectar"** - botao principal no dialogo de nova conexao. Hoje "Conectar" abre a sessao sem salvar, e depois nao ha como salvar; a conexao nao aparece na lista.
 
-- [x] **T24 Botoes quebrando em duas linhas** - no tema Lilas, "Só conectar" e "Salvar e conectar" quebram na janela de nova conexao. Corrigido: sem quebra de linha nos botoes e janela de 480 px; conferido nos quatro temas. Entra no proximo instalador.
+- [x] **T24 Botoes quebrando em duas linhas** - no tema Lilas, "Só conectar" e "Salvar e conectar" quebram na janela de nova conexao. Corrigido: sem quebra de linha nos botoes e janela de 480 px; conferido nos quatro temas. Saiu na 0.1.5.
 
 ## Depois da 1.0 (adiado): SFTP e SCP
 
