@@ -166,6 +166,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - [ ] **T8.4 Transferencias SFTP, progresso e cancelamento** - `src/main/ssh/sftp-transfers.ts` com fila, progresso com throttling, cancelamento e limpeza de arquivo parcial + testes
   - [ ] **T8.5 Integracao IPC e Preload** - ligar `SessionManager`, handlers em `src/main/index.ts` (incluindo seletores nativos) e `window.feroz.sftp` em `src/preload/index.ts`
   - [ ] **T8.6 Servico SCP** - `src/main/ssh/scp-service.ts` via `client.exec('scp -t/-f ...')` na `SshSession` (enviar/baixar arquivo, progresso com throttling, cancelamento e erros traduzidos) + testes contra servidor de teste
+    - Cuidado: o caminho vai dentro de um comando no servidor. Escapar/validar nomes de arquivo e ter um teste com nome malicioso (aspas, `;`, `$()`, quebra de linha) que nao pode executar nada; validar tambem o nome que o servidor devolve no download (sem `..` nem separadores).
   - [ ] **T8.7 Integracao SCP no IPC/Preload e fallback** - expor `scp` (ou selecao de protocolo `sftp | scp`) em `SessionManager`, `main` e `preload`, com fallback automatico para SCP quando o servidor recusar o subsistema SFTP
 - [ ] **T9 Painel de arquivos (SFTP e SCP)** - lista/arvore, arrastar e soltar, fila com progresso e cancelamento
   - Aceite: enviar e baixar arquivo grande com progresso e cancelamento (SFTP e SCP)
@@ -175,6 +176,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - [ ] **T9.3 Listagem e acoes de arquivo/pasta** - tabela/lista com teclado, nova pasta, renomear, apagar com confirmacao, `chmod`, enviar e baixar
   - [ ] **T9.4 Drag-and-drop e fila visual** - arrastar arquivos para enviar e `TransferQueue` com progresso, cancelar e limpar concluidas
   - [ ] **T9.5 Suporte a SCP na interface** - indicador de protocolo (SFTP/SCP) na fila, acao direta de enviar/baixar via SCP (para servidores sem SFTP) e aviso claro quando o servidor so aceitar SCP
+    - Cuidado: SCP so transfere arquivos, nao lista pastas. Num servidor sem SFTP o painel nao navega; o usuario informa o caminho para enviar ou baixar, e a tela precisa explicar isso.
   - [ ] **T9.6 Polimento, i18n, docs e verificacao final** - conferir os 4 temas e `pt-BR`/`en`, atualizar `HelpDialog.tsx`, `docs/GUIA.md` e `docs/TECNICO.md`, e rodar `npm test`, `typecheck` e `lint`
 
 ### Checkpoint (apos T8 e T9)
