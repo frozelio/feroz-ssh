@@ -121,7 +121,7 @@ SFTP e SCP (versao 0.2.0): nada na 1.0 depende deles e a arquitetura ja aceita. 
 0. **Arquivos de configuracao:** o usuario pediu para acrescentar exportar/importar backup (T11b) e importar do `~/.ssh/config` (T11c). O feroz-ssh **nao** escreve `confCons.xml` (fluxo so do mRemoteNG para ca) e nao importa PuTTY.
 
 1. **Visual:** o usuario escolheu o estilo **Ambar** (denso, plano, destaque ambar) no Checkpoint 0. E o padrao; o Lilas continua disponivel (na T12 decidiu-se manter).
-2. **Servidor de teste (T4):** o usuario nao tem servidor proprio; podera conectar a VPN do trabalho e testar num servidor de la. Regras: o usuario digita as proprias credenciais no app (nunca no chat); o teste e so de leitura (conectar, `whoami`, `ls`); o app nao grava segredos em log; respeitar a politica de TI do trabalho. Antes disso, os testes automatizados usam o servidor `ssh2` local.
+2. **Servidor de teste (T4):** os testes automatizados usam um servidor `ssh2` local. No teste em servidor real, so leitura; as credenciais sao digitadas no app e nada secreto vai para o log.
 3. **Distribuicao:** talvez compartilhe um dia. Consequencias:
    - Licenca GPL-2.0-only fica obrigatoria na pratica (quem receber o instalador pode pedir o codigo-fonte): incluir `LICENSE`, `THIRD-PARTY-NOTICES` e link para o codigo.
    - Nao copiar assets (icones, textos) do mRemoteNG; icone e nome proprios.

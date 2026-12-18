@@ -17,6 +17,21 @@ Versão atual: **0.1.3**. Ainda não há transferência de arquivos: SFTP e SCP 
 
 Execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, então o Windows pode mostrar um aviso. Antes, [confira o SHA-256 do arquivo](docs/GUIA.md#conferir-o-arquivo-antes-de-instalar). O passo a passo está no [guia do usuário](docs/GUIA.md).
 
+## Compilar do código
+
+No Windows, com Git e Node.js (testado com a versão 26):
+
+```powershell
+npm ci
+npm run dist
+```
+
+O instalador sai em `dist/`. Para rodar sem instalar, use `npm run dev`. Detalhes na [documentação técnica](docs/TECNICO.md).
+
+## Contribuir e avisar de problemas
+
+Erros e sugestões podem ser abertos nas _issues_ do repositório. Antes de enviar uma mudança, rode `npm test`, `npm run typecheck` e `npm run lint`. Falhas de segurança **não** vão para as _issues_: veja [SECURITY.md](SECURITY.md).
+
 ## Documentação
 
 - [Guia do usuário](docs/GUIA.md): como usar o app
@@ -26,4 +41,4 @@ Execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, e
 
 <https://github.com/frozelio/feroz-ssh>
 
-Licença [GPL-2.0-only](LICENSE). As licenças das dependências vão no arquivo `THIRD-PARTY-NOTICES`, gerado junto com o instalador.
+Copyright (C) 2026 feroz. Licença [GPL-2.0-only](LICENSE), sem garantia de nenhum tipo. As licenças das dependências vão no arquivo `THIRD-PARTY-NOTICES`, gerado junto com o instalador.
