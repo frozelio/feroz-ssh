@@ -139,6 +139,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 - [x] **T23 "Salvar e conectar"** - botao principal no dialogo de nova conexao. Hoje "Conectar" abre a sessao sem salvar, e depois nao ha como salvar; a conexao nao aparece na lista.
 
+- [x] **T24 Botoes quebrando em duas linhas** - no tema Lilas, "Só conectar" e "Salvar e conectar" quebram na janela de nova conexao. Corrigido: sem quebra de linha nos botoes e janela de 480 px; conferido nos quatro temas. Entra no proximo instalador.
+
 ## Depois da 1.0 (adiado): SFTP e SCP
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.
