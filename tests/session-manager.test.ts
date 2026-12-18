@@ -210,3 +210,20 @@ describe('SessionManager.cancelPending', () => {
     expect(states).toHaveLength(before)
   })
 })
+
+describe('SessionManager.activeCount', () => {
+  it('conta so as sessoes conectadas e ainda vivas', async () => {
+    const { manager, sessions, open } = setup()
+    void manager.connect(request) // ainda conectando
+    const a = await open()
+    await open()
+    expect(manager.activeCount).toBe(2)
+
+    sessions[1]?.listeners.onState('closed') // caiu; a aba continua aberta
+    expect(manager.size).toBe(3)
+    expect(manager.activeCount).toBe(1)
+
+    manager.close(a)
+    expect(manager.activeCount).toBe(1)
+  })
+})

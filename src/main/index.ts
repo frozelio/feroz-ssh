@@ -41,6 +41,7 @@ import { createHostKeyPolicy } from './ssh/host-key-policy'
 import { KnownHosts } from './ssh/known-hosts'
 import { Prompter } from './ssh/prompter'
 import { SessionManager, createSshFactory } from './ssh/session-manager'
+import { guardClose, quitMessage } from './quit-guard'
 import { sendToWindow } from './send-to-window'
 import { createWindowOptions, isAllowedNavigation } from './window-options'
 
@@ -118,6 +119,21 @@ function createWindow(): BrowserWindow {
   mainWindow = win
 
   win.once('ready-to-show', () => win.show())
+  guardClose(
+    win,
+    () => sessions.activeCount,
+    (count) =>
+      dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        title: 'Fechar o feroz-ssh',
+        message: quitMessage(count),
+        detail: 'O que estiver rodando pode ser interrompido.',
+        buttons: ['Cancelar', 'Fechar'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+      }) === 1,
+  )
   win.on('closed', () => {
     stopEverything()
     if (mainWindow === win) mainWindow = null
@@ -316,7 +332,7 @@ if (!app.requestSingleInstanceLock()) {
     })
   })
 
-  app.on('before-quit', () => stopEverything())
+  app.on('will-quit', () => stopEverything())
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()

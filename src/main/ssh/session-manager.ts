@@ -42,6 +42,8 @@ interface Entry {
   /** Ja conectou: so a partir daqui o renderer ouve falar da sessao. */
   opened: boolean
   attached: boolean
+  /** Caiu ou terminou; a aba ainda pode estar aberta. */
+  ended: boolean
   backlog: string
 }
 
@@ -64,6 +66,11 @@ export class SessionManager {
     return this.entries.size
   }
 
+  /** Sessoes conectadas e ainda vivas. */
+  get activeCount(): number {
+    return [...this.entries.values()].filter((e) => e.opened && !e.ended).length
+  }
+
   connect(request: ConnectRequest): Promise<ConnectResult> {
     if (this.entries.size >= MAX_SESSIONS) {
       return Promise.resolve({
@@ -78,6 +85,7 @@ export class SessionManager {
         session: undefined as unknown as SessionLike,
         opened: false,
         attached: false,
+        ended: false,
         backlog: '',
       }
 
@@ -91,6 +99,7 @@ export class SessionManager {
         },
         onState: (state, info) => {
           if (entry.opened) {
+            if (state === 'closed' || state === 'error') entry.ended = true
             this.events.state({ id, state, ...publicInfo(info) })
             return
           }

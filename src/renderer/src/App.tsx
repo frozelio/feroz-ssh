@@ -12,9 +12,11 @@ import type { SessionState } from '@shared/ssh'
 import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from './appearance'
 import {
   activateTab,
+  closeNeedsConfirm,
   closeTab,
   cycleTab,
   openTab,
+  replaceTab,
   tabByNumber,
   tabShortcut,
   uniqueName,
@@ -22,6 +24,7 @@ import {
 } from './sessions'
 import { connectionStatus, usesSavedAuth } from './tree'
 import { AboutDialog } from './components/AboutDialog'
+import { HelpDialog } from './components/HelpDialog'
 import { PreferencesDialog } from './components/PreferencesDialog'
 import { loadPreferences, savePreferences, type Preferences } from './preferences'
 import { BackupDialog } from './components/BackupDialog'
@@ -107,15 +110,19 @@ export function App() {
     saved?: SavedConnection
     editing?: SavedConnection
     prefill?: QuickTarget
+    /** Aba que esta sendo reconectada. */
+    replaceId?: string
   } | null>(null)
   const [menu, setMenu] = useState<{ item: Item; x: number; y: number } | null>(null)
   const [deleting, setDeleting] = useState<Item | null>(null)
   const [moving, setMoving] = useState<Item | null>(null)
   const [folderDialog, setFolderDialog] = useState<{ folder?: Folder } | null>(null)
   const [preferences, setPreferences] = useState(() => loadPreferences(localStorage))
-  const [panel, setPanel] = useState<'preferences' | 'about' | null>(null)
+  const [panel, setPanel] = useState<'preferences' | 'about' | 'help' | null>(null)
   const [backupOpen, setBackupOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
+  // Aba esperando a confirmacao para fechar; `focus` devolve o teclado a quem o tinha.
+  const [closing, setClosing] = useState<{ id: string; focus: HTMLElement | null } | null>(null)
   const { snapshot, error, apply } = useConnections()
 
   useEffect(() => {
@@ -161,7 +168,10 @@ export function App() {
     const api = window.feroz
     if (!api) return { error: 'A conexão só funciona dentro do aplicativo.' }
     const saved = dialog?.saved
+    const replaceId = dialog?.replaceId
     cancelled.current = false
+    // A sessao antiga ja terminou: libera o lugar dela antes de abrir a nova.
+    if (replaceId) api.ssh.close(replaceId)
     const result =
       saved && usesSavedAuth(saved.auth, values.auth)
         ? await api.ssh.connectSaved(saved.id, 100, 30)
@@ -180,20 +190,33 @@ export function App() {
     }
     const address = values.port === 22 ? values.host : `${values.host}:${values.port}`
     const name = saved?.name ?? address
-    setInfos((prev) => ({
-      ...prev,
-      [result.id]: {
-        id: result.id,
-        name: uniqueName(
-          name,
-          Object.values(prev).map((i) => i.name),
-        ),
-        host: values.host,
-        username: values.username,
-        ...(saved ? { connectionId: saved.id } : {}),
-      },
-    }))
-    setTabState((s) => openTab(s, result.id))
+    setInfos((prev) => {
+      const { [replaceId ?? '']: old, ...rest } = prev
+      return {
+        ...rest,
+        [result.id]: {
+          id: result.id,
+          key: old?.key ?? result.id,
+          name:
+            old?.name ??
+            uniqueName(
+              name,
+              Object.values(rest).map((i) => i.name),
+            ),
+          host: values.host,
+          port: values.port,
+          username: values.username,
+          ...(saved ? { connectionId: saved.id } : {}),
+        },
+      }
+    })
+    if (replaceId) {
+      setLive((prev) => {
+        const { [replaceId]: _removed, ...rest } = prev
+        return rest
+      })
+      setTabState((s) => replaceTab(s, replaceId, result.id))
+    } else setTabState((s) => openTab(s, result.id))
     setDialog(null)
     return null
   }
@@ -325,13 +348,42 @@ export function App() {
     })
   }
 
+  function reconnect(id: string) {
+    const info = infos[id]
+    if (!info) return
+    // Conexao salva que ainda existe usa a senha guardada; o resto pede os dados de novo.
+    const saved = info.connectionId ? findConnection(info.connectionId) : undefined
+    const prefill = { username: info.username, host: info.host, port: String(info.port) }
+    setDialog(saved ? { saved, replaceId: id } : { prefill, replaceId: id })
+  }
+
+  function requestClose(id: string) {
+    if (!closeNeedsConfirm(live[id]?.state ?? 'connecting')) return close(id)
+    const focus = document.activeElement
+    setClosing({ id, focus: focus instanceof HTMLElement ? focus : null })
+  }
+
+  function cancelClose() {
+    closing?.focus?.focus()
+    setClosing(null)
+  }
+
   function openSaved(connection: SavedConnection) {
     setSelectedId(connection.id)
     setDialog({ saved: connection })
   }
 
   const hasTabs = tabs.length > 0
-  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu || backupOpen || panel)
+  const modalOpen = !!(
+    dialog ||
+    folderDialog ||
+    deleting ||
+    moving ||
+    menu ||
+    backupOpen ||
+    panel ||
+    closing
+  )
 
   // Na fase de captura, antes do terminal: senao o xterm mandaria a tecla para o servidor.
   useEffect(() => {
@@ -343,7 +395,7 @@ export function App() {
       if (shortcut.action === 'new') setDialog({})
       else if (shortcut.action === 'cycle') setTabState((s) => cycleTab(s, shortcut.step))
       else if (shortcut.action === 'number') setTabState((s) => tabByNumber(s, shortcut.n))
-      else if (tabState.activeId) close(tabState.activeId)
+      else if (tabState.activeId) requestClose(tabState.activeId)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -375,17 +427,19 @@ export function App() {
               tabs={tabs}
               activeId={tabState.activeId}
               onActivate={(id) => setTabState((s) => activateTab(s, id))}
-              onClose={close}
+              onClose={requestClose}
             />
           )}
           {hasTabs ? (
             tabs.map((tab) => (
               <SessionPanel
-                key={tab.id}
+                // Chave estavel: reconectar troca a sessao sem perder o historico do terminal.
+                key={infos[tab.id]?.key}
                 info={infos[tab.id] as SessionInfo}
                 live={live[tab.id] ?? { state: 'connecting' }}
                 active={tab.id === tabState.activeId}
                 preferences={preferences}
+                onReconnect={() => reconnect(tab.id)}
               />
             ))
           ) : (
@@ -402,7 +456,9 @@ export function App() {
         onChange={setAppearance}
         onPreferences={() => setPanel('preferences')}
         onAbout={() => setPanel('about')}
+        onHelp={() => setPanel('help')}
       />
+      {panel === 'help' && <HelpDialog onClose={() => setPanel(null)} />}
       {panel === 'about' && <AboutDialog onClose={() => setPanel(null)} />}
       {panel === 'preferences' && (
         <PreferencesDialog
@@ -441,6 +497,18 @@ export function App() {
           {...deletionText(deleting)}
           onConfirm={() => deleteItem(deleting)}
           onClose={() => setDeleting(null)}
+        />
+      )}
+      {closing && (
+        <ConfirmDelete
+          title="Fechar aba"
+          message={`Encerrar a sessão “${infos[closing.id]?.name}”? O que estiver rodando nela pode ser interrompido.`}
+          action="Fechar aba"
+          onConfirm={() => {
+            setClosing(null)
+            close(closing.id)
+          }}
+          onClose={cancelClose}
         />
       )}
       {moving && (

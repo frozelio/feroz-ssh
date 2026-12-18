@@ -1,5 +1,7 @@
 /** Estado das abas abertas, em funcoes puras (testaveis e seguras contra cliques rapidos). */
 
+import type { SessionState } from '@shared/ssh'
+
 export interface TabsState {
   openIds: string[]
   activeId: string | null
@@ -38,6 +40,20 @@ export function cycleTab(state: TabsState, step: 1 | -1): TabsState {
 export function tabByNumber(state: TabsState, n: number): TabsState {
   const id = n === 9 ? state.openIds[state.openIds.length - 1] : state.openIds[n - 1]
   return id === undefined ? state : { ...state, activeId: id }
+}
+
+/** Troca a sessao de uma aba sem mudar a posicao (reconectar). Se a aba sumiu, abre uma nova. */
+export function replaceTab(state: TabsState, oldId: string, newId: string): TabsState {
+  if (!state.openIds.includes(oldId)) return openTab(state, newId)
+  return {
+    openIds: state.openIds.map((id) => (id === oldId ? newId : id)),
+    activeId: state.activeId === oldId ? newId : state.activeId,
+  }
+}
+
+/** Fechar encerra a sessao: so dispensa a pergunta quem ja caiu ou terminou. */
+export function closeNeedsConfirm(status: SessionState): boolean {
+  return status === 'connected' || status === 'connecting'
 }
 
 /** Duas sessoes do mesmo servidor ganham "(2)", "(3)"... para dar para distinguir. */

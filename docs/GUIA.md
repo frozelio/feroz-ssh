@@ -1,0 +1,112 @@
+# Guia do usuário do feroz-ssh
+
+O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pastas e abre cada uma numa aba de terminal. Ele ainda não transfere arquivos (SFTP ou SCP).
+
+## Instalar
+
+1. Execute `feroz-ssh-0.1.1-instalador.exe`.
+2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
+3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
+
+## Atualizar
+
+O app não se atualiza sozinho. Para instalar uma versão nova, exporte um backup, feche o app e rode o instalador novo por cima. Suas conexões ficam. A versão instalada aparece em **Sobre**.
+
+## Primeira conexão
+
+1. Clique em **Nova conexão** (o botão **+** no alto da barra lateral, ou `Ctrl+Shift+T`).
+2. Escolha como entrar: **Senha**, **Chave** ou **Agente**.
+3. Preencha **Servidor**, **Porta** (22 é o padrão) e **Usuário**. **Nome**, **Pasta** e **Anotações** são opcionais.
+4. **Conectar** abre o terminal sem salvar. **Salvar** guarda a conexão na lista sem conectar.
+
+Para conectar numa conexão salva, dê um duplo clique nela, ou selecione e aperte `Enter`. Se faltar a senha, o app pede.
+
+A senha que você digita ao **conectar** não é salva. Para salvar, informe-a ao criar ou editar a conexão.
+
+### A pergunta sobre a chave do servidor
+
+Na primeira vez que você conecta num servidor, aparece **Primeira conexão com este servidor** com uma **impressão digital**. Ela identifica o servidor. Se puder, confira com quem o administra e clique em **Confiar e conectar**.
+
+Se depois aparecer **A chave deste servidor mudou**, a conexão é bloqueada. Pode ser uma reinstalação do servidor, ou alguém se passando por ele. Confirme com o administrador antes de clicar em **Remover chave antiga**.
+
+## Formas de entrar
+
+| Forma      | Quando usar                                                         | O que informar                                         |
+| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Senha**  | Usuário e senha comuns                                              | A senha                                                |
+| **Chave**  | Você tem um arquivo de chave privada (OpenSSH, PEM ou PuTTY `.ppk`) | O arquivo (**Procurar…**) e a senha da chave, se tiver |
+| **Agente** | Suas chaves já estão no Pageant ou no ssh-agent do Windows          | Nada                                                   |
+
+Se o servidor pedir um código (verificação em duas etapas, por exemplo), o app mostra o campo durante a conexão.
+
+## Conexão rápida e busca
+
+- No campo **usuario@servidor:porta**, digite o endereço e aperte `Enter`. A tela de conexão abre preenchida. A porta é opcional. Para IPv6 com porta, use `[endereço]:porta`.
+- Em **Buscar conexão**, digite parte do nome, do endereço ou do usuário.
+
+## Organizar
+
+- **Nova pasta:** botão no alto da barra lateral. Pastas podem ficar dentro de pastas.
+- **Mover:** arraste a conexão ou a pasta para outra pasta. Soltar no espaço vazio leva para a raiz. No menu do botão direito há **Mover para…**.
+- **Favoritos:** botão direito → **Marcar como favorito**. Eles aparecem no topo.
+- **Editar:** clique no lápis, aperte `F2` ou use o menu do botão direito.
+- **Apagar:** tecla `Delete` ou botão direito → **Apagar…**. O app pede confirmação. Apagar uma pasta apaga tudo dentro dela, com as senhas salvas, e **não dá para desfazer**.
+
+Ao editar, o campo de senha vazio mantém a senha salva. Para removê-la, marque **Apagar a senha salva**. A senha salva nunca volta a aparecer na tela. Se você mudar a forma de entrar, a senha que não se aplica mais é descartada.
+
+## Usar o terminal
+
+Cada conexão abre numa aba. Para fechar, use o botão da aba, o botão do meio do mouse ou `Ctrl+Shift+W`. Fechar encerra a sessão, então o app **pede confirmação** se ela estiver ativa. Uma aba que já caiu ou terminou fecha direto. Fechar a janela do app com sessões ativas também pede confirmação. Se a conexão cair ou a sessão terminar, clique em **Reconectar** no aviso da aba: ela volta na mesma aba, com o texto anterior preservado. Numa conexão salva o app usa a senha guardada; nos outros casos, pede os dados de novo. O que estava rodando no servidor antes da queda não é retomado.
+
+| Atalho                        | Ação                       |
+| ----------------------------- | -------------------------- |
+| `Ctrl+Shift+T`                | Nova conexão               |
+| `Ctrl+Shift+W`                | Fechar a aba               |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Próxima aba / aba anterior |
+| `Ctrl+1` a `Ctrl+8`           | Ir para a aba pelo número  |
+| `Ctrl+9`                      | Ir para a última aba       |
+| `Ctrl+Shift+C`                | Copiar o texto selecionado |
+| `Ctrl+Shift+V`                | Colar                      |
+
+O botão direito no terminal mostra **Copiar**, **Colar** e **Selecionar tudo**. `Ctrl+C` e `Ctrl+V` vão para o servidor, como em qualquer terminal.
+
+## Aparência e preferências
+
+Na barra de baixo:
+
+- **Aparência:** tema (**Sistema**, **Escuro**, **Claro**) e estilo (**Âmbar** ou **Lilás**).
+- **Preferências:** fonte, tamanho da letra e quantas linhas ficam guardadas para rolar para cima.
+- **Ajuda:** o essencial deste guia e os atalhos, dentro do app e sem internet.
+- **Sobre:** versão, licença e endereço do projeto.
+
+## Backup
+
+As senhas salvas ficam presas ao seu usuário do Windows neste computador. **Para trocar de computador ou reinstalar o Windows, faça um backup.** Copiar a pasta de dados não basta.
+
+**Exportar** (botão de backup no alto da barra lateral):
+
+1. Para levar as senhas, defina uma **senha de backup** com pelo menos 8 caracteres e repita. Sem ela, o arquivo leva só pastas e conexões.
+2. Clique em **Exportar** e escolha onde salvar.
+
+Se você esquecer a senha de backup, não há como recuperar as senhas do arquivo. Os arquivos de chave privada **não** vão no backup: copie-os separadamente.
+
+**Importar:** abra o backup, escolha **Importar**, depois **Escolher arquivo**, digite a senha se for pedida, confira a lista e confirme. Conexões novas são adicionadas, as já importadas são atualizadas e nada é apagado.
+
+As chaves de servidor que você confirmou não vão no backup. No computador novo, o app pergunta de novo.
+
+## Problemas comuns
+
+| Mensagem                                       | O que verificar                                               |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| Usuário ou senha incorretos                    | Usuário e senha; se o servidor aceita senha                   |
+| O servidor recusou a chave                     | O usuário e se a chave pública está autorizada no servidor    |
+| O servidor não aceitou nenhuma chave do agente | Se o Pageant ou o ssh-agent está aberto com a chave carregada |
+| Conexão recusada                               | Endereço, porta e se o servidor SSH está ligado               |
+| Servidor não encontrado                        | Se o endereço está certo                                      |
+| Tempo esgotado ou servidor inacessível         | Rede, VPN e firewall                                          |
+
+## Onde ficam os dados e como desinstalar
+
+Os dados ficam em `%APPDATA%\feroz-ssh` (cole esse caminho no Explorador de Arquivos).
+
+Para desinstalar, use **Configurações** → **Aplicativos**. **Suas conexões e senhas continuam** na pasta de dados. Para apagar tudo, exclua essa pasta depois.

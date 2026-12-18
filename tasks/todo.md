@@ -49,7 +49,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
     - Verificacao: testes da logica da arvore (ordenar, aninhar, filtrar); e2e no app real contra o servidor local de teste, com senha salva e sem senha salva
     - Feito: arvore vinda de `connections.list()` (`tree.ts`; `demo.ts` removido); duplo clique ou Enter conecta; o dialogo so fica aberto se faltar ou falhar algo (chave do servidor, senha ausente ou errada); avisos e estado vazio na barra lateral. 301 testes; e2e no app real contra servidor local (senha salva, sem senha, senha errada salva, busca, recolher pasta, Enter).
     - A senha digitada ao conectar NAO e salva; o "Nova conexao" ainda so conecta (salvar e T6b). Conexao por chave ou agente salva nao foi exercitada no e2e.
-  - [ ] **T6b Criar e editar** - dialogo de conexao (nome, endereco, porta, usuario, metodo, chave, senha salva, pasta, anotacoes) e de pasta; reaproveitar o `ConnectDialog` atual; botao "Salvar" separado de "Conectar"; avisar quando `warning` vier (senha nao salva)
+  - [x] **T6b Criar e editar** - dialogo de conexao (nome, endereco, porta, usuario, metodo, chave, senha salva, pasta, anotacoes) e de pasta; reaproveitar o `ConnectDialog` atual; botao "Salvar" separado de "Conectar"; avisar quando `warning` vier (senha nao salva)
     - Aceite: criar, editar e renomear conexoes e pastas pela interface; a senha digitada nunca reaparece ao reabrir (so "senha salva")
     - Verificacao: testes de validacao do formulario; e2e: criar, reiniciar o app, a conexao continua la
     - Feito: "Nova conexao" tem Salvar separado de Conectar; editar por lapis na linha ou F2 (conexao e pasta); botao "Nova pasta"; senha salva nunca volta para a tela ("Senha salva" + opcao de apagar). Logica em `connection-form.ts`. e2e no app real com dados isolados: criar, reiniciar, editar, apagar senha, renomear pasta, conectar sem salvar e com senha salva, temas claro e escuro. Chave e agente salvos nao foram exercitados no e2e.
@@ -89,8 +89,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Verificacao: testes com arquivos de exemplo sinteticos (nunca o config real do usuario sem autorizacao)
   - Dependencias: T5, T6
 
-### Checkpoint 4 (apos T11c)
-- [ ] Conexoes do mRemoteNG e do `~/.ssh/config` importadas e funcionando; backup exportado e restaurado numa pasta de dados limpa
+### Checkpoint 4 (apos T11b)
+- [ ] Backup exportado e restaurado numa pasta de dados limpa ou em outro PC (as importacoes foram cortadas)
 
 ## Fase 5: Polimento e entrega
 - [x] **T12 Preferencias e atalhos** - tema, fonte, tamanho, scrollback
@@ -108,7 +108,23 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 ### Checkpoint final
 - [ ] Todos os criterios de "pronto" do plano atendidos
 
-## Depois da 1.0 (adiado): SFTP
+## Ajustes da 0.1.1 (pedidos em 2026-12-17, feitos em 2026-12-18)
+
+- [x] **T15 Confirmar ao fechar aba** - perguntar antes de encerrar uma sessao conectada
+  - Feito em 2026-12-18: botao, botao do meio e Ctrl+Shift+W perguntam; Cancelar e Esc devolvem o foco ao terminal. e2e no app real contra servidor local. `docs/GUIA.md` atualizado. Falta gerar o instalador (depois da T17).
+  - Aceite: botao da aba, botao do meio e Ctrl+Shift+W perguntam, com foco no Cancelar; aba encerrada ou com falha fecha direto
+- [x] **T18 Confirmar ao fechar a janela** (antes da T16) - perguntar se houver sessao conectada
+  - Feito em 2026-12-18: dialogo do Windows com Cancelar como padrao; sem sessao viva fecha direto. Testado no app real.
+- [x] **T16 Reconectar** - botao na aba quando a sessao cair ou encerrar
+  - Aceite: reconecta na mesma aba; usa a senha salva ou pede de novo; a conferencia da chave do servidor continua valendo
+  - Feito em 2026-12-18: botao no aviso da aba; mesma aba e historico preservado; conexao salva usa a senha guardada, as demais abrem o dialogo preenchido (sem senha). e2e no app real contra servidor local.
+- [x] **T17 Ajuda no app** - item "Ajuda" na barra de baixo, ao lado de "Sobre"
+  - Aceite: mostra atalhos e o essencial do `docs/GUIA.md`, funcionando sem internet
+  - Feito em 2026-12-18: botao "Ajuda" na barra de baixo; conferido no app real. Versao 0.1.1 e instalador gerado.
+- Depois das tres: atualizar `docs/GUIA.md` e `docs/TECNICO.md` (hoje dizem que a aba fecha sem confirmar e que nao ha reconectar), rodar os testes e gerar o instalador de novo.
+- **Versao (decisao do usuario, 2026-12-18):** so depois de terminar tudo acima, subir para **0.1.1**. A proxima versao "nova" (0.2.0) fica para quando houver **SFTP e SCP**.
+
+## Depois da 1.0 (adiado): SFTP e SCP
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.
 

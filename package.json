@@ -1,6 +1,6 @@
 {
   "name": "feroz-ssh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Cliente SSH e SFTP moderno e limpo para Windows",
   "author": "feroz",
   "license": "GPL-2.0-only",

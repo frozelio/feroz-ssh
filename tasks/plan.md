@@ -4,6 +4,10 @@ Cliente SSH para Windows (SFTP adiado para depois da 1.0), com visual moderno e 
 
 Fonte da especificacao: conversa com o usuario (sem SPEC.md separado). O codigo do mRemoteNG (GPL v2, publico no GitHub) serve de **referencia de comportamento**; nao ha engenharia reversa e o REA nao e necessario.
 
+## Situacao em 2026-12-18
+
+Versao **0.1.1** com instalador gerado. Versoes: os ajustes sobem o ultimo numero (0.1.x); a **0.2.0** fica para quando houver **SFTP e SCP** (decisao do usuario). O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Andamento detalhado em `todo.md`.
+
 ## Objetivo e criterio de "pronto" (versao 1.0)
 
 1. Arvore de conexoes com pastas, busca e favoritos.
@@ -11,12 +15,12 @@ Fonte da especificacao: conversa com o usuario (sem SPEC.md separado). O codigo 
 3. Login por senha, chave privada (com senha da chave) e agente (Pageant / OpenSSH).
 4. Verificacao da chave do servidor (known hosts), com aviso forte se ela mudar.
 5. ~~Painel SFTP~~ **adiado para depois da 1.0** (ver a secao "Depois da 1.0"). Ate la, `scp`/`sftp` rodam numa aba do terminal.
-6. Importar do mRemoteNG (`confCons.xml`): so conexoes SSH, com a senha mestra.
+6. ~~Importar do mRemoteNG (`confCons.xml`)~~ **cortado** em 2026-12-17: poucas conexoes, cadastradas a mao. Em troca, backup proprio (exportar e importar).
 7. Tema escuro e claro, visual limpo e atual.
 8. Instalador para Windows.
 
 **Fora do escopo:** RDP, VNC, Telnet, HTTP, ICA, serial, e qualquer outro protocolo.
-**Fase 2 (depois da 1.0):** paleta de comandos (Ctrl+K), paineis divididos, trechos de comandos, reconexao automatica, etiquetas, jump host, tuneis (port forwarding).
+**Fase 2 (depois da 1.0):** paleta de comandos (Ctrl+K), paineis divididos, trechos de comandos, reconexao automatica (a manual, por botao, ja existe), etiquetas, jump host, tuneis (port forwarding).
 
 ## Decisoes de arquitetura
 
@@ -67,7 +71,10 @@ feroz-ssh/
 - **T6 UI da arvore** (L, fatiada em 3 para caber em sessoes curtas): **6a** arvore real + conectar (e pedir a senha quando falta); **6b** criar/editar conexoes e pastas; **6c** mover, apagar com confirmacao, favoritos, busca, conexao rapida.
 - **T7 Abas** (S): varias sessoes, estado por aba, atalhos, indicador de conexao.
 
-### Fase 4: Importar do mRemoteNG
+### Fase 4: Importar e backup
+
+> **Cortadas em 2026-12-17:** T10, T11 e T11c. So a T11b (backup) foi feita.
+
 - **T10 Parser do confCons.xml** (M): ler so entradas SSH1/SSH2, descriptografar (senha mestra, algoritmo conforme o codigo do mRemoteNG), preservar pastas. Fixture **sintetica**.
 - **T11 UI de importacao** (S): escolher arquivo, pedir senha mestra, previa, importar.
 - **T11b Backup do feroz-ssh** (M): exportar/importar um arquivo unico. Segredos so entram se o usuario definir uma senha de backup (cifra scrypt + AES-256-GCM, independente da DPAPI); sem ela, o arquivo leva so pastas e conexoes. Existe porque a DPAPI prende as senhas ao usuario do Windows desta maquina.
@@ -78,9 +85,12 @@ feroz-ssh/
 - **T13 Instalador** (M): electron-builder (NSIS), icone, nome, versao; verificacao do instalador numa pasta limpa.
 - **T14 Revisao de seguranca e testes ponta a ponta** (M): checklist do Electron, varredura de segredos em logs, teste de fluxo completo.
 
+### Ajustes da 0.1.1 (feitos em 2026-12-18)
+- **T15** confirmar ao fechar aba; **T18** confirmar ao fechar a janela; **T16** reconectar; **T17** ajuda no app.
+
 ## Depois da 1.0 (adiado por decisao do usuario)
 
-SFTP: nada na 1.0 depende dele e a arquitetura ja aceita. Ids mantidos para nao confundir.
+SFTP e SCP (versao 0.2.0): nada na 1.0 depende deles e a arquitetura ja aceita. Ids mantidos para nao confundir.
 
 - **T8 Servico SFTP** (M): listar, stat, enviar, baixar, mkdir, renomear, apagar, chmod; testes contra servidor de teste.
 - **T9 Painel de arquivos** (M): arvore/lista, arrastar e soltar, fila com progresso e cancelamento.
@@ -91,7 +101,7 @@ SFTP: nada na 1.0 depende dele e a arquitetura ja aceita. Ids mantidos para nao 
 - **Apos T2:** app abre, tema claro/escuro, visual aprovado pelo usuario antes de seguir.
 - **Apos T4:** conectar a um servidor real (escolhido pelo usuario) por senha, chave e Pageant.
 - **Apos T7:** uso diario basico: salvar, organizar, abrir varias abas.
-- **Apos T11c:** conexoes do mRemoteNG e do `~/.ssh/config` importadas; backup exportado e restaurado numa pasta limpa.
+- **Apos T11b:** backup exportado e restaurado numa pasta limpa (as importacoes foram cortadas).
 - **Final:** instalador instala, abre, conecta, desinstala limpo.
 
 ## Riscos e mitigacoes
@@ -110,7 +120,7 @@ SFTP: nada na 1.0 depende dele e a arquitetura ja aceita. Ids mantidos para nao 
 
 0. **Arquivos de configuracao:** o usuario pediu para acrescentar exportar/importar backup (T11b) e importar do `~/.ssh/config` (T11c). O feroz-ssh **nao** escreve `confCons.xml` (fluxo so do mRemoteNG para ca) e nao importa PuTTY.
 
-1. **Visual:** o usuario escolheu o estilo **Ambar** (denso, plano, destaque ambar) no Checkpoint 0. E o padrao; o Lilas continua disponivel ate a T12, quando decidimos se sai.
+1. **Visual:** o usuario escolheu o estilo **Ambar** (denso, plano, destaque ambar) no Checkpoint 0. E o padrao; o Lilas continua disponivel (na T12 decidiu-se manter).
 2. **Servidor de teste (T4):** o usuario nao tem servidor proprio; podera conectar a VPN do trabalho e testar num servidor de la. Regras: o usuario digita as proprias credenciais no app (nunca no chat); o teste e so de leitura (conectar, `whoami`, `ls`); o app nao grava segredos em log; respeitar a politica de TI do trabalho. Antes disso, os testes automatizados usam o servidor `ssh2` local.
 3. **Distribuicao:** talvez compartilhe um dia. Consequencias:
    - Licenca GPL-2.0-only fica obrigatoria na pratica (quem receber o instalador pode pedir o codigo-fonte): incluir `LICENSE`, `THIRD-PARTY-NOTICES` e link para o codigo.

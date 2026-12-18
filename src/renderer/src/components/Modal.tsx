@@ -6,9 +6,11 @@ interface ModalProps {
   onClose(): void
   onSubmit(): void
   children: ReactNode
+  /** Para textos longos. */
+  wide?: boolean
 }
 
-export function Modal({ title, onClose, onSubmit, children }: ModalProps) {
+export function Modal({ title, onClose, onSubmit, children, wide }: ModalProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -24,7 +26,13 @@ export function Modal({ title, onClose, onSubmit, children }: ModalProps) {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="modal" role="dialog" aria-modal="true" aria-label={title} onSubmit={submit}>
+      <form
+        className={wide ? 'modal wide' : 'modal'}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onSubmit={submit}
+      >
         <header className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">

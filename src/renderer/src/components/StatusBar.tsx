@@ -17,6 +17,7 @@ interface StatusBarProps {
   onChange(next: Appearance): void
   onPreferences(): void
   onAbout(): void
+  onHelp(): void
 }
 
 export function StatusBar({
@@ -25,6 +26,7 @@ export function StatusBar({
   onChange,
   onPreferences,
   onAbout,
+  onHelp,
 }: StatusBarProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -53,6 +55,9 @@ export function StatusBar({
       <span className="statusbar-spacer" />
       <button type="button" className="status-btn" onClick={onPreferences}>
         Preferências
+      </button>
+      <button type="button" className="status-btn" onClick={onHelp}>
+        Ajuda
       </button>
       <button type="button" className="status-btn" onClick={onAbout}>
         Sobre

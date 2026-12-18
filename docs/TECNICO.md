@@ -1,0 +1,128 @@
+# Documentação técnica do feroz-ssh
+
+Para quem vai manter o código. O plano e o histórico das decisões estão em `tasks/plan.md` e `tasks/todo.md`.
+
+## Tecnologias
+
+Electron 45, TypeScript 6.0, React 19, Vite 8 (electron-vite), xterm.js 6, `ssh2`, Vitest, ESLint e Prettier. O TypeScript está fixado em `~6.0` porque o `typescript-eslint` ainda não aceita versões mais novas.
+
+## Comandos
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+```powershell
+npm test
+```
+
+```powershell
+npm run typecheck
+```
+
+```powershell
+npm run lint
+```
+
+```powershell
+npm run dist
+```
+
+`npm run dist` compila, gera o `THIRD-PARTY-NOTICES` e cria o instalador em `dist/`. A versão vem do `package.json`.
+
+Para testar o app sem tocar nos seus dados, abra-o com uma pasta de dados separada:
+
+```powershell
+npx electron . --user-data-dir="$env:TEMP\feroz-teste"
+```
+
+Esse comando usa o resultado de `npm run build`.
+
+## Arquitetura
+
+```
+src/
+  main/       processo principal: SSH, arquivos, senhas, janela
+    ssh/          sessão, autenticação, agente, known hosts, mensagens de erro
+    connections/  armazenamento, cofre de senhas, backup
+  preload/    ponte: expõe window.feroz, com uma lista fechada de funções
+  renderer/   interface em React (barra lateral, abas, terminal, diálogos)
+  shared/     tipos, validadores, canais de IPC e política de conteúdo
+tests/        testes (Vitest); helpers/ tem um servidor SSH local e uma cifra falsa
+```
+
+A interface não acessa rede nem disco. Ela pede ao processo principal pelos canais definidos em `src/shared/ipc.ts`.
+
+Para conectar uma conexão salva, a interface envia só o identificador (`ssh.connectSaved`). O processo principal monta o pedido e lê a senha do cofre. A interface nunca recebe senhas guardadas, só os indicadores `hasPassword` e `hasPassphrase`.
+
+## Sessões
+
+- Fechar uma aba com sessão ativa pede confirmação na interface (`closeNeedsConfirm` em `sessions.ts`).
+- Fechar a janela pergunta por um diálogo do Windows, no processo principal (`src/main/quit-guard.ts`). As sessões só são encerradas em `will-quit`, depois da resposta.
+- Reconectar abre uma sessão nova na mesma aba. A aba tem uma chave própria (`SessionInfo.key`), que não muda, para o terminal manter o histórico.
+
+## Ajuda no app
+
+O texto está em `src/renderer/src/components/HelpDialog.tsx`, um resumo do `docs/GUIA.md`. **Ao mudar um, revise o outro.** Os atalhos vêm de `src/renderer/src/shortcuts.ts`, usado também nas Preferências.
+
+## Dados
+
+Em `%APPDATA%\feroz-ssh`:
+
+| Arquivo            | Conteúdo                                                     |
+| ------------------ | ------------------------------------------------------------ |
+| `connections.json` | Pastas (até 8 níveis) e conexões, sem segredos               |
+| `secrets.json`     | Senhas e senhas de chave, cifradas com `safeStorage` (DPAPI) |
+| `known_hosts.json` | Chaves de servidor confirmadas                               |
+
+- A gravação é atômica (arquivo temporário e renomeação).
+- `connections.json` e `secrets.json` mantêm uma cópia `.bak` da versão anterior. Um arquivo ilegível é renomeado para `.ilegivel-<data>`.
+- Um arquivo de versão mais nova é aberto somente para leitura.
+- Mudou o formato? Suba `CURRENT_VERSION` e escreva a migração em `MIGRATIONS` (`src/main/connections/store.ts`).
+- Sem cifra disponível, a senha não é salva. Nunca há gravação em texto puro.
+
+A cifra é criada na abertura do app (`warmUpCipher`), porque o Electron demora cerca de 10 segundos para gravar a chave no disco. Sem isso, fechar o app à força logo após a primeira senha salva a tornaria ilegível. Ainda há um caso raro: o app ser morto nos primeiros segundos da primeira execução.
+
+Aparência e preferências do terminal ficam no `localStorage`.
+
+## Backup
+
+Arquivo `.feroz-backup` (JSON), em `src/main/connections/backup.ts`. Com senha de backup (mínimo de 8 caracteres), os segredos são cifrados com scrypt e AES-256-GCM, e a lista de pastas e conexões entra como dado autenticado: alterar um endereço no arquivo faz a leitura falhar. Sem senha, o arquivo não tem segredos nem essa proteção contra alteração.
+
+## Segurança
+
+- `contextIsolation` e `sandbox` ligados, `nodeIntegration` desligado.
+- Política de conteúdo (CSP) aplicada na compilação; janelas novas e permissões são negadas; a navegação é restrita.
+- Cada chamada de IPC confere o remetente e valida os dados recebidos (`src/shared/`).
+- Chave de servidor desconhecida exige confirmação. Chave trocada bloqueia a conexão, sem opção de aceitar mesmo assim.
+- Fuses do Electron desligam `runAsNode`, `NODE_OPTIONS` e a inspeção por linha de comando.
+- `ELECTRON_RENDERER_URL` é ignorada no app instalado.
+
+## Empacotamento
+
+Configurado em `electron-builder.yml`:
+
+- `asar: false`, porque o `ssh2` executa `util/pagent.exe`, que não funciona de dentro do pacote.
+- `npmRebuild: false`: o módulo opcional `cpu-features` exigiria um compilador.
+- `deleteAppDataOnUninstall: false`: desinstalar mantém os dados do usuário.
+
+## Versões
+
+O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiza também o `package-lock.json`). A 0.1.x recebe ajustes; a 0.2.0 fica para SFTP e SCP.
+
+## Limitações conhecidas
+
+- O instalador não é assinado e não há atualização automática.
+- Não há SFTP nem SCP (previstos para a 0.2.0) nem importação do mRemoteNG ou do `~/.ssh/config` (cortadas).
+- Reconectar com login por chave ou agente, e a atualização instalando por cima, ainda não foram testados.
+- Login por chave privada ainda não foi testado num servidor real.
+- A restauração do backup em outro computador ainda não foi testada.
+- `npm audit` aponta alertas nas ferramentas de empacotamento. Com `npm audit --omit=dev`, o resultado em 17/12/2026 era zero.
+
+## Licença
+
+GPL-2.0-only (`LICENSE`). Quem distribuir o instalador precisa disponibilizar o código-fonte correspondente. As licenças das dependências vão no `THIRD-PARTY-NOTICES`.

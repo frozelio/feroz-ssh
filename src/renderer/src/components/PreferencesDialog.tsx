@@ -8,16 +8,8 @@ import {
   SCROLLBACK,
   type Preferences,
 } from '../preferences'
+import { SHORTCUTS } from '../shortcuts'
 import { Modal } from './Modal'
-
-const SHORTCUTS: [string, string][] = [
-  ['Ctrl+Shift+T', 'Nova conexão'],
-  ['Ctrl+Shift+W', 'Fechar a aba'],
-  ['Ctrl+Tab / Ctrl+Shift+Tab', 'Próxima aba / aba anterior'],
-  ['Ctrl+1 a Ctrl+9', 'Ir para a aba pelo número'],
-  ['Ctrl+Shift+C', 'Copiar'],
-  ['Ctrl+Shift+V', 'Colar'],
-]
 
 interface PreferencesDialogProps {
   value: Preferences

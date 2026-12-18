@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   activateTab,
+  closeNeedsConfirm,
   closeTab,
   cycleTab,
   openTab,
+  replaceTab,
   tabByNumber,
   tabShortcut,
   uniqueName,
@@ -12,6 +14,15 @@ import {
 
 const base: TabsState = { openIds: ['a', 'b', 'c'], activeId: 'b' }
 
+describe('closeNeedsConfirm', () => {
+  it('pergunta quando a sessao esta viva e fecha direto quando ja acabou', () => {
+    expect(closeNeedsConfirm('connected')).toBe(true)
+    expect(closeNeedsConfirm('connecting')).toBe(true)
+    expect(closeNeedsConfirm('closed')).toBe(false)
+    expect(closeNeedsConfirm('error')).toBe(false)
+  })
+})
+
 describe('openTab', () => {
   it('abre uma aba nova no fim e a ativa', () => {
     expect(openTab(base, 'd')).toEqual({ openIds: ['a', 'b', 'c', 'd'], activeId: 'd' })
@@ -19,6 +30,17 @@ describe('openTab', () => {
 
   it('nao duplica: so ativa a aba que ja existe', () => {
     expect(openTab(base, 'a')).toEqual({ openIds: ['a', 'b', 'c'], activeId: 'a' })
+  })
+})
+
+describe('replaceTab', () => {
+  it('reconectar mantem a posicao e a aba ativa', () => {
+    expect(replaceTab(base, 'b', 'n')).toEqual({ openIds: ['a', 'n', 'c'], activeId: 'n' })
+    expect(replaceTab(base, 'a', 'n')).toEqual({ openIds: ['n', 'b', 'c'], activeId: 'b' })
+  })
+
+  it('se a aba sumiu, abre uma nova', () => {
+    expect(replaceTab(base, 'zzz', 'n').openIds).toEqual(['a', 'b', 'c', 'n'])
   })
 })
 

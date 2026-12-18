@@ -25,8 +25,11 @@ export function EmptyState({ hasSaved, onNew }: { hasSaved: boolean; onNew(): vo
 
 export interface SessionInfo {
   id: string
+  /** Identidade da aba: continua a mesma quando a sessao e reconectada. */
+  key: string
   name: string
   host: string
+  port: number
   username: string
   /** Conexao salva que abriu a sessao, se foi o caso. */
   connectionId?: string
@@ -54,11 +57,13 @@ export function SessionPanel({
   live,
   active,
   preferences,
+  onReconnect,
 }: {
   info: SessionInfo
   live: LiveState
   active: boolean
   preferences: Preferences
+  onReconnect(): void
 }) {
   const notice = live.message ?? STATE_TEXT[live.state]
   return (
@@ -79,7 +84,12 @@ export function SessionPanel({
       </div>
       {notice && (
         <div className={`session-banner ${live.state}`} role="status">
-          {notice}
+          <span>{notice}</span>
+          {(live.state === 'closed' || live.state === 'error') && (
+            <button type="button" className="btn primary" onClick={onReconnect}>
+              Reconectar
+            </button>
+          )}
         </div>
       )}
       <TerminalView sessionId={info.id} active={active} preferences={preferences} />
