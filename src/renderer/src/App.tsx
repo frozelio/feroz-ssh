@@ -221,14 +221,20 @@ export function App() {
     return null
   }
 
-  async function saveConnection(input: ConnectionInput): Promise<string | null> {
+  async function saveConnection(input: ConnectionInput, thenConnect = false) {
     const api = window.feroz
     if (!api) return 'Só é possível salvar dentro do aplicativo.'
     const result = await apply(api.connections.save(input))
     if (!result.ok) return result.error
     setWarning(result.warning ?? null)
     if (result.id) setSelectedId(result.id)
-    setDialog(null)
+    // "Salvar e conectar": o dialogo da conexao salva conecta sozinho e pede so o que faltar.
+    const saved = thenConnect
+      ? result.snapshot.connections.find((c) => c.id === result.id)
+      : undefined
+    setDialog((d) =>
+      saved ? { saved, ...(d?.replaceId ? { replaceId: d.replaceId } : {}) } : null,
+    )
     return null
   }
 
@@ -472,6 +478,7 @@ export function App() {
       )}
       {dialog && (
         <ConnectDialog
+          key={dialog.saved?.id ?? 'form'}
           saved={dialog.saved}
           editing={dialog.editing}
           prefill={dialog.prefill}

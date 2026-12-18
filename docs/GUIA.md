@@ -4,7 +4,7 @@ O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pasta
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.1.3-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
+1. Execute `feroz-ssh-0.1.4-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -17,13 +17,13 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 3. Rode o comando, com o nome do arquivo que você recebeu:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.3-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.1.4-instalador.exe).Hash
 ```
 
 4. Compare com o valor recebido. Maiúsculas e minúsculas não fazem diferença. Para não comparar no olho, troque `COLE_AQUI` pelo valor recebido; a resposta deve ser `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.3-instalador.exe).Hash -eq 'COLE_AQUI'
+(Get-FileHash .\feroz-ssh-0.1.4-instalador.exe).Hash -eq 'COLE_AQUI'
 ```
 
 **Se for diferente (`False`), não instale.** Apague o arquivo e peça de novo.
@@ -39,11 +39,11 @@ O app não se atualiza sozinho. Para instalar uma versão nova, exporte um backu
 1. Clique em **Nova conexão** (o botão **+** no alto da barra lateral, ou `Ctrl+Shift+T`).
 2. Escolha como entrar: **Senha**, **Chave** ou **Agente**.
 3. Preencha **Servidor**, **Porta** (22 é o padrão) e **Usuário**. **Nome**, **Pasta** e **Anotações** são opcionais.
-4. **Conectar** abre o terminal sem salvar. **Salvar** guarda a conexão na lista sem conectar.
+4. **Salvar e conectar** guarda a conexão na lista e abre o terminal. **Só conectar** abre sem salvar, para um acesso único. **Salvar** guarda sem conectar.
 
 Para conectar numa conexão salva, dê um duplo clique nela, ou selecione e aperte `Enter`. Se faltar a senha, o app pede.
 
-A senha que você digita ao **conectar** não é salva. Para salvar, informe-a ao criar ou editar a conexão.
+Com **Só conectar** nada é salvo. A senha digitada ao abrir uma conexão já salva também não: para guardá-la, edite a conexão.
 
 ### A pergunta sobre a chave do servidor
 

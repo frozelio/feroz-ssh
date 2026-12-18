@@ -39,7 +39,7 @@ interface ConnectDialogProps {
   canSave: boolean
   encryptionAvailable: boolean
   /** Devolve a mensagem de erro, ou null se salvou. */
-  onSave(input: ConnectionInput): Promise<string | null>
+  onSave(input: ConnectionInput, thenConnect?: boolean): Promise<string | null>
   /** Conexao salva: o dialogo tenta conectar sozinho e so pede o que faltar ou falhar. */
   saved?: SavedConnection
   /** Devolve a falha (com mensagem em pt-BR) ou null se a conexao foi iniciada. */
@@ -160,12 +160,17 @@ export function ConnectDialog(props: ConnectDialogProps) {
     void attempt()
   }, []) // so no primeiro desenho
 
+  // "So conectar" envia o mesmo formulario (para validar os campos), sem salvar.
+  const onlyConnect = useRef(false)
+
   function submit(e: FormEvent) {
     e.preventDefault()
-    void (editing ? save() : attempt())
+    if (editing) void save()
+    else if (saved || !canSave || onlyConnect.current) void attempt()
+    else void save(true)
   }
 
-  async function save() {
+  async function save(thenConnect = false) {
     if (busy) return
     setFailure(null)
     setNotice(null)
@@ -191,7 +196,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
       return
     }
     setBusy(true)
-    const error = await onSave(built.value)
+    const error = await onSave(built.value, thenConnect)
     setBusy(false)
     if (error) setFailure({ error })
   }
@@ -560,21 +565,43 @@ export function ConnectDialog(props: ConnectDialogProps) {
               Cancelar
             </button>
             {!saved && !editing && (
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={() => void save()}
-                disabled={busy || !canSave}
-              >
-                Salvar
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => void save()}
+                  disabled={busy || !canSave}
+                >
+                  Salvar
+                </button>
+                {canSave && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={(e) => {
+                      onlyConnect.current = true
+                      e.currentTarget.form?.requestSubmit()
+                      onlyConnect.current = false
+                    }}
+                    disabled={busy}
+                  >
+                    Só conectar
+                  </button>
+                )}
+              </>
             )}
             <button
               type="submit"
               className="btn primary"
               disabled={busy || (!!editing && !canSave)}
             >
-              {editing ? 'Salvar' : busy ? 'Conectando…' : 'Conectar'}
+              {editing
+                ? 'Salvar'
+                : busy
+                  ? 'Conectando…'
+                  : saved || !canSave
+                    ? 'Conectar'
+                    : 'Salvar e conectar'}
             </button>
           </footer>
         )}

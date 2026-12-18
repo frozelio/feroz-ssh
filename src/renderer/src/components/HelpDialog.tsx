@@ -8,10 +8,10 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
       <div className="help">
         <h3>Conectar</h3>
         <p>
-          Em <b>Nova conexão</b>, informe servidor, porta e usuário. <b>Conectar</b> abre o terminal
-          sem salvar; <b>Salvar</b> guarda na lista. Numa conexão salva, dê um duplo clique ou
-          aperte Enter. A senha digitada ao conectar não é salva: para guardá-la, informe ao criar
-          ou editar a conexão.
+          Em <b>Nova conexão</b>, informe servidor, porta e usuário. <b>Salvar e conectar</b> guarda
+          na lista e abre o terminal; <b>Só conectar</b> não salva. Numa conexão salva, dê um duplo
+          clique ou aperte Enter. A senha digitada ao abrir uma conexão já salva não é guardada:
+          para isso, edite a conexão.
         </p>
         <p>
           No campo <b>usuario@servidor:porta</b>, digite o endereço e aperte Enter (ou o botão de
