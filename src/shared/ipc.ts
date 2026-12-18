@@ -6,6 +6,7 @@ import type {
   DeleteFolderRequest,
   FolderInput,
 } from './connections'
+import type { Locale } from './i18n'
 import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshStateEvent } from './ssh'
 
 /** Contrato IPC entre main e renderer. Lista fechada de canais: nada alem disto atravessa a ponte. */
@@ -14,6 +15,7 @@ export const REPOSITORY_URL = 'https://github.com/frozelio/feroz-ssh'
 export const IPC = {
   appInfo: 'app:info',
   appOpenRepository: 'app:open-repository',
+  appSetLanguage: 'app:set-language',
   clipboardRead: 'clipboard:read',
   clipboardWrite: 'clipboard:write',
   sshConnect: 'ssh:connect',
@@ -57,6 +59,8 @@ export interface FerozApi {
     info(): Promise<AppInfo>
     /** Abre o repositorio do projeto no navegador (endereco fixo, definido no main). */
     openRepository(): void
+    /** Sincroniza o idioma escolhido no renderer com o processo principal. */
+    setLanguage(language: Locale): void
   }
   /** Area de transferencia (so texto), para copiar e colar no terminal. */
   clipboard: {

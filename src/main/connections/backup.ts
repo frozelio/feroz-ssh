@@ -5,8 +5,10 @@
  * para outro servidor. Sem senha de backup o arquivo nao tem essa protecao.
  */
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
+import { t, type Locale } from '@shared/i18n'
 import type { ConnectionRecord, Folder } from '@shared/connections'
 import { LIMITS as SSH_LIMITS, isRecord, isValidId } from '@shared/ssh'
+import { getLocale } from '../locale'
 import { parseConnectionsFile } from './store'
 
 export const BACKUP_PASSWORD_MIN = 8
@@ -61,34 +63,40 @@ export function createBackup(data: BackupData, password?: string): string {
   return JSON.stringify(file, null, 2)
 }
 
-const INVALID = {
-  ok: false,
-  code: 'invalid',
-  error: 'Este arquivo não é um backup válido do feroz-ssh.',
-} as const
+function invalidBackup(locale: Locale): ReadBackupResult {
+  return {
+    ok: false,
+    code: 'invalid',
+    error: t(locale, 'backup.invalidFile'),
+  }
+}
 
 /** Le e confere o backup. Nao grava nada. */
-export function readBackup(text: string, password?: string): ReadBackupResult {
-  if (text.length > TEXT_MAX) return INVALID
+export function readBackup(
+  text: string,
+  password?: string,
+  locale: Locale = getLocale(),
+): ReadBackupResult {
+  if (text.length > TEXT_MAX) return invalidBackup(locale)
   try {
     const raw = JSON.parse(text) as unknown
-    if (!isRecord(raw) || raw['format'] !== FORMAT) return INVALID
+    if (!isRecord(raw) || raw['format'] !== FORMAT) return invalidBackup(locale)
     const { version, folders, connections, secrets } = raw
     if (typeof version === 'number' && version > VERSION) {
       return {
         ok: false,
         code: 'too-new',
-        error: 'Este backup é de uma versão mais nova do feroz-ssh. Atualize o app.',
+        error: t(locale, 'backup.newerVersion'),
       }
     }
-    if (version !== VERSION) return INVALID
+    if (version !== VERSION) return invalidBackup(locale)
     const list = parseConnectionsFile(JSON.stringify({ version: 1, folders, connections }))
-    if (list.kind !== 'ok') return INVALID
+    if (list.kind !== 'ok') return invalidBackup(locale)
     const data: BackupData = { ...list.value.state, secrets: [] }
     if (secrets === undefined) return { ok: true, data }
-    if (!isRecord(secrets)) return INVALID
+    if (!isRecord(secrets)) return invalidBackup(locale)
     if (!password) {
-      return { ok: false, code: 'need-password', error: 'Informe a senha deste backup.' }
+      return { ok: false, code: 'need-password', error: t(locale, 'backup.needPassword') }
     }
     const bytes = (name: string): Buffer => Buffer.from(String(secrets[name]), 'base64')
     let plain: string
@@ -106,24 +114,26 @@ export function readBackup(text: string, password?: string): ReadBackupResult {
       return {
         ok: false,
         code: 'wrong-password',
-        error: 'Senha de backup errada, ou o arquivo foi alterado.',
+        error: t(locale, 'backup.wrongPasswordOrTampered'),
       }
     }
     const entries = JSON.parse(plain) as unknown
-    if (!Array.isArray(entries)) return INVALID
+    if (!Array.isArray(entries)) return invalidBackup(locale)
     for (const entry of entries as unknown[]) {
-      if (!isRecord(entry) || !isValidId(entry['id'])) return INVALID
+      if (!isRecord(entry) || !isValidId(entry['id'])) return invalidBackup(locale)
       const secret: BackupSecret = { id: entry['id'] }
       for (const field of ['password', 'passphrase'] as const) {
         const value = entry[field]
         if (value === undefined) continue
-        if (typeof value !== 'string' || value.length > SSH_LIMITS.passwordMax) return INVALID
+        if (typeof value !== 'string' || value.length > SSH_LIMITS.passwordMax) {
+          return invalidBackup(locale)
+        }
         secret[field] = value
       }
       data.secrets.push(secret)
     }
     return { ok: true, data }
   } catch {
-    return INVALID
+    return invalidBackup(locale)
   }
 }

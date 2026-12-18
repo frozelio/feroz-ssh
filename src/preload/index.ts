@@ -13,6 +13,7 @@ const api: FerozApi = {
   app: {
     info: () => ipcRenderer.invoke(IPC.appInfo),
     openRepository: () => ipcRenderer.send(IPC.appOpenRepository),
+    setLanguage: (language) => ipcRenderer.send(IPC.appSetLanguage, language),
   },
   clipboard: {
     read: () => ipcRenderer.invoke(IPC.clipboardRead),

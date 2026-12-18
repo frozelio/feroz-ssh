@@ -1,4 +1,6 @@
+import { t, type Locale } from '@shared/i18n'
 import type { ConnectErrorCode, HostKeyChange } from '@shared/ssh'
+import { getLocale } from '../locale'
 import type { KnownHosts } from './known-hosts'
 import type { Prompter } from './prompter'
 
@@ -27,6 +29,7 @@ export interface HostKeyContext {
 export function createHostKeyPolicy(
   knownHosts: KnownHosts,
   prompter: Prompter,
+  locale: () => Locale = getLocale,
 ): (fingerprint: string, ctx: HostKeyContext) => Promise<HostKeyDecision> {
   return async (fingerprint, ctx) => {
     const status = knownHosts.check(ctx.host, ctx.port, fingerprint)
@@ -37,10 +40,7 @@ export function createHostKeyPolicy(
       return {
         accept: false,
         code: 'host-key-changed',
-        message:
-          'ATENÇÃO: a chave deste servidor mudou desde a última conexão. ' +
-          'Isso pode ser uma reinstalação legítima do servidor ou alguém se passando por ele. ' +
-          'A conexão foi bloqueada.',
+        message: t(locale(), 'ssh.hostKey.changed'),
         hostKeyChange: {
           stored: status.stored,
           received: fingerprint,
@@ -59,7 +59,7 @@ export function createHostKeyPolicy(
       return {
         accept: false,
         code: 'host-key-rejected',
-        message: 'Conexão cancelada: a chave do servidor não foi aceita.',
+        message: t(locale(), 'ssh.hostKey.rejected'),
       }
     }
     try {

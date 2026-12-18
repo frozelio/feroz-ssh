@@ -1,15 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
+import { t, tPlural, type TranslationKey } from '@shared/i18n'
 import {
-  STYLE_LABELS,
   STYLE_NAMES,
-  THEME_LABELS,
   THEME_PREFS,
   type Appearance,
+  type StyleName,
   type ThemePref,
 } from '../appearance'
+import { useLocale } from '../locale'
 import { Icon, type IconName } from './Icon'
 
 const THEME_ICONS: Record<ThemePref, IconName> = { system: 'monitor', dark: 'moon', light: 'sun' }
+const THEME_KEYS: Record<ThemePref, TranslationKey> = {
+  system: 'appearance.theme.system',
+  dark: 'appearance.theme.dark',
+  light: 'appearance.theme.light',
+}
+const STYLE_KEYS: Record<StyleName, TranslationKey> = {
+  lilas: 'appearance.style.lilas',
+  ambar: 'appearance.style.ambar',
+}
 
 interface StatusBarProps {
   sessions: number
@@ -28,6 +38,7 @@ export function StatusBar({
   onAbout,
   onHelp,
 }: StatusBarProps) {
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -50,17 +61,19 @@ export function StatusBar({
   return (
     <footer className="statusbar">
       <span>
-        {sessions === 0 ? 'Pronto' : `${sessions} ${sessions === 1 ? 'sessão' : 'sessões'}`}
+        {sessions === 0
+          ? t(locale, 'status.ready')
+          : tPlural(locale, 'status.sessions.one', 'status.sessions.other', sessions)}
       </span>
       <span className="statusbar-spacer" />
       <button type="button" className="status-btn" onClick={onPreferences}>
-        Preferências
+        {t(locale, 'status.preferences')}
       </button>
       <button type="button" className="status-btn" onClick={onHelp}>
-        Ajuda
+        {t(locale, 'status.help')}
       </button>
       <button type="button" className="status-btn" onClick={onAbout}>
-        Sobre
+        {t(locale, 'status.about')}
       </button>
       <div className="appearance" ref={ref}>
         <button
@@ -71,28 +84,28 @@ export function StatusBar({
           onClick={() => setOpen((v) => !v)}
         >
           <Icon name="palette" size={14} />
-          Aparência
+          {t(locale, 'status.appearance')}
         </button>
         {open && (
-          <div className="popover" role="dialog" aria-label="Aparência">
+          <div className="popover" role="dialog" aria-label={t(locale, 'status.appearance')}>
             <fieldset>
-              <legend>Tema</legend>
+              <legend>{t(locale, 'status.theme')}</legend>
               <div className="segmented">
-                {THEME_PREFS.map((t) => (
+                {THEME_PREFS.map((theme) => (
                   <button
-                    key={t}
+                    key={theme}
                     type="button"
-                    aria-pressed={appearance.theme === t}
-                    onClick={() => onChange({ ...appearance, theme: t })}
+                    aria-pressed={appearance.theme === theme}
+                    onClick={() => onChange({ ...appearance, theme })}
                   >
-                    <Icon name={THEME_ICONS[t]} size={14} />
-                    {THEME_LABELS[t]}
+                    <Icon name={THEME_ICONS[theme]} size={14} />
+                    {t(locale, THEME_KEYS[theme])}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset>
-              <legend>Estilo</legend>
+              <legend>{t(locale, 'status.style')}</legend>
               <div className="segmented">
                 {STYLE_NAMES.map((s) => (
                   <button
@@ -101,7 +114,7 @@ export function StatusBar({
                     aria-pressed={appearance.style === s}
                     onClick={() => onChange({ ...appearance, style: s })}
                   >
-                    {STYLE_LABELS[s]}
+                    {t(locale, STYLE_KEYS[s])}
                   </button>
                 ))}
               </div>

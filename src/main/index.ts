@@ -21,6 +21,7 @@ import {
   type BackupSaveResult,
   type ConnectionsResult,
 } from '@shared/connections'
+import { t } from '@shared/i18n'
 import { IPC, REPOSITORY_URL, type AppInfo } from '@shared/ipc'
 import {
   LIMITS,
@@ -41,6 +42,7 @@ import { createHostKeyPolicy } from './ssh/host-key-policy'
 import { KnownHosts } from './ssh/known-hosts'
 import { Prompter } from './ssh/prompter'
 import { SessionManager, createSshFactory } from './ssh/session-manager'
+import { getLocale, setLocale } from './locale'
 import { guardClose, quitMessage } from './quit-guard'
 import { sendToWindow } from './send-to-window'
 import { createWindowOptions, isAllowedNavigation } from './window-options'
@@ -70,22 +72,26 @@ function createServices(): void {
     new ConnectionStore(join(app.getPath('userData'), 'connections.json')),
     new SecretVault(join(app.getPath('userData'), 'secrets.json'), electronCipher),
   )
-  const filters = [{ name: 'Backup do feroz-ssh', extensions: ['feroz-backup'] }]
+  const backupFilters = () => [
+    { name: t(getLocale(), 'main.dialog.backupFilter'), extensions: ['feroz-backup'] },
+  ]
   backup = new BackupFlow(connections, {
     save: async () => {
       if (!mainWindow) return null
+      const locale = getLocale()
       const result = await dialog.showSaveDialog(mainWindow, {
-        title: 'Salvar backup',
-        defaultPath: join(app.getPath('documents'), 'conexoes.feroz-backup'),
-        filters,
+        title: t(locale, 'main.dialog.saveBackup'),
+        defaultPath: join(app.getPath('documents'), t(locale, 'main.dialog.defaultBackupName')),
+        filters: backupFilters(),
       })
       return result.canceled ? null : result.filePath || null
     },
     open: async () => {
       if (!mainWindow) return null
+      const locale = getLocale()
       const result = await dialog.showOpenDialog(mainWindow, {
-        title: 'Importar backup',
-        filters,
+        title: t(locale, 'main.dialog.openBackup'),
+        filters: backupFilters(),
         properties: ['openFile'],
       })
       return result.canceled ? null : (result.filePaths[0] ?? null)
@@ -122,17 +128,21 @@ function createWindow(): BrowserWindow {
   guardClose(
     win,
     () => sessions.activeCount,
-    (count) =>
-      dialog.showMessageBoxSync(win, {
-        type: 'warning',
-        title: 'Fechar o feroz-ssh',
-        message: quitMessage(count),
-        detail: 'O que estiver rodando pode ser interrompido.',
-        buttons: ['Cancelar', 'Fechar'],
-        defaultId: 0,
-        cancelId: 0,
-        noLink: true,
-      }) === 1,
+    (count) => {
+      const locale = getLocale()
+      return (
+        dialog.showMessageBoxSync(win, {
+          type: 'warning',
+          title: t(locale, 'main.quit.title'),
+          message: quitMessage(count, locale),
+          detail: t(locale, 'main.quit.detail'),
+          buttons: [t(locale, 'main.quit.cancel'), t(locale, 'main.quit.close')],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        }) === 1
+      )
+    },
   )
   win.on('closed', () => {
     stopEverything()
@@ -165,6 +175,10 @@ function registerIpc(): void {
     if (isTrustedSender(event)) void shell.openExternal(REPOSITORY_URL)
   })
 
+  ipcMain.on(IPC.appSetLanguage, (event, language: unknown) => {
+    if (isTrustedSender(event)) setLocale(language)
+  })
+
   ipcMain.handle(IPC.clipboardRead, (event): Promise<string> | string =>
     isTrustedSender(event) ? clipboard.readText() : '',
   )
@@ -176,7 +190,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.sshConnect, async (event, raw: unknown): Promise<ConnectResult> => {
-    if (!isTrustedSender(event)) return { ok: false, error: 'Origem não autorizada.' }
+    if (!isTrustedSender(event)) return { ok: false, error: t(getLocale(), 'main.untrustedSender') }
     const parsed = parseConnectRequest(raw)
     if (!parsed.ok) return { ok: false, error: parsed.error }
     return sessions.connect(parsed.value)
@@ -216,7 +230,7 @@ function registerIpc(): void {
   ipcMain.handle(IPC.sshPickKey, async (event): Promise<string | null> => {
     if (!isTrustedSender(event) || !mainWindow) return null
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Escolher chave privada',
+      title: t(getLocale(), 'main.dialog.pickKey'),
       defaultPath: join(homedir(), '.ssh'),
       properties: ['openFile', 'showHiddenFiles'],
     })
@@ -224,7 +238,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.sshConnectSaved, async (event, raw: unknown): Promise<ConnectResult> => {
-    if (!isTrustedSender(event)) return { ok: false, error: 'Origem não autorizada.' }
+    if (!isTrustedSender(event)) return { ok: false, error: t(getLocale(), 'main.untrustedSender') }
     const parsed = parseSavedConnect(raw)
     if (!parsed.ok) return { ok: false, error: parsed.error }
     const built = connections.buildConnectRequest(
@@ -237,20 +251,23 @@ function registerIpc(): void {
     return sessions.connect(built.request)
   })
 
-  const untrusted: ConnectionsResult = { ok: false, error: 'Origem não autorizada.' }
+  const untrusted = (): ConnectionsResult => ({
+    ok: false,
+    error: t(getLocale(), 'main.untrustedSender'),
+  })
 
   ipcMain.handle(IPC.connectionsList, (event): ConnectionsResult => {
-    return isTrustedSender(event) ? connections.list() : untrusted
+    return isTrustedSender(event) ? connections.list() : untrusted()
   })
 
   ipcMain.handle(IPC.connectionsSave, (event, raw: unknown): ConnectionsResult => {
-    if (!isTrustedSender(event)) return untrusted
+    if (!isTrustedSender(event)) return untrusted()
     const parsed = parseConnectionInput(raw)
     return parsed.ok ? connections.saveConnection(parsed.value) : { ok: false, error: parsed.error }
   })
 
   ipcMain.handle(IPC.connectionsDelete, (event, raw: unknown): ConnectionsResult => {
-    if (!isTrustedSender(event)) return untrusted
+    if (!isTrustedSender(event)) return untrusted()
     const parsed = parseId(raw)
     return parsed.ok
       ? connections.deleteConnection(parsed.value.id)
@@ -258,38 +275,42 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.folderSave, (event, raw: unknown): ConnectionsResult => {
-    if (!isTrustedSender(event)) return untrusted
+    if (!isTrustedSender(event)) return untrusted()
     const parsed = parseFolderInput(raw)
     return parsed.ok ? connections.saveFolder(parsed.value) : { ok: false, error: parsed.error }
   })
 
   ipcMain.handle(IPC.folderDelete, (event, raw: unknown): ConnectionsResult => {
-    if (!isTrustedSender(event)) return untrusted
+    if (!isTrustedSender(event)) return untrusted()
     const parsed = parseDeleteFolder(raw)
     return parsed.ok ? connections.deleteFolder(parsed.value) : { ok: false, error: parsed.error }
   })
 
-  const refused = { ok: false, error: 'Origem não autorizada.' } as const
+  const refused = () => ({ ok: false, error: t(getLocale(), 'main.untrustedSender') }) as const
   const isPassword = (raw: unknown): raw is string =>
     typeof raw === 'string' && raw.length <= LIMITS.passwordMax
 
   ipcMain.handle(IPC.backupExport, async (event, raw: unknown): Promise<BackupSaveResult> => {
-    if (!isTrustedSender(event)) return refused
-    if (raw !== undefined && !isPassword(raw)) return { ok: false, error: 'Senha inválida.' }
+    if (!isTrustedSender(event)) return refused()
+    if (raw !== undefined && !isPassword(raw)) {
+      return { ok: false, error: t(getLocale(), 'main.invalidPassword') }
+    }
     return backup.export(raw)
   })
 
   ipcMain.handle(IPC.backupOpen, async (event): Promise<BackupOpenResult> => {
-    return isTrustedSender(event) ? backup.open() : refused
+    return isTrustedSender(event) ? backup.open() : refused()
   })
 
   ipcMain.handle(IPC.backupUnlock, (event, raw: unknown): BackupOpenResult => {
-    if (!isTrustedSender(event)) return refused
-    return isPassword(raw) ? backup.unlock(raw) : { ok: false, error: 'Senha inválida.' }
+    if (!isTrustedSender(event)) return refused()
+    return isPassword(raw)
+      ? backup.unlock(raw)
+      : { ok: false, error: t(getLocale(), 'main.invalidPassword') }
   })
 
   ipcMain.handle(IPC.backupApply, (event): ConnectionsResult => {
-    return isTrustedSender(event) ? backup.apply() : untrusted
+    return isTrustedSender(event) ? backup.apply() : untrusted()
   })
 
   ipcMain.on(IPC.backupDiscard, (event) => {

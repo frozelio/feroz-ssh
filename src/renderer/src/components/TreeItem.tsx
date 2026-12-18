@@ -1,6 +1,8 @@
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react'
+import { t, type TranslationKey } from '@shared/i18n'
 import type { SavedConnection } from '@shared/connections'
 import type { SessionState } from '@shared/ssh'
+import { useLocale } from '../locale'
 import type { TreeNode } from '../tree'
 import { Icon } from './Icon'
 
@@ -72,11 +74,11 @@ function EditButton({ label, onClick }: { label: string; onClick(): void }) {
   )
 }
 
-const STATUS_LABEL: Record<SessionState, string> = {
-  connecting: 'Conectando',
-  connected: 'Conectado',
-  closed: 'Sessão encerrada',
-  error: 'Falha na sessão',
+const STATUS_LABEL_KEY: Record<SessionState, TranslationKey> = {
+  connecting: 'tree.status.connecting',
+  connected: 'tree.status.connected',
+  closed: 'tree.status.closed',
+  error: 'tree.status.error',
 }
 
 export function ConnectionRow({
@@ -88,6 +90,7 @@ export function ConnectionRow({
   depth: number
   h: TreeHandlers
 }) {
+  const locale = useLocale()
   const item: Item = { kind: 'connection', id: connection.id }
   const selected = h.selectedId === connection.id
   const status = h.statuses[connection.id]
@@ -114,19 +117,23 @@ export function ConnectionRow({
       >
         <span
           className={`dot ${status ?? ''}`}
-          aria-label={status ? STATUS_LABEL[status] : 'Sem sessão'}
+          aria-label={t(locale, status ? STATUS_LABEL_KEY[status] : 'tree.status.none')}
         />
         <span className="row-name">{connection.name}</span>
         <span className="row-addr">{connection.host}</span>
       </button>
       {h.canEdit && (
-        <EditButton label={`Editar ${connection.name}`} onClick={() => h.onEdit(item)} />
+        <EditButton
+          label={t(locale, 'tree.editConnection', { name: connection.name })}
+          onClick={() => h.onEdit(item)}
+        />
       )}
     </div>
   )
 }
 
 export function TreeItem({ node, depth, h }: { node: TreeNode; depth: number; h: TreeHandlers }) {
+  const locale = useLocale()
   if (node.kind === 'connection') {
     return <ConnectionRow connection={node.connection} depth={depth} h={h} />
   }
@@ -162,7 +169,10 @@ export function TreeItem({ node, depth, h }: { node: TreeNode; depth: number; h:
           <span className="row-count">{node.count}</span>
         </button>
         {h.canEdit && (
-          <EditButton label={`Editar pasta ${node.name}`} onClick={() => h.onEdit(item)} />
+          <EditButton
+            label={t(locale, 'tree.editFolder', { name: node.name })}
+            onClick={() => h.onEdit(item)}
+          />
         )}
       </div>
       {open &&

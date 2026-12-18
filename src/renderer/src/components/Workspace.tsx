@@ -1,23 +1,22 @@
+import { t, type TranslationKey } from '@shared/i18n'
 import type { SessionState } from '@shared/ssh'
+import { useLocale } from '../locale'
 import { Icon } from './Icon'
 import type { Preferences } from '../preferences'
 import { TerminalView } from './TerminalView'
 
 export function EmptyState({ hasSaved, onNew }: { hasSaved: boolean; onNew(): void }) {
+  const locale = useLocale()
   return (
     <div className="empty">
       <div className="empty-icon">
         <Icon name="terminal" size={28} />
       </div>
-      <h3>Nenhuma sessão aberta</h3>
-      <p>
-        {hasSaved
-          ? 'Dê um duplo clique numa conexão ao lado, ou abra uma nova.'
-          : 'Crie uma conexão para abrir um terminal SSH.'}
-      </p>
+      <h3>{t(locale, 'workspace.emptyTitle')}</h3>
+      <p>{t(locale, hasSaved ? 'workspace.emptyHasSaved' : 'workspace.emptyNoSaved')}</p>
       <button type="button" className="btn primary" onClick={onNew}>
         <Icon name="plus" size={15} />
-        Nova conexão
+        {t(locale, 'sidebar.newConnection')}
       </button>
     </div>
   )
@@ -45,11 +44,11 @@ function shortFingerprint(fp: string): string {
   return fp.length > 24 ? `${fp.slice(0, 15)}…${fp.slice(-6)}` : fp
 }
 
-const STATE_TEXT: Record<SessionState, string | null> = {
-  connecting: 'Conectando…',
+const STATE_KEY: Record<SessionState, TranslationKey | null> = {
+  connecting: 'workspace.connecting',
   connected: null,
-  closed: 'Conexão encerrada.',
-  error: 'Não foi possível manter a conexão.',
+  closed: 'workspace.closed',
+  error: 'workspace.error',
 }
 
 export function SessionPanel({
@@ -65,7 +64,9 @@ export function SessionPanel({
   preferences: Preferences
   onReconnect(): void
 }) {
-  const notice = live.message ?? STATE_TEXT[live.state]
+  const locale = useLocale()
+  const stateKey = STATE_KEY[live.state]
+  const notice = live.message ?? (stateKey ? t(locale, stateKey) : null)
   return (
     <div className="session" hidden={!active}>
       <div className="session-bar">
@@ -75,7 +76,7 @@ export function SessionPanel({
         {live.fingerprint && (
           <span
             className="session-fp"
-            title={`Impressão digital da chave do servidor: ${live.fingerprint}`}
+            title={t(locale, 'workspace.serverKeyFingerprint', { fingerprint: live.fingerprint })}
           >
             {shortFingerprint(live.fingerprint)}
           </span>
@@ -87,7 +88,7 @@ export function SessionPanel({
           <span>{notice}</span>
           {(live.state === 'closed' || live.state === 'error') && (
             <button type="button" className="btn primary" onClick={onReconnect}>
-              Reconectar
+              {t(locale, 'workspace.reconnect')}
             </button>
           )}
         </div>

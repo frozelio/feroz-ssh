@@ -141,7 +141,16 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 - [x] **T24 Botoes quebrando em duas linhas** - no tema Lilas, "Só conectar" e "Salvar e conectar" quebram na janela de nova conexao. Corrigido: sem quebra de linha nos botoes e janela de 480 px; conferido nos quatro temas. Saiu na 0.1.5.
 
-- [ ] **T25 Idioma ingles** - opcao de idioma em Preferencias (portugues e ingles): telas, mensagens de erro, dialogos do Windows, Ajuda, e depois guia e README. Sugestao: fazer a base antes do SFTP, para as telas novas ja nascerem nos dois idiomas. **E o proximo passo** (decidido em 2026-12-18): planejar antes do SFTP, so o plano primeiro, em tarefas pequenas para uma ou duas por dia.
+- [x] **T25 Idioma ingles** - opcao de idioma em Preferencias (portugues e ingles): telas, mensagens de erro, dialogos do Windows, Ajuda, e depois guia e README. Sugestao: fazer a base antes do SFTP, para as telas novas ja nascerem nos dois idiomas. **E o proximo passo** (decidido em 2026-12-18): planejar antes do SFTP, so o plano primeiro, em tarefas pequenas para uma ou duas por dia. Padrao na instalacao nova: `pt-BR`; `README.md` principal em `pt-BR` + `README.en.md` em ingles.
+  - [x] **T25.1 Modulo de i18n em `src/shared/`** - `Locale = 'pt-BR' | 'en'` (padrao `'pt-BR'`), `t(locale, key, params?)` com interpolacao (`{name}`) e pluralizacao (`one`/`other`), mais teste garantindo paridade de chaves e placeholders entre `pt-BR` e `en`
+  - [x] **T25.2 Preferencia de idioma e sincronizacao com o `main`** - campo `language` em `Preferences`, seletor em `PreferencesDialog` e canal IPC para sincronizar o idioma ativo com o `main`
+  - [x] **T25.3 Erros de SSH, agente e prompts (`src/main/ssh/`)** - traduzir `errors.ts`, `auth.ts`, `agent.ts`, `known-hosts.ts`, `prompter.ts` e `ssh-session.ts` + testes nos dois idiomas
+  - [x] **T25.4 Dialogos do Windows, menu e armazenamento (`src/main/`)** - traduzir `quit-guard.ts`, menu/seletores em `index.ts` e `backup-flow.ts`, e mensagens de `service.ts`, `store.ts`, `vault.ts` e `backup.ts`
+  - [x] **T25.5 Navegacao principal (`renderer`)** - traduzir `Sidebar`, `TreeItem`, `Tabs`, `Workspace`, `TerminalView`, `StatusBar`, `connection-form.ts`, `sessions.ts` e `shortcuts.ts`
+  - [x] **T25.6 Dialogos (`renderer`)** - traduzir `ConnectDialog`, `FolderDialog`, `FolderSelect`, `OrganizeDialogs`, `ContextMenu`, `BackupDialog` e `PreferencesDialog` (conferindo largura dos botoes em ingles)
+  - [x] **T25.7 Ajuda e Sobre no app** - traduzir `HelpDialog.tsx` e `AboutDialog.tsx`
+  - [x] **T25.8 Documentacao em ingles** - criar `README.en.md` e guia em ingles em `docs/` mantendo `README.md` principal em `pt-BR`
+  - [x] **T25.9 Conferencia final** - `npm test`, `npm run typecheck`, `npm run lint` e revisao visual em claro e escuro nos dois idiomas
 
 ## Depois da 1.0 (adiado): SFTP e SCP
 

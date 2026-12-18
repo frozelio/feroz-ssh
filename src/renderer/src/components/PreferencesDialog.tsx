@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LOCALE_LABELS, LOCALES, parseLocale, t } from '@shared/i18n'
 import {
   DEFAULT_PREFERENCES,
   FONT_LABELS,
@@ -8,7 +9,7 @@ import {
   SCROLLBACK,
   type Preferences,
 } from '../preferences'
-import { SHORTCUTS } from '../shortcuts'
+import { shortcutsFor } from '../shortcuts'
 import { Modal } from './Modal'
 
 interface PreferencesDialogProps {
@@ -22,9 +23,17 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
   // Texto enquanto digita; so vira numero (dentro dos limites) ao salvar.
   const [fontSize, setFontSize] = useState(String(value.fontSize))
   const [scrollback, setScrollback] = useState(String(value.scrollback))
+  const [language, setLanguage] = useState(value.language)
 
   function submit() {
-    onSave(parsePreferences({ font, fontSize: Number(fontSize), scrollback: Number(scrollback) }))
+    onSave(
+      parsePreferences({
+        font,
+        fontSize: Number(fontSize),
+        scrollback: Number(scrollback),
+        language,
+      }),
+    )
     onClose()
   }
 
@@ -32,13 +41,14 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
     setFont(DEFAULT_PREFERENCES.font)
     setFontSize(String(DEFAULT_PREFERENCES.fontSize))
     setScrollback(String(DEFAULT_PREFERENCES.scrollback))
+    setLanguage(DEFAULT_PREFERENCES.language)
   }
 
   return (
-    <Modal title="Preferências" onClose={onClose} onSubmit={submit}>
+    <Modal title={t(language, 'preferences.title')} onClose={onClose} onSubmit={submit}>
       <div className="field-row">
         <label className="field grow">
-          <span>Fonte do terminal</span>
+          <span>{t(language, 'preferences.font')}</span>
           <select
             value={font}
             onChange={(e) => setFont(parsePreferences({ font: e.target.value }).font)}
@@ -51,7 +61,7 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
           </select>
         </label>
         <label className="field port">
-          <span>Tamanho</span>
+          <span>{t(language, 'preferences.fontSize')}</span>
           <input
             type="number"
             min={FONT_SIZE.min}
@@ -63,7 +73,7 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
         </label>
       </div>
       <label className="field">
-        <span>Linhas guardadas para rolar para cima</span>
+        <span>{t(language, 'preferences.scrollback')}</span>
         <input
           type="number"
           min={SCROLLBACK.min}
@@ -73,8 +83,18 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
           required
         />
       </label>
+      <label className="field">
+        <span>{t(language, 'preferences.language')}</span>
+        <select value={language} onChange={(e) => setLanguage(parseLocale(e.target.value))}>
+          {LOCALES.map((loc) => (
+            <option key={loc} value={loc}>
+              {LOCALE_LABELS[loc]}
+            </option>
+          ))}
+        </select>
+      </label>
       <dl className="shortcut-list">
-        {SHORTCUTS.map(([keys, action]) => (
+        {shortcutsFor(language).map(([keys, action]) => (
           <div key={keys}>
             <dt>{keys}</dt>
             <dd>{action}</dd>
@@ -83,13 +103,13 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
       </dl>
       <footer className="modal-actions">
         <button type="button" className="btn ghost" onClick={restore}>
-          Restaurar padrão
+          {t(language, 'preferences.restore')}
         </button>
         <button type="button" className="btn ghost" onClick={onClose}>
-          Cancelar
+          {t(language, 'common.cancel')}
         </button>
         <button type="submit" className="btn primary">
-          Salvar
+          {t(language, 'common.save')}
         </button>
       </footer>
     </Modal>

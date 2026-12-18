@@ -1,5 +1,7 @@
 /** Tipos e validacao do contrato SSH entre renderer e main. Tudo que vem do renderer e nao confiavel. */
 
+import { DEFAULT_LOCALE, t, type Locale } from './i18n'
+
 export type SessionState = 'connecting' | 'connected' | 'closed' | 'error'
 
 /** Como o usuario se autentica. Os segredos viajam so do renderer para o main, uma vez. */
@@ -100,18 +102,18 @@ export function isValidId(v: unknown): v is string {
   return typeof v === 'string' && v.length > 0 && v.length <= 64 && /^[\w-]+$/.test(v)
 }
 
-export function parseHost(raw: unknown): Parsed<string> {
+export function parseHost(raw: unknown, locale: Locale = DEFAULT_LOCALE): Parsed<string> {
   const host = typeof raw === 'string' ? raw.trim() : ''
   if (host.length === 0 || host.length > LIMITS.hostMax || /\s/.test(host)) {
-    return { ok: false, error: 'Informe o endereço do servidor (sem espaços).' }
+    return { ok: false, error: t(locale, 'ssh.validation.hostRequired') }
   }
   return { ok: true, value: host }
 }
 
-export function parsePort(raw: unknown): Parsed<number> {
+export function parsePort(raw: unknown, locale: Locale = DEFAULT_LOCALE): Parsed<number> {
   const port = raw ?? 22
   if (!isIntInRange(port, 1, 65535)) {
-    return { ok: false, error: 'A porta deve ser um número de 1 a 65535.' }
+    return { ok: false, error: t(locale, 'ssh.validation.portRange') }
   }
   return { ok: true, value: port }
 }

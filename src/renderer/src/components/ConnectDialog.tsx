@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { t, type TranslationKey } from '@shared/i18n'
 import type {
   AuthMethod,
   AuthRequest,
@@ -13,6 +14,7 @@ import {
   formFromSaved,
   type ConnectionForm,
 } from '../connection-form'
+import { useLocale } from '../locale'
 import { FolderSelect } from './FolderSelect'
 import { Icon } from './Icon'
 
@@ -49,16 +51,14 @@ interface ConnectDialogProps {
   onCancelConnect(): void
 }
 
-const METHODS: { id: AuthMethod; label: string }[] = [
-  { id: 'password', label: 'Senha' },
-  { id: 'key', label: 'Chave' },
-  { id: 'agent', label: 'Agente' },
+const METHODS: { id: AuthMethod; labelKey: TranslationKey }[] = [
+  { id: 'password', labelKey: 'connect.methodPassword' },
+  { id: 'key', labelKey: 'connect.methodKey' },
+  { id: 'agent', labelKey: 'connect.methodAgent' },
 ]
 
-const AGENT_HINT =
-  'Usa as chaves carregadas no Pageant ou no ssh-agent do Windows. Nada é digitado aqui.'
-
 export function ConnectDialog(props: ConnectDialogProps) {
+  const locale = useLocale()
   const { saved, editing, folders, canSave, encryptionAvailable, onSave, onSubmit, onClose } = props
   const [initial] = useState<ConnectionForm>(() =>
     editing
@@ -139,11 +139,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
     const port1 = Number(port)
     const removed = await window.feroz?.ssh.forgetHostKey(host.trim(), port1)
     setFailure(null)
-    setNotice(
-      removed
-        ? 'Chave antiga removida. Conecte de novo: você poderá conferir a nova impressão digital.'
-        : 'Não havia chave guardada para este servidor.',
-    )
+    setNotice(t(locale, removed ? 'connect.oldKeyRemoved' : 'connect.oldKeyMissing'))
   }
 
   function buildAuth(): AuthRequest {
@@ -207,7 +203,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
     setNotice(null)
     const portNumber = Number(port)
     if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) {
-      setFailure({ error: 'A porta deve ser um número de 1 a 65535.' })
+      setFailure({ error: t(locale, 'ssh.validation.portRange') })
       return
     }
     setBusy(true)
@@ -256,13 +252,17 @@ export function ConnectDialog(props: ConnectDialogProps) {
       >
         <header className="modal-head">
           <h2 id="connect-title">
-            {editing ? 'Editar conexão' : saved ? saved.name : 'Nova conexão'}
+            {editing
+              ? t(locale, 'connect.titleEdit')
+              : saved
+                ? saved.name
+                : t(locale, 'connect.titleNew')}
           </h2>
           <button
             type="button"
             className="icon-btn"
             onClick={dismiss}
-            aria-label="Fechar"
+            aria-label={t(locale, 'common.close')}
             disabled={locked}
           >
             <Icon name="close" />
@@ -271,29 +271,28 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {prompt?.kind === 'host-key' && (
           <section className="prompt" aria-live="polite">
-            <h3>Primeira conexão com este servidor</h3>
+            <h3>{t(locale, 'connect.hostKeyNewTitle')}</h3>
             <p>
-              Você ainda não confiou em{' '}
+              {t(locale, 'connect.hostKeyNewBefore')}
               <strong>
                 {prompt.host}:{prompt.port}
               </strong>
-              . Se puder, confira a impressão digital abaixo com quem administra o servidor antes de
-              continuar.
+              {t(locale, 'connect.hostKeyNewAfter')}
             </p>
             <dl className="fingerprint">
-              <dt>Tipo da chave</dt>
+              <dt>{t(locale, 'connect.keyType')}</dt>
               <dd>{prompt.keyType}</dd>
-              <dt>Impressão digital</dt>
+              <dt>{t(locale, 'connect.fingerprint')}</dt>
               <dd className="mono" data-testid="fingerprint">
                 {prompt.fingerprint}
               </dd>
             </dl>
             <div className="modal-actions">
               <button type="button" className="btn ghost" onClick={() => answerHostKey(false)}>
-                Cancelar
+                {t(locale, 'common.cancel')}
               </button>
               <button type="button" className="btn primary" onClick={() => answerHostKey(true)}>
-                Confiar e conectar
+                {t(locale, 'connect.trustAndConnect')}
               </button>
             </div>
           </section>
@@ -301,7 +300,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {prompt?.kind === 'interactive' && (
           <section className="prompt" aria-live="polite">
-            <h3>{prompt.name || 'Verificação do servidor'}</h3>
+            <h3>{prompt.name || t(locale, 'connect.verifyTitle')}</h3>
             {prompt.instructions && <p>{prompt.instructions}</p>}
             {prompt.prompts.map((p, i) => (
               <label className="field" key={i}>
@@ -321,14 +320,14 @@ export function ConnectDialog(props: ConnectDialogProps) {
             ))}
             <div className="modal-actions">
               <button type="button" className="btn ghost" onClick={() => answerInteractive(true)}>
-                Cancelar
+                {t(locale, 'common.cancel')}
               </button>
               <button
                 type="button"
                 className="btn primary"
                 onClick={() => answerInteractive(false)}
               >
-                Enviar
+                {t(locale, 'connect.send')}
               </button>
             </div>
           </section>
@@ -336,7 +335,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {!prompt && (
           <>
-            <div className="segmented" role="radiogroup" aria-label="Método de autenticação">
+            <div className="segmented" role="radiogroup" aria-label={t(locale, 'connect.methodLabel')}>
               {METHODS.map((m) => (
                 <button
                   key={m.id}
@@ -347,7 +346,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   onClick={() => setMethod(m.id)}
                   disabled={busy}
                 >
-                  {m.label}
+                  {t(locale, m.labelKey)}
                 </button>
               ))}
             </div>
@@ -355,12 +354,12 @@ export function ConnectDialog(props: ConnectDialogProps) {
             {!saved && (
               <div className="field-row">
                 <label className="field grow">
-                  <span>Nome</span>
+                  <span>{t(locale, 'common.name')}</span>
                   <input
                     name="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Em branco: usa o endereço"
+                    placeholder={t(locale, 'connect.namePlaceholder')}
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -371,21 +370,21 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
             <div className="field-row">
               <label className="field grow">
-                <span>Servidor</span>
+                <span>{t(locale, 'connect.host')}</span>
                 <input
                   ref={hostRef}
                   name="host"
                   readOnly={!!saved}
                   value={host}
                   onChange={(e) => setHost(e.target.value)}
-                  placeholder="exemplo.com ou 192.168.0.10"
+                  placeholder={t(locale, 'connect.hostPlaceholder')}
                   autoComplete="off"
                   spellCheck={false}
                   required
                 />
               </label>
               <label className="field port">
-                <span>Porta</span>
+                <span>{t(locale, 'connect.port')}</span>
                 <input
                   name="port"
                   readOnly={!!saved}
@@ -399,7 +398,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
             </div>
 
             <label className="field">
-              <span>Usuário</span>
+              <span>{t(locale, 'connect.username')}</span>
               <input
                 name="username"
                 readOnly={!!saved}
@@ -413,7 +412,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
             {method === 'password' && (
               <label className="field">
-                <span>Senha</span>
+                <span>{t(locale, 'connect.password')}</span>
                 <input
                   ref={passwordRef}
                   name="password"
@@ -424,9 +423,9 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   disabled={forgetPassword}
                   placeholder={
                     editing?.hasPassword
-                      ? 'Senha salva (em branco: mantém)'
+                      ? t(locale, 'connect.passwordSavedKeep')
                       : saved?.hasPassword
-                        ? 'Em branco: usa a senha salva'
+                        ? t(locale, 'connect.passwordSavedUse')
                         : undefined
                   }
                 />
@@ -440,19 +439,19 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   checked={forgetPassword}
                   onChange={(e) => setForgetPassword(e.target.checked)}
                 />
-                Apagar a senha salva
+                {t(locale, 'connect.forgetPassword')}
               </label>
             )}
 
             {method === 'key' && (
               <>
                 <div className="field">
-                  <span>Arquivo da chave privada</span>
+                  <span>{t(locale, 'connect.keyPath')}</span>
                   <div className="field-inline">
                     <input
                       ref={keyPathRef}
                       name="keyPath"
-                      aria-label="Arquivo da chave privada"
+                      aria-label={t(locale, 'connect.keyPath')}
                       value={keyPath}
                       onChange={(e) => setKeyPath(e.target.value)}
                       placeholder="~/.ssh/id_ed25519"
@@ -461,12 +460,12 @@ export function ConnectDialog(props: ConnectDialogProps) {
                       required
                     />
                     <button type="button" className="btn ghost" onClick={chooseKeyFile}>
-                      Procurar…
+                      {t(locale, 'connect.browse')}
                     </button>
                   </div>
                 </div>
                 <label className="field">
-                  <span>Senha da chave (se tiver)</span>
+                  <span>{t(locale, 'connect.passphrase')}</span>
                   <input
                     ref={passphraseRef}
                     name="passphrase"
@@ -477,9 +476,9 @@ export function ConnectDialog(props: ConnectDialogProps) {
                     disabled={forgetPassphrase}
                     placeholder={
                       editing?.hasPassphrase
-                        ? 'Senha salva (em branco: mantém)'
+                        ? t(locale, 'connect.passwordSavedKeep')
                         : saved?.hasPassphrase
-                          ? 'Em branco: usa a senha salva'
+                          ? t(locale, 'connect.passwordSavedUse')
                           : undefined
                     }
                   />
@@ -491,18 +490,18 @@ export function ConnectDialog(props: ConnectDialogProps) {
                       checked={forgetPassphrase}
                       onChange={(e) => setForgetPassphrase(e.target.checked)}
                     />
-                    Apagar a senha da chave salva
+                    {t(locale, 'connect.forgetPassphrase')}
                   </label>
                 )}
               </>
             )}
 
-            {method === 'agent' && <p className="hint">{AGENT_HINT}</p>}
+            {method === 'agent' && <p className="hint">{t(locale, 'connect.agentHint')}</p>}
 
             {!saved && (
               <>
                 <label className="field">
-                  <span>Anotações</span>
+                  <span>{t(locale, 'connect.notes')}</span>
                   <textarea
                     name="notes"
                     rows={2}
@@ -512,9 +511,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                 </label>
                 {method !== 'agent' && (
                   <p className="hint">
-                    {encryptionAvailable
-                      ? 'Ao salvar, a senha digitada fica cifrada neste computador.'
-                      : 'Este computador não permite cifrar senhas: ela não será salva.'}
+                    {t(locale, encryptionAvailable ? 'connect.encryptionOn' : 'connect.encryptionOff')}
                   </p>
                 )}
               </>
@@ -536,24 +533,20 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {changed && !prompt && (
           <section className="alert danger" role="alert">
-            <h3>A chave deste servidor mudou</h3>
-            <p>
-              Isso pode ser uma reinstalação legítima do servidor, ou alguém se passando por ele. A
-              conexão foi bloqueada. Só remova a chave antiga se você tiver certeza de que o
-              servidor foi reinstalado.
-            </p>
+            <h3>{t(locale, 'connect.hostKeyChangedTitle')}</h3>
+            <p>{t(locale, 'connect.hostKeyChangedBody')}</p>
             <dl className="fingerprint">
-              <dt>Guardada ({changed.keyType})</dt>
+              <dt>{t(locale, 'connect.storedKey', { keyType: changed.keyType })}</dt>
               <dd className="mono">{changed.stored}</dd>
-              <dt>Recebida agora</dt>
+              <dt>{t(locale, 'connect.receivedKey')}</dt>
               <dd className="mono">{changed.received}</dd>
             </dl>
             <div className="modal-actions">
               <button type="button" className="btn ghost" onClick={() => setFailure(null)}>
-                Fechar
+                {t(locale, 'common.close')}
               </button>
               <button type="button" className="btn danger" onClick={forgetOldKey}>
-                Remover chave antiga
+                {t(locale, 'connect.removeOldKey')}
               </button>
             </div>
           </section>
@@ -562,7 +555,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
         {!prompt && !changed && (
           <footer className="modal-actions">
             <button type="button" className="btn ghost" onClick={dismiss} disabled={locked}>
-              Cancelar
+              {t(locale, 'common.cancel')}
             </button>
             {!saved && !editing && (
               <>
@@ -572,7 +565,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   onClick={() => void save()}
                   disabled={busy || !canSave}
                 >
-                  Salvar
+                  {t(locale, 'common.save')}
                 </button>
                 {canSave && (
                   <button
@@ -585,7 +578,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                     }}
                     disabled={busy}
                   >
-                    Só conectar
+                    {t(locale, 'connect.onlyConnect')}
                   </button>
                 )}
               </>
@@ -596,12 +589,12 @@ export function ConnectDialog(props: ConnectDialogProps) {
               disabled={busy || (!!editing && !canSave)}
             >
               {editing
-                ? 'Salvar'
+                ? t(locale, 'common.save')
                 : busy
-                  ? 'Conectando…'
+                  ? t(locale, 'connect.connecting')
                   : saved || !canSave
-                    ? 'Conectar'
-                    : 'Salvar e conectar'}
+                    ? t(locale, 'connect.connect')
+                    : t(locale, 'connect.saveAndConnect')}
             </button>
           </footer>
         )}

@@ -3,7 +3,9 @@
  * renderer recebe uma previa, e nada e gravado antes de `apply`.
  */
 import { statSync, readFileSync, writeFileSync } from 'node:fs'
+import { t } from '@shared/i18n'
 import type { BackupOpenResult, BackupSaveResult, ConnectionsResult } from '@shared/connections'
+import { getLocale } from '../locale'
 import { readBackup, type BackupData } from './backup'
 import type { ConnectionService } from './service'
 
@@ -32,7 +34,7 @@ export class BackupFlow {
     try {
       writeFileSync(path, built.text, 'utf8')
     } catch {
-      return { ok: false, error: 'Não foi possível gravar o arquivo de backup.' }
+      return { ok: false, error: t(getLocale(), 'backup.writeError') }
     }
     return { ok: true, path }
   }
@@ -43,11 +45,11 @@ export class BackupFlow {
     if (path === null) return { ok: false, canceled: true }
     try {
       if (statSync(path).size > FILE_MAX) {
-        return { ok: false, error: 'Este arquivo é grande demais para ser um backup.' }
+        return { ok: false, error: t(getLocale(), 'backup.tooLarge') }
       }
       this.text = readFileSync(path, 'utf8')
     } catch {
-      return { ok: false, error: 'Não foi possível ler o arquivo.' }
+      return { ok: false, error: t(getLocale(), 'backup.readError') }
     }
     return this.read()
   }
@@ -57,7 +59,7 @@ export class BackupFlow {
   }
 
   apply(): ConnectionsResult {
-    if (!this.data) return { ok: false, error: 'Escolha o arquivo de backup de novo.' }
+    if (!this.data) return { ok: false, error: t(getLocale(), 'backup.pickAgain') }
     const data = this.data
     this.discard()
     return this.service.importBackup(data)
@@ -70,7 +72,7 @@ export class BackupFlow {
 
   private read(password?: string): BackupOpenResult {
     this.data = null
-    if (this.text === null) return { ok: false, error: 'Escolha o arquivo de backup de novo.' }
+    if (this.text === null) return { ok: false, error: t(getLocale(), 'backup.pickAgain') }
     const result = readBackup(this.text, password)
     if (!result.ok) {
       if (result.code === 'need-password') return { ok: true, needsPassword: true }

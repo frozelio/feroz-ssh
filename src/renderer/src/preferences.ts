@@ -1,4 +1,6 @@
-/** Preferencias do terminal: fonte, tamanho e linhas de historico. Sem dependencia de DOM no import. */
+/** Preferencias do terminal e idioma: fonte, tamanho, historico e idioma. Sem dependencia de DOM no import. */
+
+import { DEFAULT_LOCALE, parseLocale, type Locale } from '@shared/i18n'
 
 export const FONT_NAMES = ['cascadia', 'consolas', 'lucida', 'courier'] as const
 export type FontName = (typeof FONT_NAMES)[number]
@@ -24,12 +26,14 @@ export interface Preferences {
   font: FontName
   fontSize: number
   scrollback: number
+  language: Locale
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   font: 'cascadia',
   fontSize: 13,
   scrollback: 5000,
+  language: DEFAULT_LOCALE,
 }
 export const PREFERENCES_KEY = 'feroz.preferences'
 
@@ -54,6 +58,7 @@ export function parsePreferences(raw: unknown): Preferences {
     font: font ?? DEFAULT_PREFERENCES.font,
     fontSize: intIn(obj['fontSize'], FONT_SIZE, DEFAULT_PREFERENCES.fontSize),
     scrollback: intIn(obj['scrollback'], SCROLLBACK, DEFAULT_PREFERENCES.scrollback),
+    language: parseLocale(obj['language']),
   }
 }
 

@@ -1,62 +1,75 @@
-import { SHORTCUTS } from '../shortcuts'
+import { t } from '@shared/i18n'
+import { useLocale } from '../locale'
+import { shortcutsFor } from '../shortcuts'
 import { Modal } from './Modal'
 
 /** O essencial do docs/GUIA.md dentro do app, sem precisar de internet. */
 export function HelpDialog({ onClose }: { onClose(): void }) {
+  const locale = useLocale()
   return (
-    <Modal title="Ajuda" onClose={onClose} onSubmit={onClose} wide>
+    <Modal title={t(locale, 'help.title')} onClose={onClose} onSubmit={onClose} wide>
       <div className="help">
-        <h3>Conectar</h3>
+        <h3>{t(locale, 'help.connectTitle')}</h3>
         <p>
-          Em <b>Nova conexão</b>, informe servidor, porta e usuário. <b>Salvar e conectar</b> guarda
-          na lista e abre o terminal; <b>Só conectar</b> não salva. Numa conexão salva, dê um duplo
-          clique ou aperte Enter. A senha digitada ao abrir uma conexão já salva não é guardada:
-          para isso, edite a conexão.
+          {t(locale, 'help.connectP1a')}
+          <b>{t(locale, 'connect.titleNew')}</b>
+          {t(locale, 'help.connectP1b')}
+          <b>{t(locale, 'connect.saveAndConnect')}</b>
+          {t(locale, 'help.connectP1c')}
+          <b>{t(locale, 'connect.onlyConnect')}</b>
+          {t(locale, 'help.connectP1d')}
         </p>
         <p>
-          No campo <b>usuario@servidor:porta</b>, digite o endereço e aperte Enter (ou o botão de
-          seta) para uma conexão rápida. Na busca, quando sobra uma só conexão, Enter conecta nela;
-          Esc limpa.
+          {t(locale, 'help.connectP2a')}
+          <b>{t(locale, 'sidebar.quickPlaceholder')}</b>
+          {t(locale, 'help.connectP2b')}
         </p>
 
-        <h3>Formas de entrar</h3>
+        <h3>{t(locale, 'help.authTitle')}</h3>
         <ul>
           <li>
-            <b>Senha:</b> usuário e senha.
+            <b>{t(locale, 'connect.methodPassword')}:</b>
+            {t(locale, 'help.authPasswordDesc')}
           </li>
           <li>
-            <b>Chave:</b> arquivo de chave privada (OpenSSH, PEM ou PuTTY .ppk) e a senha dela, se
-            tiver.
+            <b>{t(locale, 'connect.methodKey')}:</b>
+            {t(locale, 'help.authKeyDesc')}
           </li>
           <li>
-            <b>Agente:</b> usa as chaves do Pageant ou do ssh-agent do Windows.
+            <b>{t(locale, 'connect.methodAgent')}:</b>
+            {t(locale, 'help.authAgentDesc')}
           </li>
         </ul>
 
-        <h3>Chave do servidor</h3>
+        <h3>{t(locale, 'help.hostKeyTitle')}</h3>
         <p>
-          Na primeira conexão, confira a impressão digital e clique em <b>Confiar e conectar</b>. Se
-          aparecer <b>A chave deste servidor mudou</b>, confirme com quem administra o servidor
-          antes de remover a chave antiga.
+          {t(locale, 'help.hostKeyP1')}
+          <b>{t(locale, 'connect.trustAndConnect')}</b>
+          {t(locale, 'help.hostKeyP2')}
+          <b>{t(locale, 'connect.hostKeyChangedTitle')}</b>
+          {t(locale, 'help.hostKeyP3')}
         </p>
 
-        <h3>Organizar</h3>
+        <h3>{t(locale, 'help.organizeTitle')}</h3>
         <p>
-          Arraste conexões para as pastas. O botão direito tem <b>Editar</b>, <b>Mover para…</b>,{' '}
-          <b>Marcar como favorito</b> e <b>Apagar…</b>. F2 edita e Delete apaga. Apagar uma pasta
-          apaga tudo dentro dela, e não dá para desfazer.
+          {t(locale, 'help.organizeP1')}
+          <b>{t(locale, 'menu.edit')}</b>, <b>{t(locale, 'menu.moveTo')}</b>,{' '}
+          <b>{t(locale, 'menu.favorite')}</b>
+          {t(locale, 'help.organizeP2')}
+          <b>{t(locale, 'menu.delete')}</b>
+          {t(locale, 'help.organizeP3')}
         </p>
 
-        <h3>Sessões</h3>
+        <h3>{t(locale, 'help.sessionsTitle')}</h3>
         <p>
-          Fechar uma aba ou a janela com sessão ativa pede confirmação. Se a conexão cair, use{' '}
-          <b>Reconectar</b> na própria aba. O botão direito no terminal copia e cola; Ctrl+C e
-          Ctrl+V vão para o servidor.
+          {t(locale, 'help.sessionsP1')}
+          <b>{t(locale, 'workspace.reconnect')}</b>
+          {t(locale, 'help.sessionsP2')}
         </p>
 
-        <h3>Atalhos</h3>
+        <h3>{t(locale, 'help.shortcutsTitle')}</h3>
         <dl className="shortcut-list">
-          {SHORTCUTS.map(([keys, action]) => (
+          {shortcutsFor(locale).map(([keys, action]) => (
             <div key={keys}>
               <dt>{keys}</dt>
               <dd>{action}</dd>
@@ -64,22 +77,19 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
           ))}
         </dl>
 
-        <h3>Backup</h3>
+        <h3>{t(locale, 'help.backupTitle')}</h3>
         <p>
-          As senhas salvas só abrem neste usuário do Windows. Para trocar de computador, use o botão
-          de backup no alto da barra lateral e defina uma <b>senha de backup</b>: sem ela, as senhas
-          não vão no arquivo. Arquivos de chave privada não vão junto.
+          {t(locale, 'help.backupP1')}
+          <b>{t(locale, 'help.backupBold')}</b>
+          {t(locale, 'help.backupP2')}
         </p>
 
-        <h3>Se não conectar</h3>
-        <p>
-          Confira endereço, porta, usuário e senha, e se a rede ou a VPN estão ligadas. Com agente,
-          veja se o Pageant ou o ssh-agent está aberto com a chave carregada.
-        </p>
+        <h3>{t(locale, 'help.troubleshootTitle')}</h3>
+        <p>{t(locale, 'help.troubleshootBody')}</p>
       </div>
       <footer className="modal-actions">
         <button type="submit" className="btn primary" autoFocus>
-          Fechar
+          {t(locale, 'common.close')}
         </button>
       </footer>
     </Modal>

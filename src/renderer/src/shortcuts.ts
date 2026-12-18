@@ -1,10 +1,16 @@
+import { DEFAULT_LOCALE, t, type Locale } from '@shared/i18n'
+
 /** Atalhos mostrados nas Preferencias e na Ajuda. */
-export const SHORTCUTS: [string, string][] = [
-  ['Ctrl+Shift+T', 'Nova conexão'],
-  ['Ctrl+Shift+W', 'Fechar a aba'],
-  ['Ctrl+Tab / Ctrl+Shift+Tab', 'Próxima aba / aba anterior'],
-  ['Ctrl+1 a Ctrl+8', 'Ir para a aba pelo número'],
-  ['Ctrl+9', 'Ir para a última aba'],
-  ['Ctrl+Shift+C', 'Copiar'],
-  ['Ctrl+Shift+V', 'Colar'],
-]
+export function shortcutsFor(locale: Locale): [string, string][] {
+  return [
+    ['Ctrl+Shift+T', t(locale, 'shortcuts.newConnection')],
+    ['Ctrl+Shift+W', t(locale, 'shortcuts.closeTab')],
+    ['Ctrl+Tab / Ctrl+Shift+Tab', t(locale, 'shortcuts.cycleTab')],
+    ['Ctrl+1 a Ctrl+8', t(locale, 'shortcuts.tabByNumber')],
+    ['Ctrl+9', t(locale, 'shortcuts.lastTab')],
+    ['Ctrl+Shift+C', t(locale, 'shortcuts.copy')],
+    ['Ctrl+Shift+V', t(locale, 'shortcuts.paste')],
+  ]
+}
+
+export const SHORTCUTS: [string, string][] = shortcutsFor(DEFAULT_LOCALE)

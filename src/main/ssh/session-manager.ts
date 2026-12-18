@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { t } from '@shared/i18n'
 import type { ConnectRequest, ConnectResult, SshDataEvent, SshStateEvent } from '@shared/ssh'
+import { getLocale } from '../locale'
 import {
   SshSession,
   type SessionInfo,
@@ -75,7 +77,7 @@ export class SessionManager {
     if (this.entries.size >= MAX_SESSIONS) {
       return Promise.resolve({
         ok: false,
-        error: `Limite de ${MAX_SESSIONS} sessões abertas atingido.`,
+        error: t(getLocale(), 'ssh.error.maxSessions', { max: MAX_SESSIONS }),
       })
     }
 
@@ -111,7 +113,7 @@ export class SessionManager {
             this.entries.delete(id)
             resolve({
               ok: false,
-              error: info?.message ?? 'Não foi possível conectar ao servidor.',
+              error: info?.message ?? t(getLocale(), 'ssh.error.generic'),
               ...(info?.code ? { code: info.code } : {}),
               ...(info?.hostKeyChange ? { hostKeyChange: info.hostKeyChange } : {}),
             })
@@ -122,13 +124,13 @@ export class SessionManager {
       try {
         entry.session = this.factory(request, listeners)
       } catch {
-        resolve({ ok: false, error: 'Não foi possível iniciar a conexão.' })
+        resolve({ ok: false, error: t(getLocale(), 'ssh.error.startFailed') })
         return
       }
       this.entries.set(id, entry)
       // connect() nunca lanca (os erros viram estado "error"); o catch cobre so um defeito inesperado.
       Promise.resolve(entry.session.connect()).catch(() =>
-        listeners.onState('error', { message: 'Não foi possível conectar ao servidor.' }),
+        listeners.onState('error', { message: t(getLocale(), 'ssh.error.generic') }),
       )
     })
   }

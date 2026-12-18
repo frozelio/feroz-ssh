@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { t } from '@shared/i18n'
 import { REPOSITORY_URL } from '@shared/ipc'
+import { useLocale } from '../locale'
 import { Modal } from './Modal'
 
 export function AboutDialog({ onClose }: { onClose(): void }) {
+  const locale = useLocale()
   const [version, setVersion] = useState('')
 
   useEffect(() => {
@@ -10,16 +13,16 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
   }, [])
 
   return (
-    <Modal title="Sobre" onClose={onClose} onSubmit={onClose}>
+    <Modal title={t(locale, 'about.title')} onClose={onClose} onSubmit={onClose}>
       <p className="about">
-        <strong>feroz-ssh</strong> {version && `versão ${version}`}
+        <strong>feroz-ssh</strong> {version && t(locale, 'about.version', { version })}
         <br />
-        Cliente SSH para Windows
+        {t(locale, 'about.tagline')}
       </p>
       <p className="about">
-        Desenvolvido por feroz
+        {t(locale, 'about.author')}
         <br />
-        Licença GPL-2.0-only
+        {t(locale, 'about.license')}
       </p>
       <p className="about about-link">{REPOSITORY_URL}</p>
       <footer className="modal-actions">
@@ -28,10 +31,10 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
           className="btn ghost"
           onClick={() => window.feroz?.app.openRepository()}
         >
-          Abrir no GitHub
+          {t(locale, 'about.openGithub')}
         </button>
         <button type="submit" className="btn primary" autoFocus>
-          Fechar
+          {t(locale, 'common.close')}
         </button>
       </footer>
     </Modal>

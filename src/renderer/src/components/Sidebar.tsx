@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { t } from '@shared/i18n'
 import type { ConnectionsSnapshot, SavedConnection } from '@shared/connections'
 import type { SessionState } from '@shared/ssh'
+import { useLocale } from '../locale'
 import { favoritesOf, parseQuickConnect, type QuickTarget } from '../organize'
 import { buildTree, connectionsOf, filterTree } from '../tree'
 import { Icon } from './Icon'
@@ -61,6 +63,7 @@ function onTreeKeys(e: KeyboardEvent<HTMLElement>) {
 
 export function Sidebar(props: SidebarProps) {
   const { snapshot, error, warning, onNew } = props
+  const locale = useLocale()
   const [query, setQuery] = useState('')
   const [quick, setQuick] = useState('')
   const [quickError, setQuickError] = useState<string | null>(null)
@@ -86,7 +89,7 @@ export function Sidebar(props: SidebarProps) {
 
   function quickConnect(e: FormEvent) {
     e.preventDefault()
-    const parsed = parseQuickConnect(quick)
+    const parsed = parseQuickConnect(quick, locale)
     if (!parsed.ok) {
       setQuickError(parsed.error)
       return
@@ -112,15 +115,15 @@ export function Sidebar(props: SidebarProps) {
   }
 
   return (
-    <aside className="panel sidebar" aria-label="Conexões">
+    <aside className="panel sidebar" aria-label={t(locale, 'sidebar.connections')}>
       <header className="sidebar-head">
-        <h2>Conexões</h2>
+        <h2>{t(locale, 'sidebar.connections')}</h2>
         <span className="sidebar-spacer" />
         <button
           className="icon-btn"
           type="button"
-          title="Backup: exportar e importar"
-          aria-label="Backup: exportar e importar"
+          title={t(locale, 'sidebar.backupTooltip')}
+          aria-label={t(locale, 'sidebar.backupTooltip')}
           onClick={props.onBackup}
         >
           <Icon name="backup" />
@@ -128,8 +131,8 @@ export function Sidebar(props: SidebarProps) {
         <button
           className="icon-btn"
           type="button"
-          title="Nova pasta"
-          aria-label="Nova pasta"
+          title={t(locale, 'sidebar.newFolder')}
+          aria-label={t(locale, 'sidebar.newFolder')}
           onClick={props.onNewFolder}
           disabled={!canEdit}
         >
@@ -138,8 +141,8 @@ export function Sidebar(props: SidebarProps) {
         <button
           className="icon-btn"
           type="button"
-          title="Nova conexão"
-          aria-label="Nova conexão"
+          title={t(locale, 'sidebar.newConnection')}
+          aria-label={t(locale, 'sidebar.newConnection')}
           onClick={onNew}
         >
           <Icon name="plus" />
@@ -150,8 +153,8 @@ export function Sidebar(props: SidebarProps) {
         <Icon name="terminal" size={15} />
         <input
           name="quick"
-          placeholder="usuario@servidor:porta"
-          aria-label="Conexão rápida"
+          placeholder={t(locale, 'sidebar.quickPlaceholder')}
+          aria-label={t(locale, 'sidebar.quickLabel')}
           autoComplete="off"
           spellCheck={false}
           value={quick}
@@ -164,8 +167,8 @@ export function Sidebar(props: SidebarProps) {
           <button
             type="submit"
             className="field-btn"
-            title="Conectar (Enter)"
-            aria-label="Conectar"
+            title={t(locale, 'sidebar.connectEnter')}
+            aria-label={t(locale, 'sidebar.connect')}
           >
             <Icon name="arrow" size={15} />
           </button>
@@ -181,8 +184,8 @@ export function Sidebar(props: SidebarProps) {
         <Icon name="search" size={15} />
         <input
           type="search"
-          placeholder="Buscar conexão"
-          aria-label="Buscar conexão"
+          placeholder={t(locale, 'sidebar.searchPlaceholder')}
+          aria-label={t(locale, 'sidebar.searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -200,8 +203,8 @@ export function Sidebar(props: SidebarProps) {
           <button
             type="button"
             className="field-btn"
-            title="Limpar busca (Esc)"
-            aria-label="Limpar busca"
+            title={t(locale, 'sidebar.clearSearchEsc')}
+            aria-label={t(locale, 'sidebar.clearSearch')}
             onClick={(e) => {
               setQuery('')
               e.currentTarget.parentElement?.querySelector('input')?.focus()
@@ -236,7 +239,7 @@ export function Sidebar(props: SidebarProps) {
       <nav
         className="tree"
         role="tree"
-        aria-label="Lista de conexões"
+        aria-label={t(locale, 'sidebar.listLabel')}
         onKeyDown={onTreeKeys}
         // Soltar fora de uma pasta leva o item para a raiz.
         onDragOver={(e) => {
@@ -249,8 +252,8 @@ export function Sidebar(props: SidebarProps) {
         }}
       >
         {favorites.length > 0 && (
-          <div role="group" aria-label="Favoritos" className="favorites">
-            <h3>Favoritos</h3>
+          <div role="group" aria-label={t(locale, 'sidebar.favorites')} className="favorites">
+            <h3>{t(locale, 'sidebar.favorites')}</h3>
             {favorites.map((c) => (
               <ConnectionRow key={c.id} connection={c} depth={1} h={handlers} />
             ))}
@@ -258,13 +261,13 @@ export function Sidebar(props: SidebarProps) {
         )}
         {snapshot && tree.length === 0 ? (
           <div className="tree-empty">
-            <p>Nenhuma conexão salva ainda.</p>
+            <p>{t(locale, 'sidebar.emptySaved')}</p>
             <button type="button" className="btn primary" onClick={onNew}>
-              Nova conexão
+              {t(locale, 'sidebar.newConnection')}
             </button>
           </div>
         ) : snapshot && visible.length === 0 ? (
-          <p className="tree-empty">Nenhuma conexão encontrada para “{query.trim()}”.</p>
+          <p className="tree-empty">{t(locale, 'sidebar.emptySearch', { query: query.trim() })}</p>
         ) : (
           visible.map((node) => <TreeItem key={node.id} node={node} depth={0} h={handlers} />)
         )}

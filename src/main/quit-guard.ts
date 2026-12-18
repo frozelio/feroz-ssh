@@ -1,5 +1,8 @@
 /** Pergunta antes de fechar a janela quando ainda ha sessoes vivas. */
 
+import { tPlural, type Locale } from '@shared/i18n'
+import { getLocale } from './locale'
+
 /** O minimo de uma janela do Electron que a pergunta usa. */
 export interface CloseTarget {
   on(event: 'close', listener: (event: { preventDefault(): void }) => void): unknown
@@ -16,8 +19,6 @@ export function guardClose(
   })
 }
 
-export function quitMessage(count: number): string {
-  return count === 1
-    ? 'Há 1 sessão aberta. Fechar o feroz-ssh?'
-    : `Há ${count} sessões abertas. Fechar o feroz-ssh?`
+export function quitMessage(count: number, locale: Locale = getLocale()): string {
+  return tPlural(locale, 'quit.confirm.one', 'quit.confirm.other', count, { app: 'feroz-ssh' })
 }

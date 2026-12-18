@@ -1,6 +1,8 @@
+import { t } from '@shared/i18n'
 import type { SecretPatch } from '@shared/connections'
 import { isValidId } from '@shared/ssh'
 import { loadJsonFile, saveJsonFile, type ParseOutcome } from '../json-file'
+import { getLocale } from '../locale'
 import { migrateData } from './store'
 
 /**
@@ -120,9 +122,7 @@ export class SecretVault {
       }
       if (this.readOnly) throw new SecretsUnavailableError(this.readOnly)
       if (!this.cipher.isAvailable()) {
-        throw new SecretsUnavailableError(
-          'O Windows não permitiu cifrar a senha neste computador, então ela não foi salva.',
-        )
+        throw new SecretsUnavailableError(t(getLocale(), 'vault.cipherUnavailable'))
       }
       entry[field] = this.cipher.encrypt(value).toString('base64')
       nextReadable[field] = true
@@ -173,26 +173,24 @@ export class SecretVault {
   private load(): void {
     if (this.loaded) return
     this.loaded = true
+    const locale = getLocale()
     const outcome = loadJsonFile(this.filePath, parseVaultFile)
     switch (outcome.kind) {
       case 'missing':
         return
       case 'too-new':
-        this.readOnly =
-          'As senhas salvas são de uma versão mais nova do feroz-ssh e não podem ser alteradas por esta.'
+        this.readOnly = t(locale, 'vault.readOnlyNewer')
         return
       case 'io-error':
-        this.readOnly = 'Não foi possível ler o arquivo de senhas salvas.'
+        this.readOnly = t(locale, 'vault.readOnlyReadError')
         return
       case 'reset':
-        this.noticeText =
-          'O arquivo de senhas salvas estava danificado e não pôde ser recuperado. Será preciso digitar as senhas de novo.'
+        this.noticeText = t(locale, 'vault.noticeCorrupt')
         return
       case 'ok':
         this.entries = outcome.value
         if (outcome.recoveredFromBackup) {
-          this.noticeText =
-            'O arquivo de senhas salvas estava danificado. Foi restaurada a cópia anterior.'
+          this.noticeText = t(locale, 'vault.noticeRecovered')
         }
         this.computeReadable()
     }

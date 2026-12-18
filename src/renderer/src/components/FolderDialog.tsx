@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { t } from '@shared/i18n'
 import { parseFolderInput, type Folder, type FolderInput } from '@shared/connections'
+import { useLocale } from '../locale'
 import { FolderSelect } from './FolderSelect'
 import { Icon } from './Icon'
 
@@ -13,6 +15,7 @@ interface FolderDialogProps {
 }
 
 export function FolderDialog({ folder, folders, onSave, onClose }: FolderDialogProps) {
+  const locale = useLocale()
   const [name, setName] = useState(folder?.name ?? '')
   const [parentId, setParentId] = useState(folder?.parentId ?? '')
   const [error, setError] = useState<string | null>(null)
@@ -57,14 +60,19 @@ export function FolderDialog({ folder, folders, onSave, onClose }: FolderDialogP
         onSubmit={submit}
       >
         <header className="modal-head">
-          <h2 id="folder-title">{folder ? 'Editar pasta' : 'Nova pasta'}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
+          <h2 id="folder-title">{t(locale, folder ? 'folder.edit' : 'folder.new')}</h2>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label={t(locale, 'common.close')}
+          >
             <Icon name="close" />
           </button>
         </header>
         <div className="field-row">
           <label className="field grow">
-            <span>Nome</span>
+            <span>{t(locale, 'common.name')}</span>
             <input
               name="folderName"
               value={name}
@@ -89,10 +97,10 @@ export function FolderDialog({ folder, folders, onSave, onClose }: FolderDialogP
         )}
         <footer className="modal-actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            Cancelar
+            {t(locale, 'common.cancel')}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            Salvar
+            {t(locale, 'common.save')}
           </button>
         </footer>
       </form>

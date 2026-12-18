@@ -1,5 +1,7 @@
 # feroz-ssh
 
+[Read in English](README.en.md)
+
 Cliente SSH para Windows, com conexões organizadas em pastas e um terminal por aba.
 
 - Login por senha, chave privada ou agente (Pageant e ssh-agent)
@@ -11,7 +13,7 @@ Cliente SSH para Windows, com conexões organizadas em pastas e um terminal por 
 - Backup em um único arquivo
 - Temas claro e escuro
 
-Versão atual: **0.1.5**. Ainda não há transferência de arquivos: SFTP e SCP estão previstos para a 0.2.0.
+Versão atual: **0.1.6**. Ainda não há transferência de arquivos: SFTP e SCP estão previstos para a 0.2.0.
 
 ## Instalar
 

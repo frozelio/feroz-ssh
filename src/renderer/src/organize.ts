@@ -1,4 +1,5 @@
 /** Organizar a lista (mover, favoritar, apagar) e a conexao rapida, em funcoes puras. */
+import { DEFAULT_LOCALE, type Locale } from '@shared/i18n'
 import type { ConnectionInput, Folder, FolderInput, SavedConnection } from '@shared/connections'
 import { parseHost, parsePort, type Parsed } from '@shared/ssh'
 import { folderOptions } from './connection-form'
@@ -10,7 +11,10 @@ export interface QuickTarget {
 }
 
 /** Aceita `usuario@servidor:porta`; usuario e porta sao opcionais. IPv6 com porta usa colchetes. */
-export function parseQuickConnect(text: string): Parsed<QuickTarget> {
+export function parseQuickConnect(
+  text: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Parsed<QuickTarget> {
   const trimmed = text.trim()
   const at = trimmed.lastIndexOf('@')
   const username = at >= 0 ? trimmed.slice(0, at) : ''
@@ -23,9 +27,9 @@ export function parseQuickConnect(text: string): Parsed<QuickTarget> {
   } else if (host.split(':').length === 2) {
     ;[host = '', port = ''] = host.split(':')
   }
-  const parsedHost = parseHost(host)
+  const parsedHost = parseHost(host, locale)
   if (!parsedHost.ok) return parsedHost
-  const parsedPort = parsePort(port === '' ? Number.NaN : Number(port))
+  const parsedPort = parsePort(port === '' ? Number.NaN : Number(port), locale)
   if (!parsedPort.ok) return parsedPort
   return { ok: true, value: { username, host: parsedHost.value, port: String(parsedPort.value) } }
 }

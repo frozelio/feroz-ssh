@@ -7,15 +7,15 @@ import type {
   SavedConnection,
   SecretPatch,
 } from '@shared/connections'
+import { t } from '@shared/i18n'
 import type { ConnectErrorCode, ConnectRequest } from '@shared/ssh'
+import { getLocale } from '../locale'
 import { BACKUP_PASSWORD_MIN, createBackup, type BackupData, type BackupSecret } from './backup'
 import { ConnectionStore, StoreError } from './store'
 import { SecretVault, SecretsUnavailableError } from './vault'
 
 export type BuildRequestResult =
   { ok: true; request: ConnectRequest } | { ok: false; error: string; code?: ConnectErrorCode }
-
-const GENERIC_WRITE_ERROR = 'Não foi possível gravar as conexões. Tente de novo.'
 
 /**
  * Junta o arquivo de conexoes (sem segredos) e o cofre de senhas. E o unico lugar que sabe usar
@@ -48,10 +48,13 @@ export class ConnectionService {
       try {
         this.vault.set(record.id, patch)
       } catch (err) {
+        const locale = getLocale()
         warning =
           err instanceof SecretsUnavailableError
-            ? `A conexão foi salva, mas ${lowerFirst(err.message)}`
-            : 'A conexão foi salva, mas não foi possível gravar a senha.'
+            ? t(locale, 'connections.savedWithoutSecretDetail', {
+                detail: locale === 'pt-BR' ? lowerFirst(err.message) : err.message,
+              })
+            : t(locale, 'connections.savedWithoutSecret')
       }
       return { ok: true, snapshot: this.snapshot(), id: record.id, ...(warning ? { warning } : {}) }
     } catch (err) {
@@ -61,7 +64,9 @@ export class ConnectionService {
 
   deleteConnection(id: string): ConnectionsResult {
     try {
-      if (!this.store.deleteConnection(id)) return { ok: false, error: 'Conexão não encontrada.' }
+      if (!this.store.deleteConnection(id)) {
+        return { ok: false, error: t(getLocale(), 'connections.notFound') }
+      }
       this.removeSecrets([id])
       return { ok: true, snapshot: this.snapshot() }
     } catch (err) {
@@ -94,7 +99,7 @@ export class ConnectionService {
     if (password && password.length < BACKUP_PASSWORD_MIN) {
       return {
         ok: false,
-        error: `A senha de backup precisa de pelo menos ${BACKUP_PASSWORD_MIN} caracteres.`,
+        error: t(getLocale(), 'backup.passwordTooShort', { min: BACKUP_PASSWORD_MIN }),
       }
     }
     const connections = this.store.connections()
@@ -129,9 +134,7 @@ export class ConnectionService {
         }
       }
       const warning =
-        failed > 0
-          ? 'As conexões foram importadas, mas algumas senhas não puderam ser salvas neste computador.'
-          : undefined
+        failed > 0 ? t(getLocale(), 'connections.importedPartialSecrets') : undefined
       return { ok: true, snapshot: this.snapshot(), ...(warning ? { warning } : {}) }
     } catch (err) {
       return this.fail(err)
@@ -144,7 +147,7 @@ export class ConnectionService {
    */
   buildConnectRequest(id: string, cols: number, rows: number): BuildRequestResult {
     const c = this.store.getConnection(id)
-    if (!c) return { ok: false, error: 'Conexão não encontrada.' }
+    if (!c) return { ok: false, error: t(getLocale(), 'connections.notFound') }
     const base = { host: c.host, port: c.port, username: c.username, cols, rows }
     switch (c.auth.method) {
       case 'password': {
@@ -153,8 +156,7 @@ export class ConnectionService {
           return {
             ok: false,
             code: 'secret-missing',
-            error:
-              'Esta conexão não tem senha salva neste computador. Informe a senha para conectar.',
+            error: t(getLocale(), 'connections.secretMissing'),
           }
         }
         return { ok: true, request: { ...base, auth: { method: 'password', password } } }
@@ -219,7 +221,7 @@ export class ConnectionService {
 
   private fail(err: unknown): ConnectionsResult {
     if (err instanceof StoreError) return { ok: false, error: err.message }
-    return { ok: false, error: GENERIC_WRITE_ERROR }
+    return { ok: false, error: t(getLocale(), 'connections.writeError') }
   }
 }
 

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t } from '@shared/i18n'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { clipboardShortcut } from '../clipboard-keys'
+import { useLocale } from '../locale'
 import { FONT_STACKS, type Preferences } from '../preferences'
 import { readTerminalTheme } from '../terminal-theme'
 import { ContextMenu } from './ContextMenu'
@@ -31,10 +33,10 @@ async function pasteInto(term: Terminal) {
 const RESET_MODES =
   '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?1l\x1b[0m\x1b[?25h\x1b7\x1b[r\x1b8'
 const LEAVE_ALTERNATE = '\x1b[?1049l'
-const RECONNECTED = `${RESET_MODES}\r\n\x1b[2m── reconectado ──\x1b[0m\r\n`
 
 /** Um terminal xterm.js ligado a uma sessao SSH. Fica montado mesmo com a aba escondida (guarda o historico). */
 export function TerminalView({ sessionId, active, preferences }: TerminalViewProps) {
+  const locale = useLocale()
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -131,7 +133,8 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
       previousRef.current = sessionId
       // Sair da tela alternativa so quando se esta nela: fora dela, o cursor voltaria ao topo.
       const leave = term.buffer.active.type === 'alternate' ? LEAVE_ALTERNATE : ''
-      term.write(leave + RECONNECTED, attach)
+      const reconnected = `${RESET_MODES}\r\n\x1b[2m── ${t(preferencesRef.current.language, 'terminal.reconnected')} ──\x1b[0m\r\n`
+      term.write(leave + reconnected, attach)
       term.focus()
     }
     return offData
@@ -186,12 +189,12 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
           onClose={closeMenu}
           items={[
             {
-              label: 'Copiar',
+              label: t(locale, 'terminal.copy'),
               disabled: !menu.hasSelection,
               run: () => run(copySelection),
             },
-            { label: 'Colar', run: () => run((term) => void pasteInto(term)) },
-            { label: 'Selecionar tudo', run: () => run((term) => term.selectAll()) },
+            { label: t(locale, 'terminal.paste'), run: () => run((term) => void pasteInto(term)) },
+            { label: t(locale, 'terminal.selectAll'), run: () => run((term) => term.selectAll()) },
           ]}
         />
       )}

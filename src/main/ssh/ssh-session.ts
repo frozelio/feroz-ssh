@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import { StringDecoder } from 'node:string_decoder'
 import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import { t, type Locale } from '@shared/i18n'
 import type { AuthRequest, ConnectErrorCode, HostKeyChange, SessionState } from '@shared/ssh'
+import { getLocale } from '../locale'
 import { buildAuthConfig, type AuthDeps } from './auth'
 import { friendlyError } from './errors'
 import type { HostKeyContext, HostKeyDecision } from './host-key-policy'
@@ -49,6 +51,7 @@ export interface SshSessionDeps {
   /** Tempo maximo ate o servidor responder ao handshake (rede). Nao conta a espera pelo usuario. */
   readyTimeoutMs?: number
   keepaliveIntervalMs?: number
+  locale?: Locale
 }
 
 /**
@@ -63,12 +66,13 @@ export function fingerprintOf(hostKey: Buffer): string {
 }
 
 /** Nome do algoritmo da chave ("ssh-ed25519", "ssh-rsa"...), lido do inicio da chave publica. */
-export function keyTypeOf(hostKey: Buffer): string {
-  if (hostKey.length < 4) return 'desconhecido'
+export function keyTypeOf(hostKey: Buffer, locale: Locale = getLocale()): string {
+  const unknown = t(locale, 'ssh.keyType.unknown')
+  if (hostKey.length < 4) return unknown
   const length = hostKey.readUInt32BE(0)
-  if (length === 0 || length > 64 || 4 + length > hostKey.length) return 'desconhecido'
+  if (length === 0 || length > 64 || 4 + length > hostKey.length) return unknown
   const name = hostKey.toString('latin1', 4, 4 + length)
-  return /^[\w@.-]+$/.test(name) ? name : 'desconhecido'
+  return /^[\w@.-]+$/.test(name) ? name : unknown
 }
 
 /** Uma sessao SSH interativa (shell com PTY). Nao conhece Electron nem IPC. */
@@ -91,13 +95,20 @@ export class SshSession {
     this.size = { cols: options.cols, rows: options.rows }
   }
 
+  private activeLocale(): Locale {
+    return this.deps.locale ?? getLocale()
+  }
+
   async connect(): Promise<void> {
     const client = this.client
     if (!client) return
     this.listeners.onState('connecting')
 
     // Chave, senha da chave e agente sao conferidos antes de tocar na rede.
-    const plan = await buildAuthConfig(this.options.auth, this.deps.authDeps)
+    const plan = await buildAuthConfig(this.options.auth, {
+      ...this.deps.authDeps,
+      locale: this.deps.authDeps?.locale ?? this.activeLocale(),
+    })
     if (this.ended) return
     if (!plan.ok) {
       this.finish('error', plan.error, { code: plan.code })
@@ -107,18 +118,20 @@ export class SshSession {
     client.on('ready', () => this.openShell(client))
     client.on('error', (err) => {
       if (this.cancelled) {
-        this.finish('error', 'Verificação cancelada.', { code: 'auth-cancelled' })
+        this.finish('error', t(this.activeLocale(), 'ssh.error.authCancelled'), {
+          code: 'auth-cancelled',
+        })
       } else {
-        this.finish('error', friendlyError(err, this.options.auth.method))
+        this.finish('error', friendlyError(err, this.options.auth.method, this.activeLocale()))
       }
     })
-    client.on('close', () => this.finish('closed', 'Conexão encerrada.'))
+    client.on('close', () => this.finish('closed', t(this.activeLocale(), 'ssh.state.closed')))
     client.on('keyboard-interactive', (name, instructions, _lang, prompts, done) => {
       void this.answerInteractive(name, instructions, prompts, done)
     })
 
     this.handshakeTimer = setTimeout(
-      () => this.finish('error', 'Tempo esgotado ao conectar. O servidor não respondeu.'),
+      () => this.finish('error', t(this.activeLocale(), 'ssh.error.timeout')),
       this.deps.readyTimeoutMs ?? 20_000,
     )
 
@@ -132,7 +145,7 @@ export class SshSession {
       hostVerifier: (key: Buffer, callback: (valid: boolean) => void) => {
         this.clearHandshakeTimer() // o servidor respondeu; dai em diante o prazo e do usuario
         this.fingerprint = fingerprintOf(key)
-        void this.decideHostKey(keyTypeOf(key), callback)
+        void this.decideHostKey(keyTypeOf(key, this.activeLocale()), callback)
       },
     }
     if (plan.config.password !== undefined) config.password = plan.config.password
@@ -143,7 +156,7 @@ export class SshSession {
     try {
       client.connect(config)
     } catch (err) {
-      this.finish('error', friendlyError(err, this.options.auth.method))
+      this.finish('error', friendlyError(err, this.options.auth.method, this.activeLocale()))
     }
   }
 
@@ -160,7 +173,7 @@ export class SshSession {
 
   close(): void {
     if (this.ended) return
-    this.finish('closed', 'Sessão encerrada.')
+    this.finish('closed', t(this.activeLocale(), 'ssh.state.closedByUser'))
   }
 
   private async decideHostKey(keyType: string, callback: (valid: boolean) => void): Promise<void> {
@@ -193,7 +206,9 @@ export class SshSession {
         ...(decision.hostKeyChange ? { hostKeyChange: decision.hostKeyChange } : {}),
       })
     } else {
-      this.finish('error', 'A chave do servidor não foi aceita.', { code: 'host-key-rejected' })
+      this.finish('error', t(this.activeLocale(), 'ssh.error.hostDenied'), {
+        code: 'host-key-rejected',
+      })
     }
     try {
       callback(false)
@@ -258,7 +273,7 @@ export class SshSession {
       { term: 'xterm-256color', cols: requested.cols, rows: requested.rows },
       (err, stream) => {
         if (err) {
-          this.finish('error', 'Não foi possível abrir o terminal no servidor.')
+          this.finish('error', t(this.activeLocale(), 'ssh.error.shellOpen'))
           return
         }
         this.stream = stream
@@ -274,7 +289,9 @@ export class SshSession {
           const text = this.decoder.write(chunk)
           if (text.length > 0) this.listeners.onData(text)
         })
-        stream.on('close', () => this.finish('closed', 'Conexão encerrada pelo servidor.'))
+        stream.on('close', () =>
+          this.finish('closed', t(this.activeLocale(), 'ssh.state.closedByServer')),
+        )
         this.listeners.onState('connected', { fingerprint: this.fingerprint })
       },
     )

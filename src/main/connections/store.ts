@@ -7,8 +7,10 @@ import {
   type ConnectionRecord,
   type Folder,
 } from '@shared/connections'
+import { t, tPlural } from '@shared/i18n'
 import { isRecord } from '@shared/ssh'
 import { loadJsonFile, saveJsonFile, type ParseOutcome } from '../json-file'
+import { getLocale } from '../locale'
 
 /** Versao do formato do arquivo de conexoes. Ao mudar o formato, some 1 e escreva a migracao. */
 export const CURRENT_VERSION = 1
@@ -190,12 +192,12 @@ export class ConnectionStore {
   upsertConnection(fields: ConnectionFields, id?: string): ConnectionRecord {
     this.assertWritable()
     if (fields.folderId !== null && !this.state.folders.some((f) => f.id === fields.folderId)) {
-      throw new StoreError('not-found', 'Pasta não encontrada.')
+      throw new StoreError('not-found', t(getLocale(), 'store.folderNotFound'))
     }
     const stamp = this.now().toISOString()
     if (id !== undefined) {
       const old = this.getConnection(id)
-      if (!old) throw new StoreError('not-found', 'Conexão não encontrada.')
+      if (!old) throw new StoreError('not-found', t(getLocale(), 'connections.notFound'))
       const record: ConnectionRecord = { ...old, ...fields, updatedAt: stamp }
       this.commit({
         ...this.state,
@@ -204,7 +206,7 @@ export class ConnectionStore {
       return record
     }
     if (this.state.connections.length >= CONNECTION_LIMITS.connectionsMax) {
-      throw new StoreError('limit', 'Há conexões demais salvas.')
+      throw new StoreError('limit', t(getLocale(), 'store.tooManyConnections'))
     }
     const record: ConnectionRecord = {
       id: this.newId(),
@@ -230,13 +232,13 @@ export class ConnectionStore {
     this.assertWritable()
     const { folders } = this.state
     if (input.parentId !== null && !folders.some((f) => f.id === input.parentId)) {
-      throw new StoreError('not-found', 'Pasta de destino não encontrada.')
+      throw new StoreError('not-found', t(getLocale(), 'store.targetFolderNotFound'))
     }
     if (id !== undefined) {
       const old = folders.find((f) => f.id === id)
-      if (!old) throw new StoreError('not-found', 'Pasta não encontrada.')
+      if (!old) throw new StoreError('not-found', t(getLocale(), 'store.folderNotFound'))
       if (input.parentId === id || this.descendantIds(id).has(input.parentId ?? '')) {
-        throw new StoreError('cycle', 'Não dá para mover uma pasta para dentro dela mesma.')
+        throw new StoreError('cycle', t(getLocale(), 'store.folderCycle'))
       }
       this.assertDepth(input.parentId, this.height(id))
       const record: Folder = { ...old, name: input.name, parentId: input.parentId }
@@ -244,7 +246,7 @@ export class ConnectionStore {
       return record
     }
     if (folders.length >= CONNECTION_LIMITS.foldersMax) {
-      throw new StoreError('limit', 'Há pastas demais.')
+      throw new StoreError('limit', t(getLocale(), 'store.tooManyFolders'))
     }
     this.assertDepth(input.parentId, 1)
     const record: Folder = { id: this.newId(), name: input.name, parentId: input.parentId }
@@ -259,7 +261,7 @@ export class ConnectionStore {
   deleteFolder(id: string, cascade: boolean): { folders: number; connectionIds: string[] } {
     this.assertWritable()
     if (!this.state.folders.some((f) => f.id === id)) {
-      throw new StoreError('not-found', 'Pasta não encontrada.')
+      throw new StoreError('not-found', t(getLocale(), 'store.folderNotFound'))
     }
     const doomed = this.descendantIds(id)
     doomed.add(id)
@@ -270,7 +272,7 @@ export class ConnectionStore {
     if (!cascade && itemCount > 0) {
       throw new StoreError(
         'not-empty',
-        `A pasta não está vazia (${itemCount} ${itemCount === 1 ? 'item' : 'itens'}). Mova ou apague o conteúdo, ou escolha apagar tudo.`,
+        tPlural(getLocale(), 'store.folderNotEmpty.one', 'store.folderNotEmpty.other', itemCount),
       )
     }
     this.commit({
@@ -299,11 +301,11 @@ export class ConnectionStore {
       next.folders.length > CONNECTION_LIMITS.foldersMax ||
       next.connections.length > CONNECTION_LIMITS.connectionsMax
     ) {
-      throw new StoreError('limit', 'O backup passaria do limite de pastas ou conexões.')
+      throw new StoreError('limit', t(getLocale(), 'store.backupLimit'))
     }
     const folderIds = new Set(next.folders.map((f) => f.id))
     if (next.connections.some((c) => folderIds.has(c.id))) {
-      throw new StoreError('limit', 'O backup tem identificadores que conflitam com os atuais.')
+      throw new StoreError('limit', t(getLocale(), 'store.backupIdConflict'))
     }
     const { state } = repairReferences(next)
     const byId = new Map(state.folders.map((f) => [f.id, f]))
@@ -313,7 +315,7 @@ export class ConnectionStore {
       if (depth > CONNECTION_LIMITS.folderDepthMax) {
         throw new StoreError(
           'depth',
-          `As pastas passariam de ${CONNECTION_LIMITS.folderDepthMax} níveis.`,
+          t(getLocale(), 'store.backupDepth', { max: CONNECTION_LIMITS.folderDepthMax }),
         )
       }
     }
@@ -358,7 +360,7 @@ export class ConnectionStore {
     if (this.depthOf(parentId) + subtreeHeight > CONNECTION_LIMITS.folderDepthMax) {
       throw new StoreError(
         'depth',
-        `As pastas podem ter até ${CONNECTION_LIMITS.folderDepthMax} níveis.`,
+        t(getLocale(), 'store.maxDepth', { max: CONNECTION_LIMITS.folderDepthMax }),
       )
     }
   }
@@ -381,34 +383,28 @@ export class ConnectionStore {
   private load(): void {
     if (this.loaded) return
     this.loaded = true
+    const locale = getLocale()
     const outcome = loadJsonFile(this.filePath, (text) => parseConnectionsFile(text))
     switch (outcome.kind) {
       case 'missing':
         return
       case 'too-new':
-        this.readOnly =
-          'Estas conexões foram salvas por uma versão mais nova do feroz-ssh. Atualize o app; nada será alterado enquanto isso.'
+        this.readOnly = t(locale, 'store.readOnlyNewer')
         return
       case 'io-error':
-        this.readOnly =
-          'Não foi possível ler o arquivo de conexões (outro programa pode estar usando). Nada será alterado; feche e abra o app de novo.'
+        this.readOnly = t(locale, 'store.readOnlyReadError')
         return
       case 'reset':
-        this.noticeText =
-          'O arquivo de conexões estava danificado e não pôde ser recuperado. Uma cópia dele foi guardada ao lado, e a lista começou vazia.'
+        this.noticeText = t(locale, 'store.noticeCorrupt')
         return
       case 'ok': {
         this.state = outcome.value.state
         const notes: string[] = []
         if (outcome.recoveredFromBackup) {
-          notes.push(
-            'O arquivo de conexões estava danificado. Foi restaurada a cópia anterior; as últimas alterações podem ter sido perdidas.',
-          )
+          notes.push(t(locale, 'store.noticeRecovered'))
         }
         if (outcome.value.repairs > 0) {
-          notes.push(
-            'Algumas pastas ou conexões apontavam para pastas que não existem e foram movidas para o início da lista.',
-          )
+          notes.push(t(locale, 'store.noticeOrphans'))
         }
         this.noticeText = notes.length > 0 ? notes.join(' ') : null
       }

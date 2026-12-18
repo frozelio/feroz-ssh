@@ -1,4 +1,6 @@
+import { t } from '@shared/i18n'
 import type { SessionState } from '@shared/ssh'
+import { useLocale } from '../locale'
 import { Icon } from './Icon'
 
 export interface TabInfo {
@@ -15,8 +17,9 @@ interface TabsProps {
 }
 
 export function Tabs({ tabs, activeId, onActivate, onClose }: TabsProps) {
+  const locale = useLocale()
   return (
-    <div className="tabs" role="tablist" aria-label="Sessões abertas">
+    <div className="tabs" role="tablist" aria-label={t(locale, 'tabs.openSessions')}>
       {tabs.map((tab) => {
         const active = tab.id === activeId
         return (
@@ -40,8 +43,8 @@ export function Tabs({ tabs, activeId, onActivate, onClose }: TabsProps) {
             <button
               type="button"
               className="tab-close"
-              aria-label={`Fechar ${tab.name}`}
-              title="Fechar"
+              aria-label={t(locale, 'tabs.closeTab', { name: tab.name })}
+              title={t(locale, 'tabs.close')}
               onClick={() => onClose(tab.id)}
             >
               <Icon name="close" size={13} />

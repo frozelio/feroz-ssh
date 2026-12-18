@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t, tPlural } from '@shared/i18n'
 import type {
   ConnectionInput,
   ConnectionsResult,
@@ -27,6 +28,7 @@ import { AboutDialog } from './components/AboutDialog'
 import { HelpDialog } from './components/HelpDialog'
 import { PreferencesDialog } from './components/PreferencesDialog'
 import { loadPreferences, savePreferences, type Preferences } from './preferences'
+import { LocaleProvider } from './locale'
 import { BackupDialog } from './components/BackupDialog'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
 import { FolderDialog } from './components/FolderDialog'
@@ -124,6 +126,11 @@ export function App() {
   // Aba esperando a confirmacao para fechar; `focus` devolve o teclado a quem o tinha.
   const [closing, setClosing] = useState<{ id: string; focus: HTMLElement | null } | null>(null)
   const { snapshot, error, apply } = useConnections()
+
+  useEffect(() => {
+    document.documentElement.lang = preferences.language
+    window.feroz?.app.setLanguage(preferences.language)
+  }, [preferences.language])
 
   useEffect(() => {
     const api = window.feroz
@@ -291,50 +298,61 @@ export function App() {
   }
 
   function menuItems(item: Item): MenuItem[] {
+    const locale = preferences.language
     const canEdit = !!snapshot && !snapshot.readOnlyReason
     const connection = item.kind === 'connection' ? findConnection(item.id) : undefined
     const items: MenuItem[] = []
-    if (connection) items.push({ label: 'Conectar', run: () => openSaved(connection) })
+    if (connection) items.push({ label: t(locale, 'menu.connect'), run: () => openSaved(connection) })
     if (!canEdit) return items
-    items.push({ label: 'Editar', run: () => editItem(item) })
+    items.push({ label: t(locale, 'menu.edit'), run: () => editItem(item) })
     if (connection) {
       items.push({
-        label: connection.favorite ? 'Tirar dos favoritos' : 'Marcar como favorito',
+        label: t(locale, connection.favorite ? 'menu.unfavorite' : 'menu.favorite'),
         run: () => {
           const api = window.feroz
           if (api) void change(api.connections.save(toggleFavorite(connection)))
         },
       })
     }
-    items.push({ label: 'Mover para…', run: () => setMoving(item) })
-    items.push({ label: 'Apagar…', danger: true, run: () => setDeleting(item) })
+    items.push({ label: t(locale, 'menu.moveTo'), run: () => setMoving(item) })
+    items.push({ label: t(locale, 'menu.delete'), danger: true, run: () => setDeleting(item) })
     return items
   }
 
   function deletionText(item: Item): { title: string; message: string; action: string } {
+    const locale = preferences.language
     if (item.kind === 'connection') {
       return {
-        title: 'Apagar conexão',
-        message: `Apagar “${findConnection(item.id)?.name}” e a senha salva dela? Não dá para desfazer.`,
-        action: 'Apagar',
+        title: t(locale, 'delete.connectionTitle'),
+        message: t(locale, 'delete.connectionMessage', {
+          name: findConnection(item.id)?.name ?? '',
+        }),
+        action: t(locale, 'common.delete'),
       }
     }
-    const name = findFolder(item.id)?.name
+    const name = findFolder(item.id)?.name ?? ''
     const inside = describeDeletion(item.id, snapshot?.folders ?? [], snapshot?.connections ?? [])
     const parts = [
       inside.connections > 0
-        ? `${inside.connections} ${inside.connections === 1 ? 'conexão' : 'conexões'}`
+        ? tPlural(locale, 'delete.connections.one', 'delete.connections.other', inside.connections)
         : null,
       inside.folders > 0
-        ? `${inside.folders} ${inside.folders === 1 ? 'subpasta' : 'subpastas'}`
+        ? tPlural(locale, 'delete.subfolders.one', 'delete.subfolders.other', inside.folders)
         : null,
     ].filter(Boolean)
     return parts.length === 0
-      ? { title: 'Apagar pasta', message: `Apagar a pasta vazia “${name}”?`, action: 'Apagar' }
+      ? {
+          title: t(locale, 'delete.folderTitle'),
+          message: t(locale, 'delete.folderEmptyMessage', { name }),
+          action: t(locale, 'common.delete'),
+        }
       : {
-          title: 'Apagar pasta e conteúdo',
-          message: `A pasta “${name}” tem ${parts.join(' e ')}. Tudo será apagado, com as senhas salvas. Não dá para desfazer.`,
-          action: 'Apagar tudo',
+          title: t(locale, 'delete.folderAllTitle'),
+          message: t(locale, 'delete.folderAllMessage', {
+            name,
+            contents: parts.join(t(locale, 'delete.and')),
+          }),
+          action: t(locale, 'delete.folderAllAction'),
         }
   }
 
@@ -408,7 +426,8 @@ export function App() {
   })
 
   return (
-    <div className="app">
+    <LocaleProvider value={preferences.language}>
+      <div className="app">
       <div className="workspace">
         <Sidebar
           snapshot={snapshot}
@@ -508,9 +527,11 @@ export function App() {
       )}
       {closing && (
         <ConfirmDelete
-          title="Fechar aba"
-          message={`Encerrar a sessão “${infos[closing.id]?.name}”? O que estiver rodando nela pode ser interrompido.`}
-          action="Fechar aba"
+          title={t(preferences.language, 'tab.closeTitle')}
+          message={t(preferences.language, 'tab.closeMessage', {
+            name: infos[closing.id]?.name ?? '',
+          })}
+          action={t(preferences.language, 'tab.closeTitle')}
           onConfirm={() => {
             setClosing(null)
             close(closing.id)
@@ -545,6 +566,7 @@ export function App() {
           onClose={() => setFolderDialog(null)}
         />
       )}
-    </div>
+      </div>
+    </LocaleProvider>
   )
 }

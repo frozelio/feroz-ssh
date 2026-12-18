@@ -1,4 +1,6 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react'
+import { t } from '@shared/i18n'
+import { useLocale } from '../locale'
 import { Icon } from './Icon'
 
 interface ModalProps {
@@ -11,6 +13,7 @@ interface ModalProps {
 }
 
 export function Modal({ title, onClose, onSubmit, children, wide }: ModalProps) {
+  const locale = useLocale()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -35,7 +38,12 @@ export function Modal({ title, onClose, onSubmit, children, wide }: ModalProps) 
       >
         <header className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label={t(locale, 'common.close')}
+          >
             <Icon name="close" />
           </button>
         </header>

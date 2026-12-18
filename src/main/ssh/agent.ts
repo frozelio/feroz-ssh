@@ -5,6 +5,8 @@ import {
   type SignCallback,
   type SigningRequestOptions,
 } from 'ssh2'
+import { t } from '@shared/i18n'
+import { getLocale } from '../locale'
 
 type Key = Parameters<BaseAgent['sign']>[0]
 
@@ -13,7 +15,7 @@ export const AGENT_TIMEOUT_MS = 10_000
 
 export class AgentTimeoutError extends Error {
   constructor() {
-    super('O agente não respondeu.')
+    super(t(getLocale(), 'ssh.agent.timeout'))
   }
 }
 
@@ -52,7 +54,7 @@ export class CombinedAgent extends BaseAgent {
         // Se NENHUM agente respondeu, e erro; se algum respondeu (mesmo vazio), a lista vale.
         // Um agente mudo explica melhor a falha do que o outro que nem esta instalado.
         if (answered === 0 && timedOut) cb(new AgentTimeoutError())
-        else if (answered === 0) cb(lastError ?? new Error('Nenhum agente disponível.'))
+        else if (answered === 0) cb(lastError ?? new Error(t(getLocale(), 'ssh.agent.noneAvailable')))
         else cb(null, all as never)
         return
       }
@@ -97,7 +99,7 @@ export class CombinedAgent extends BaseAgent {
     const blob = publicBlob(pubKey)
     const owner = blob ? this.owners.get(blob.toString('base64')) : undefined
     if (!owner) {
-      done(new Error('Chave não encontrada em nenhum agente.'))
+      done(new Error(t(getLocale(), 'ssh.agent.keyNotFound')))
       return
     }
     owner.sign(pubKey, data, opts, done)
