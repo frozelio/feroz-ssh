@@ -160,9 +160,19 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Aceite: cada operacao funciona e falha com mensagem clara
   - Verificacao: testes contra servidor de teste
   - Dependencias: T3
+  - [ ] **T8.1 Contrato SFTP, IPC e i18n** - tipos em `src/shared/sftp.ts`, canais em `src/shared/ipc.ts`, mensagens `pt-BR`/`en` em `src/shared/i18n.ts` e teste de contrato
+  - [ ] **T8.2 Subsistema SFTP no servidor de teste** - suporte opcional `sftpRoot` em `tests/helpers/ssh-server.ts` sobre pasta temporaria
+  - [ ] **T8.3 Servico SFTP basico** - `src/main/ssh/sftp-service.ts` acoplado a `SshSession` (abertura lazy, `list`, `stat`, `mkdir`, `rename`, `delete`, `chmod` e erros traduzidos) + testes de integracao
+  - [ ] **T8.4 Transferencias, progresso e cancelamento** - `src/main/ssh/sftp-transfers.ts` com fila, progresso com throttling, cancelamento e limpeza de arquivo parcial + testes
+  - [ ] **T8.5 Integracao IPC e Preload** - ligar `SessionManager`, handlers em `src/main/index.ts` (incluindo seletores nativos) e `window.feroz.sftp` em `src/preload/index.ts`
 - [ ] **T9 Painel de arquivos** - lista/arvore, arrastar e soltar, fila com progresso e cancelamento
   - Aceite: enviar e baixar arquivo grande com progresso e cancelamento
   - Dependencias: T7, T8
+  - [ ] **T9.1 Estado e logica pura do painel e da fila** - `src/renderer/src/sftp.ts` (diretorio atual, historico, ordenacao, filtro, selecao, fila) + testes unitarios
+  - [ ] **T9.2 Painel acoplado a aba no `Workspace`** - `SftpPanel.tsx` com abrir/fechar na sessao conectada, barra de caminho, subir nivel, atualizar e ocultos
+  - [ ] **T9.3 Listagem e acoes de arquivo/pasta** - tabela/lista com teclado, nova pasta, renomear, apagar com confirmacao, `chmod`, enviar e baixar
+  - [ ] **T9.4 Drag-and-drop e fila visual** - arrastar arquivos para enviar e `TransferQueue` com progresso, cancelar e limpar concluidas
+  - [ ] **T9.5 Polimento, i18n, docs e verificacao final** - conferir os 4 temas e `pt-BR`/`en`, atualizar `HelpDialog.tsx`, `docs/GUIA.md` e `docs/TECNICO.md`, e rodar `npm test`, `typecheck` e `lint`
 
 ### Checkpoint (apos T8 e T9)
 - [ ] SFTP completo no uso real
