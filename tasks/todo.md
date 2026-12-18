@@ -156,23 +156,26 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.
 
-- [ ] **T8 Servico SFTP** - listar, stat, enviar, baixar, mkdir, renomear, apagar, chmod
-  - Aceite: cada operacao funciona e falha com mensagem clara
+- [ ] **T8 Servico SFTP e SCP** - SFTP (listar, stat, enviar, baixar, mkdir, renomear, apagar, chmod) e SCP (enviar e baixar via `exec`)
+  - Aceite: cada operacao funciona e falha com mensagem clara; SCP funciona mesmo quando o servidor nao tem subsistema SFTP
   - Verificacao: testes contra servidor de teste
   - Dependencias: T3
-  - [ ] **T8.1 Contrato SFTP, IPC e i18n** - tipos em `src/shared/sftp.ts`, canais em `src/shared/ipc.ts`, mensagens `pt-BR`/`en` em `src/shared/i18n.ts` e teste de contrato
-  - [ ] **T8.2 Subsistema SFTP no servidor de teste** - suporte opcional `sftpRoot` em `tests/helpers/ssh-server.ts` sobre pasta temporaria
+  - [ ] **T8.1 Contrato SFTP/SCP, IPC e i18n** - tipos em `src/shared/sftp.ts`, canais em `src/shared/ipc.ts`, mensagens `pt-BR`/`en` em `src/shared/i18n.ts` e teste de contrato
+  - [ ] **T8.2 Subsistema SFTP e SCP no servidor de teste** - suporte opcional `sftpRoot` (SFTP e `exec` `scp -t`/`-f`) em `tests/helpers/ssh-server.ts` sobre pasta temporaria
   - [ ] **T8.3 Servico SFTP basico** - `src/main/ssh/sftp-service.ts` acoplado a `SshSession` (abertura lazy, `list`, `stat`, `mkdir`, `rename`, `delete`, `chmod` e erros traduzidos) + testes de integracao
-  - [ ] **T8.4 Transferencias, progresso e cancelamento** - `src/main/ssh/sftp-transfers.ts` com fila, progresso com throttling, cancelamento e limpeza de arquivo parcial + testes
+  - [ ] **T8.4 Transferencias SFTP, progresso e cancelamento** - `src/main/ssh/sftp-transfers.ts` com fila, progresso com throttling, cancelamento e limpeza de arquivo parcial + testes
   - [ ] **T8.5 Integracao IPC e Preload** - ligar `SessionManager`, handlers em `src/main/index.ts` (incluindo seletores nativos) e `window.feroz.sftp` em `src/preload/index.ts`
-- [ ] **T9 Painel de arquivos** - lista/arvore, arrastar e soltar, fila com progresso e cancelamento
-  - Aceite: enviar e baixar arquivo grande com progresso e cancelamento
+  - [ ] **T8.6 Servico SCP** - `src/main/ssh/scp-service.ts` via `client.exec('scp -t/-f ...')` na `SshSession` (enviar/baixar arquivo, progresso com throttling, cancelamento e erros traduzidos) + testes contra servidor de teste
+  - [ ] **T8.7 Integracao SCP no IPC/Preload e fallback** - expor `scp` (ou selecao de protocolo `sftp | scp`) em `SessionManager`, `main` e `preload`, com fallback automatico para SCP quando o servidor recusar o subsistema SFTP
+- [ ] **T9 Painel de arquivos (SFTP e SCP)** - lista/arvore, arrastar e soltar, fila com progresso e cancelamento
+  - Aceite: enviar e baixar arquivo grande com progresso e cancelamento (SFTP e SCP)
   - Dependencias: T7, T8
-  - [ ] **T9.1 Estado e logica pura do painel e da fila** - `src/renderer/src/sftp.ts` (diretorio atual, historico, ordenacao, filtro, selecao, fila) + testes unitarios
+  - [ ] **T9.1 Estado e logica pura do painel e da fila** - `src/renderer/src/sftp.ts` (diretorio atual, historico, ordenacao, filtro, selecao, fila com protocolo SFTP/SCP) + testes unitarios
   - [ ] **T9.2 Painel acoplado a aba no `Workspace`** - `SftpPanel.tsx` com abrir/fechar na sessao conectada, barra de caminho, subir nivel, atualizar e ocultos
   - [ ] **T9.3 Listagem e acoes de arquivo/pasta** - tabela/lista com teclado, nova pasta, renomear, apagar com confirmacao, `chmod`, enviar e baixar
   - [ ] **T9.4 Drag-and-drop e fila visual** - arrastar arquivos para enviar e `TransferQueue` com progresso, cancelar e limpar concluidas
-  - [ ] **T9.5 Polimento, i18n, docs e verificacao final** - conferir os 4 temas e `pt-BR`/`en`, atualizar `HelpDialog.tsx`, `docs/GUIA.md` e `docs/TECNICO.md`, e rodar `npm test`, `typecheck` e `lint`
+  - [ ] **T9.5 Suporte a SCP na interface** - indicador de protocolo (SFTP/SCP) na fila, acao direta de enviar/baixar via SCP (para servidores sem SFTP) e aviso claro quando o servidor so aceitar SCP
+  - [ ] **T9.6 Polimento, i18n, docs e verificacao final** - conferir os 4 temas e `pt-BR`/`en`, atualizar `HelpDialog.tsx`, `docs/GUIA.md` e `docs/TECNICO.md`, e rodar `npm test`, `typecheck` e `lint`
 
 ### Checkpoint (apos T8 e T9)
-- [ ] SFTP completo no uso real
+- [ ] SFTP e SCP completos no uso real
