@@ -92,7 +92,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [ ] Conexoes do mRemoteNG e do `~/.ssh/config` importadas e funcionando; backup exportado e restaurado numa pasta de dados limpa
 
 ## Fase 5: Polimento e entrega
-- [ ] **T12 Preferencias e atalhos** - tema, fonte, tamanho, scrollback
+- [x] **T12 Preferencias e atalhos** - tema, fonte, tamanho, scrollback
+  - Feito em 2026-12-17 (inclui a tela Sobre e o LICENSE); o usuario testou no app. Os tres temas/estilos ficam.
   - Dependencias: T7
 - [ ] **T13 Instalador** - electron-builder (NSIS), icone, versao
   - Aceite: instala, abre, conecta e desinstala limpo numa pasta nova; inclui `LICENSE` (GPL-2.0), `THIRD-PARTY-NOTICES` e icone proprio (possivel distribuicao futura)

@@ -6,6 +6,7 @@ import {
   ipcMain,
   Menu,
   session,
+  shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
 } from 'electron'
@@ -20,7 +21,7 @@ import {
   type BackupSaveResult,
   type ConnectionsResult,
 } from '@shared/connections'
-import { IPC, type AppInfo } from '@shared/ipc'
+import { IPC, REPOSITORY_URL, type AppInfo } from '@shared/ipc'
 import {
   LIMITS,
   parseConnectRequest,
@@ -40,6 +41,7 @@ import { createHostKeyPolicy } from './ssh/host-key-policy'
 import { KnownHosts } from './ssh/known-hosts'
 import { Prompter } from './ssh/prompter'
 import { SessionManager, createSshFactory } from './ssh/session-manager'
+import { sendToWindow } from './send-to-window'
 import { createWindowOptions, isAllowedNavigation } from './window-options'
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
@@ -47,8 +49,7 @@ const devServerUrl = process.env['ELECTRON_RENDERER_URL']
 let mainWindow: BrowserWindow | null = null
 
 function sendToRenderer(channel: string, payload: unknown): void {
-  const wc = mainWindow?.webContents
-  if (wc && !wc.isDestroyed()) wc.send(channel, payload)
+  sendToWindow(mainWindow, channel, payload)
 }
 
 // Criados quando o app esta pronto (precisam do caminho de dados do usuario).
@@ -141,6 +142,10 @@ function registerIpc(): void {
     platform: process.platform,
     electron: process.versions.electron,
   }))
+
+  ipcMain.on(IPC.appOpenRepository, (event) => {
+    if (isTrustedSender(event)) void shell.openExternal(REPOSITORY_URL)
+  })
 
   ipcMain.handle(IPC.clipboardRead, (event): Promise<string> | string =>
     isTrustedSender(event) ? clipboard.readText() : '',

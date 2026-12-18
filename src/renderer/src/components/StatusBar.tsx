@@ -15,9 +15,17 @@ interface StatusBarProps {
   sessions: number
   appearance: Appearance
   onChange(next: Appearance): void
+  onPreferences(): void
+  onAbout(): void
 }
 
-export function StatusBar({ sessions, appearance, onChange }: StatusBarProps) {
+export function StatusBar({
+  sessions,
+  appearance,
+  onChange,
+  onPreferences,
+  onAbout,
+}: StatusBarProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -43,6 +51,12 @@ export function StatusBar({ sessions, appearance, onChange }: StatusBarProps) {
         {sessions === 0 ? 'Pronto' : `${sessions} ${sessions === 1 ? 'sessão' : 'sessões'}`}
       </span>
       <span className="statusbar-spacer" />
+      <button type="button" className="status-btn" onClick={onPreferences}>
+        Preferências
+      </button>
+      <button type="button" className="status-btn" onClick={onAbout}>
+        Sobre
+      </button>
       <div className="appearance" ref={ref}>
         <button
           type="button"

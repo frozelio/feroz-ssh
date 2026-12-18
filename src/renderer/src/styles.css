@@ -975,6 +975,41 @@ button {
   color: var(--text-muted);
 }
 
+/* ---------- Preferencias e Sobre ---------- */
+
+.shortcut-list {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.shortcut-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.shortcut-list dt {
+  font-family: var(--font-mono, Consolas, monospace);
+}
+
+.shortcut-list dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.about {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.about-link {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 /* Em janela baixa o dialogo rola, mas os botoes continuam a mostra. */
 .modal > footer.modal-actions {
   position: sticky;

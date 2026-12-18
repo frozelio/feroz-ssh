@@ -1,5 +1,6 @@
 import type { SessionState } from '@shared/ssh'
 import { Icon } from './Icon'
+import type { Preferences } from '../preferences'
 import { TerminalView } from './TerminalView'
 
 export function EmptyState({ hasSaved, onNew }: { hasSaved: boolean; onNew(): void }) {
@@ -52,10 +53,12 @@ export function SessionPanel({
   info,
   live,
   active,
+  preferences,
 }: {
   info: SessionInfo
   live: LiveState
   active: boolean
+  preferences: Preferences
 }) {
   const notice = live.message ?? STATE_TEXT[live.state]
   return (
@@ -79,7 +82,7 @@ export function SessionPanel({
           {notice}
         </div>
       )}
-      <TerminalView sessionId={info.id} active={active} />
+      <TerminalView sessionId={info.id} active={active} preferences={preferences} />
     </div>
   )
 }

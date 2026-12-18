@@ -21,6 +21,9 @@ import {
   type TabsState,
 } from './sessions'
 import { connectionStatus, usesSavedAuth } from './tree'
+import { AboutDialog } from './components/AboutDialog'
+import { PreferencesDialog } from './components/PreferencesDialog'
+import { loadPreferences, savePreferences, type Preferences } from './preferences'
 import { BackupDialog } from './components/BackupDialog'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
 import { FolderDialog } from './components/FolderDialog'
@@ -109,6 +112,8 @@ export function App() {
   const [deleting, setDeleting] = useState<Item | null>(null)
   const [moving, setMoving] = useState<Item | null>(null)
   const [folderDialog, setFolderDialog] = useState<{ folder?: Folder } | null>(null)
+  const [preferences, setPreferences] = useState(() => loadPreferences(localStorage))
+  const [panel, setPanel] = useState<'preferences' | 'about' | null>(null)
   const [backupOpen, setBackupOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const { snapshot, error, apply } = useConnections()
@@ -326,7 +331,7 @@ export function App() {
   }
 
   const hasTabs = tabs.length > 0
-  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu || backupOpen)
+  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu || backupOpen || panel)
 
   // Na fase de captura, antes do terminal: senao o xterm mandaria a tecla para o servidor.
   useEffect(() => {
@@ -380,6 +385,7 @@ export function App() {
                 info={infos[tab.id] as SessionInfo}
                 live={live[tab.id] ?? { state: 'connecting' }}
                 active={tab.id === tabState.activeId}
+                preferences={preferences}
               />
             ))
           ) : (
@@ -390,7 +396,24 @@ export function App() {
           )}
         </main>
       </div>
-      <StatusBar sessions={tabs.length} appearance={appearance} onChange={setAppearance} />
+      <StatusBar
+        sessions={tabs.length}
+        appearance={appearance}
+        onChange={setAppearance}
+        onPreferences={() => setPanel('preferences')}
+        onAbout={() => setPanel('about')}
+      />
+      {panel === 'about' && <AboutDialog onClose={() => setPanel(null)} />}
+      {panel === 'preferences' && (
+        <PreferencesDialog
+          value={preferences}
+          onSave={(next: Preferences) => {
+            setPreferences(next)
+            savePreferences(localStorage, next)
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {dialog && (
         <ConnectDialog
           saved={dialog.saved}

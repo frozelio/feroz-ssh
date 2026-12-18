@@ -12,6 +12,7 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 const api: FerozApi = {
   app: {
     info: () => ipcRenderer.invoke(IPC.appInfo),
+    openRepository: () => ipcRenderer.send(IPC.appOpenRepository),
   },
   clipboard: {
     read: () => ipcRenderer.invoke(IPC.clipboardRead),

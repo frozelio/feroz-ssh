@@ -3,15 +3,15 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { clipboardShortcut } from '../clipboard-keys'
+import { FONT_STACKS, type Preferences } from '../preferences'
 import { readTerminalTheme } from '../terminal-theme'
 import { ContextMenu } from './ContextMenu'
 
 interface TerminalViewProps {
   sessionId: string
   active: boolean
+  preferences: Preferences
 }
-
-const MONO = "'Cascadia Code', 'Cascadia Mono', Consolas, monospace"
 
 function copySelection(term: Terminal) {
   const text = term.getSelection()
@@ -25,12 +25,14 @@ async function pasteInto(term: Terminal) {
 }
 
 /** Um terminal xterm.js ligado a uma sessao SSH. Fica montado mesmo com a aba escondida (guarda o historico). */
-export function TerminalView({ sessionId, active }: TerminalViewProps) {
+export function TerminalView({ sessionId, active, preferences }: TerminalViewProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  // Lido na criacao do terminal; mudancas depois sao aplicadas pelo efeito abaixo, sem recria-lo.
+  const preferencesRef = useRef(preferences)
 
   useEffect(() => {
     const host = hostRef.current
@@ -38,11 +40,11 @@ export function TerminalView({ sessionId, active }: TerminalViewProps) {
     if (!host || !api) return
 
     const term = new Terminal({
-      fontFamily: MONO,
-      fontSize: 13,
+      fontFamily: FONT_STACKS[preferencesRef.current.font],
+      fontSize: preferencesRef.current.fontSize,
       lineHeight: 1.2,
       cursorBlink: true,
-      scrollback: 5000,
+      scrollback: preferencesRef.current.scrollback,
       theme: readTerminalTheme(),
     })
     const fit = new FitAddon()
@@ -102,6 +104,20 @@ export function TerminalView({ sessionId, active }: TerminalViewProps) {
       fitRef.current = null
     }
   }, [sessionId])
+
+  useEffect(() => {
+    preferencesRef.current = preferences
+    const term = termRef.current
+    if (!term) return
+    term.options.fontFamily = FONT_STACKS[preferences.font]
+    term.options.fontSize = preferences.fontSize
+    term.options.scrollback = preferences.scrollback
+    try {
+      fitRef.current?.fit()
+    } catch {
+      // sem layout
+    }
+  }, [preferences])
 
   useEffect(() => {
     if (!active) return
