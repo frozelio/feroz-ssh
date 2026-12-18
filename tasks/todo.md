@@ -131,6 +131,10 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] **T21 Busca** - X e Esc limpam; com um so resultado, Enter conecta
 - Testes do usuario na 0.1.1: instalacao por cima, confirmacoes e Reconectar (VPN) ok; backup restaurado no notebook (conexao por Pageant, sem senhas). Falta: chave privada em servidor real e restaurar backup com senhas.
 
+## Ajustes da 0.1.3 (2026-12-18)
+
+- [x] **T22 Atualizar o Electron** - 45.8.1 para 45.8.2; guia e documentacao tecnica explicam o SHA-256. Os 26 alertas do Dependabot ficam: sao so do `electron-builder`.
+
 ## Depois da 1.0 (adiado): SFTP e SCP
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.

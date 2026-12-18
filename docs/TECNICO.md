@@ -65,6 +65,12 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 - Fechar a janela pergunta por um diálogo do Windows, no processo principal (`src/main/quit-guard.ts`). As sessões só são encerradas em `will-quit`, depois da resposta.
 - Reconectar abre uma sessão nova na mesma aba. A aba tem uma chave própria (`SessionInfo.key`), que não muda, para o terminal manter o histórico.
 
+## Antes de distribuir
+
+1. Ver se há versão nova do `electron` e do `ssh2` (`npm outdated`). Vale uma revisão por mês.
+2. Rodar os testes e `npm run dist`.
+3. Calcular o SHA-256 (`Get-FileHash dist\feroz-ssh-<versão>-instalador.exe`) e enviar junto, de preferência por outro canal.
+
 ## Agente
 
 Cada agente (Pageant e OpenSSH) tem 10 segundos para listar as chaves (`AGENT_TIMEOUT_MS`, em `src/main/ssh/agent.ts`). É preciso porque o `ssh2` nunca responde se o `pagent.exe` terminar sem saída ou travar, e o prazo de conexão só começa depois dessa consulta.
@@ -125,7 +131,7 @@ O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiz
 - Reconectar com login por chave ou agente, e a atualização instalando por cima, ainda não foram testados.
 - Login por chave privada ainda não foi testado num servidor real.
 - A restauração do backup em outro computador ainda não foi testada.
-- `npm audit` aponta alertas nas ferramentas de empacotamento. Com `npm audit --omit=dev`, o resultado em 17/12/2026 era zero.
+- `npm audit` aponta alertas nas ferramentas de empacotamento (`electron-builder`), que não vão no app. Atenção: `npm audit --omit=dev` deixa o Electron de fora, mas ele é distribuído junto; confira também a auditoria completa. Em 18/12/2026 não havia alerta para o Electron.
 
 ## Licença
 

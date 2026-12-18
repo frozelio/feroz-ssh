@@ -11,11 +11,11 @@ Cliente SSH para Windows, com conexões organizadas em pastas e um terminal por 
 - Backup em um único arquivo
 - Temas claro e escuro
 
-Versão atual: **0.1.2**. Ainda não há transferência de arquivos: SFTP e SCP estão previstos para a 0.2.0.
+Versão atual: **0.1.3**. Ainda não há transferência de arquivos: SFTP e SCP estão previstos para a 0.2.0.
 
 ## Instalar
 
-Execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, então o Windows pode mostrar um aviso. O passo a passo está no [guia do usuário](docs/GUIA.md).
+Execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, então o Windows pode mostrar um aviso. Antes, [confira o SHA-256 do arquivo](docs/GUIA.md#conferir-o-arquivo-antes-de-instalar). O passo a passo está no [guia do usuário](docs/GUIA.md).
 
 ## Documentação
 
