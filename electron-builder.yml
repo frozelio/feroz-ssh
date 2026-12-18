@@ -11,6 +11,11 @@ files:
 npmRebuild: false
 # Sem asar: o ssh2 executa util/pagent.exe com spawn, que nao funciona de dentro do pacote.
 asar: false
+# Impede usar o .exe como Node comum ou anexar um depurador ao processo principal.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
 extraFiles:
   - LICENSE
   - THIRD-PARTY-NOTICES

@@ -44,7 +44,9 @@ import { SessionManager, createSshFactory } from './ssh/session-manager'
 import { sendToWindow } from './send-to-window'
 import { createWindowOptions, isAllowedNavigation } from './window-options'
 
-const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+// No app instalado a variavel de ambiente e ignorada: ela trocaria a pagina que recebe a ponte IPC.
+const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+const indexPath = join(__dirname, '../renderer/index.html')
 
 let mainWindow: BrowserWindow | null = null
 
@@ -108,7 +110,7 @@ function stopEverything(): void {
 /** So aceita mensagens vindas da pagina do proprio app. */
 function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   const url = event.senderFrame?.url ?? ''
-  return isAllowedNavigation(url, devServerUrl)
+  return isAllowedNavigation(url, indexPath, devServerUrl)
 }
 
 function createWindow(): BrowserWindow {
@@ -124,13 +126,13 @@ function createWindow(): BrowserWindow {
   // Nenhuma janela nova e nenhuma navegacao para fora do app.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isAllowedNavigation(url, devServerUrl)) event.preventDefault()
+    if (!isAllowedNavigation(url, indexPath, devServerUrl)) event.preventDefault()
   })
 
   if (devServerUrl) {
     void win.loadURL(devServerUrl)
   } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
+    void win.loadFile(indexPath)
   }
   return win
 }
@@ -302,6 +304,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
       callback(false),
     )
+    session.defaultSession.setPermissionCheckHandler(() => false)
     // O menu padrao do Electron tem Ctrl+R (recarregar) e Ctrl+W (fechar a janela), que
     // derrubariam as sessoes. Fica so o de edicao, pelos atalhos de copiar e colar.
     Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'editMenu' }]))

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { createWindowOptions, isAllowedNavigation } from '../src/main/window-options'
 import { buildCsp } from '../src/shared/csp'
@@ -26,14 +27,28 @@ describe('createWindowOptions (defaults seguros do Electron)', () => {
 })
 
 describe('isAllowedNavigation', () => {
-  it('aceita arquivo local e o servidor de desenvolvimento', () => {
-    expect(isAllowedNavigation('file:///C:/app/index.html', undefined)).toBe(true)
-    expect(isAllowedNavigation('http://localhost:5173/x', 'http://localhost:5173')).toBe(true)
+  const index = 'C:/app/João da Silva/index.html'
+  const page = pathToFileURL(index).href
+  const dev = 'http://localhost:5173'
+
+  it('aceita a pagina do app e o servidor de desenvolvimento', () => {
+    expect(isAllowedNavigation(page, index, undefined)).toBe(true)
+    expect(isAllowedNavigation(`${page}#x`, index, undefined)).toBe(true)
+    expect(isAllowedNavigation(`${dev}/x`, index, dev)).toBe(true)
   })
 
-  it('recusa sites externos', () => {
-    expect(isAllowedNavigation('https://exemplo.com', undefined)).toBe(false)
-    expect(isAllowedNavigation('http://localhost:9999', 'http://localhost:5173')).toBe(false)
+  it('recusa sites externos, outros arquivos e enderecos parecidos', () => {
+    for (const url of [
+      'https://exemplo.com',
+      'file:///C:/outro/index.html',
+      'file://servidor/share/index.html',
+      '',
+    ]) {
+      expect(isAllowedNavigation(url, index, undefined)).toBe(false)
+    }
+    expect(isAllowedNavigation('http://localhost:9999', index, dev)).toBe(false)
+    expect(isAllowedNavigation('http://localhost:5173.exemplo.com', index, dev)).toBe(false)
+    expect(isAllowedNavigation('http://localhost:5173@exemplo.com', index, dev)).toBe(false)
   })
 })
 

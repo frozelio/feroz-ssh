@@ -1,4 +1,6 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** Opcoes seguras da janela principal. Isoladas aqui para serem testadas sem abrir o Electron. */
 export function createWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
@@ -26,8 +28,22 @@ export function createWindowOptions(preloadPath: string): BrowserWindowConstruct
   }
 }
 
-/** Permite navegar apenas para o proprio app (arquivo local ou servidor de desenvolvimento). */
-export function isAllowedNavigation(url: string, devServerUrl: string | undefined): boolean {
-  if (devServerUrl && url.startsWith(devServerUrl)) return true
-  return url.startsWith('file://')
+/**
+ * Permite apenas a pagina do proprio app: o `index.html` instalado (e nenhum outro arquivo local)
+ * ou, em desenvolvimento, a origem exata do servidor do Vite.
+ */
+export function isAllowedNavigation(
+  url: string,
+  indexPath: string,
+  devServerUrl: string | undefined,
+): boolean {
+  try {
+    const target = new URL(url)
+    if (devServerUrl) return target.origin === new URL(devServerUrl).origin
+    if (target.protocol !== 'file:' || target.host !== '') return false
+    // Compara caminhos, nao textos: acentos e espacos podem vir codificados de formas diferentes.
+    return resolve(fileURLToPath(target)).toLowerCase() === resolve(indexPath).toLowerCase()
+  } catch {
+    return false
+  }
 }

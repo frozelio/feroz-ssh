@@ -84,6 +84,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Verificacao: testes de ida e volta, de senha errada e de arquivo adulterado; busca de segredo em texto no arquivo exportado
   - Dependencias: T5, T6
 - [ ] **T11c Importar do `~/.ssh/config`** - hosts, usuario, porta e `IdentityFile`
+  - **Cortada em 2026-12-17:** o usuario nao quer importar.
   - Aceite: previa do que sera criado; `Host *` e curingas nao viram conexoes; `Include`, `ProxyJump` e opcoes nao suportadas aparecem como avisos, nunca somem em silencio; nada e gravado antes de confirmar
   - Verificacao: testes com arquivos de exemplo sinteticos (nunca o config real do usuario sem autorizacao)
   - Dependencias: T5, T6
@@ -99,7 +100,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Gerado em 2026-12-17 com `npm run dist` (dist/feroz-ssh-0.1.0-instalador.exe); o usuario instalou, conectou e desinstalou com sucesso.
   - Aceite: instala, abre, conecta e desinstala limpo numa pasta nova; inclui `LICENSE` (GPL-2.0), `THIRD-PARTY-NOTICES` e icone proprio (possivel distribuicao futura)
   - Dependencias: T12
-- [ ] **T14 Revisao de seguranca e testes ponta a ponta**
+- [x] **T14 Revisao de seguranca e testes ponta a ponta**
+  - Feito em 2026-12-17: ELECTRON_RENDERER_URL ignorada no app instalado, so o index.html do app e aceito como origem, fuses do Electron desligados. Fluxo no app empacotado (salvar, conectar em servidor local, senha fora de arquivos e log) passou. Restam 13 alertas do npm audit (12 moderados, 1 alto), nenhum critico.
   - Aceite: checklist do Electron ok; nenhuma senha em log; fluxo completo passa; `npm audit` sem criticos; instalador sem dados do usuario
   - Dependencias: todas
 
