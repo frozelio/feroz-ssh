@@ -141,6 +141,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 - [x] **T24 Botoes quebrando em duas linhas** - no tema Lilas, "Só conectar" e "Salvar e conectar" quebram na janela de nova conexao. Corrigido: sem quebra de linha nos botoes e janela de 480 px; conferido nos quatro temas. Saiu na 0.1.5.
 
+- [ ] **T25 Idioma ingles** - opcao de idioma em Preferencias (portugues e ingles): telas, mensagens de erro, dialogos do Windows, Ajuda, e depois guia e README. Sugestao: fazer a base antes do SFTP, para as telas novas ja nascerem nos dois idiomas. **E o proximo passo** (decidido em 2026-12-18): planejar antes do SFTP, so o plano primeiro, em tarefas pequenas para uma ou duas por dia.
+
 ## Depois da 1.0 (adiado): SFTP e SCP
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.
