@@ -1,0 +1,26 @@
+appId: com.frozelio.feroz-ssh
+productName: feroz-ssh
+copyright: GPL-2.0-only
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# cpu-features (opcional do ssh2) exigiria compilador; o ssh2 funciona sem ele.
+npmRebuild: false
+# Sem asar: o ssh2 executa util/pagent.exe com spawn, que nao funciona de dentro do pacote.
+asar: false
+extraFiles:
+  - LICENSE
+  - THIRD-PARTY-NOTICES
+win:
+  target: nsis
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: feroz-ssh-${version}-instalador.${ext}
+  # Os dados do usuario (conexoes e senhas) ficam ao desinstalar.
+  deleteAppDataOnUninstall: false

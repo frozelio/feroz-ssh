@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dist": "electron-vite build && node scripts/third-party-notices.mjs && electron-builder --win --publish never"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
@@ -31,6 +32,7 @@
     "@types/ssh2": "^1.15.6",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",

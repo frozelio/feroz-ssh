@@ -95,7 +95,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] **T12 Preferencias e atalhos** - tema, fonte, tamanho, scrollback
   - Feito em 2026-12-17 (inclui a tela Sobre e o LICENSE); o usuario testou no app. Os tres temas/estilos ficam.
   - Dependencias: T7
-- [ ] **T13 Instalador** - electron-builder (NSIS), icone, versao
+- [x] **T13 Instalador** - electron-builder (NSIS), icone, versao
+  - Gerado em 2026-12-17 com `npm run dist` (dist/feroz-ssh-0.1.0-instalador.exe); o usuario instalou, conectou e desinstalou com sucesso.
   - Aceite: instala, abre, conecta e desinstala limpo numa pasta nova; inclui `LICENSE` (GPL-2.0), `THIRD-PARTY-NOTICES` e icone proprio (possivel distribuicao futura)
   - Dependencias: T12
 - [ ] **T14 Revisao de seguranca e testes ponta a ponta**
