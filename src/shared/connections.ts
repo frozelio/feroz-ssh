@@ -89,6 +89,22 @@ export interface SecretPatch {
   passphrase?: string | null
 }
 
+export interface BackupPreview {
+  folders: number
+  /** Quantas conexoes trazem segredo guardado no arquivo. */
+  passwords: number
+  connections: { id: string; name: string; address: string; exists: boolean }[]
+}
+
+type BackupFailure = { ok: false; canceled: true } | { ok: false; canceled?: false; error: string }
+
+export type BackupSaveResult = { ok: true; path: string } | BackupFailure
+
+export type BackupOpenResult =
+  | { ok: true; needsPassword: true }
+  | { ok: true; needsPassword: false; preview: BackupPreview }
+  | BackupFailure
+
 export interface ConnectionInput extends Partial<
   Pick<ConnectionFields, 'port' | 'favorite' | 'notes'>
 > {

@@ -39,6 +39,13 @@ const api: FerozApi = {
     saveFolder: (input) => ipcRenderer.invoke(IPC.folderSave, input),
     removeFolder: (request) => ipcRenderer.invoke(IPC.folderDelete, request),
   },
+  backup: {
+    export: (password) => ipcRenderer.invoke(IPC.backupExport, password),
+    open: () => ipcRenderer.invoke(IPC.backupOpen),
+    unlock: (password) => ipcRenderer.invoke(IPC.backupUnlock, password),
+    apply: () => ipcRenderer.invoke(IPC.backupApply),
+    discard: () => ipcRenderer.send(IPC.backupDiscard),
+  },
 }
 
 contextBridge.exposeInMainWorld('feroz', api)

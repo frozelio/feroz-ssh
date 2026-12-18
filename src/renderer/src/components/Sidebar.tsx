@@ -26,6 +26,7 @@ interface SidebarProps {
   onOpen(connection: SavedConnection): void
   onNew(): void
   onNewFolder(): void
+  onBackup(): void
   onQuickConnect(target: QuickTarget): void
   onEdit(item: Item): void
   onDelete(item: Item): void
@@ -115,6 +116,15 @@ export function Sidebar(props: SidebarProps) {
       <header className="sidebar-head">
         <h2>Conexões</h2>
         <span className="sidebar-spacer" />
+        <button
+          className="icon-btn"
+          type="button"
+          title="Backup: exportar e importar"
+          aria-label="Backup: exportar e importar"
+          onClick={props.onBackup}
+        >
+          <Icon name="backup" />
+        </button>
         <button
           className="icon-btn"
           type="button"

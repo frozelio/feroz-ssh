@@ -1,4 +1,6 @@
 import type {
+  BackupOpenResult,
+  BackupSaveResult,
   ConnectionInput,
   ConnectionsResult,
   DeleteFolderRequest,
@@ -29,6 +31,11 @@ export const IPC = {
   connectionsDelete: 'connections:delete',
   folderSave: 'connections:folder-save',
   folderDelete: 'connections:folder-delete',
+  backupExport: 'backup:export',
+  backupOpen: 'backup:open',
+  backupUnlock: 'backup:unlock',
+  backupApply: 'backup:apply',
+  backupDiscard: 'backup:discard',
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]
@@ -83,5 +90,14 @@ export interface FerozApi {
     remove(id: string): Promise<ConnectionsResult>
     saveFolder(input: FolderInput): Promise<ConnectionsResult>
     removeFolder(request: DeleteFolderRequest): Promise<ConnectionsResult>
+  }
+  /** Backup em arquivo. O main escolhe o arquivo; o renderer nunca ve os segredos dele. */
+  backup: {
+    export(password?: string): Promise<BackupSaveResult>
+    open(): Promise<BackupOpenResult>
+    unlock(password: string): Promise<BackupOpenResult>
+    /** Grava o que a previa mostrou. */
+    apply(): Promise<ConnectionsResult>
+    discard(): void
   }
 }

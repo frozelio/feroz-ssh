@@ -13,11 +13,13 @@ export type IconName =
   | 'terminal'
   | 'folder-plus'
   | 'edit'
+  | 'backup'
 
 const PATHS: Record<IconName, string> = {
   'folder-plus':
     'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm9 4v5m-2.5-2.5h5',
   edit: 'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',
+  backup: 'M8 4v14m0 0-3-3m3 3 3-3m5 5V6m0 0-3 3m3-3 3 3',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-3.6-3.6',
   plus: 'M12 5v14M5 12h14',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z',

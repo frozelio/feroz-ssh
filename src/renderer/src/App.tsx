@@ -21,6 +21,7 @@ import {
   type TabsState,
 } from './sessions'
 import { connectionStatus, usesSavedAuth } from './tree'
+import { BackupDialog } from './components/BackupDialog'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
 import { FolderDialog } from './components/FolderDialog'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
@@ -108,6 +109,7 @@ export function App() {
   const [deleting, setDeleting] = useState<Item | null>(null)
   const [moving, setMoving] = useState<Item | null>(null)
   const [folderDialog, setFolderDialog] = useState<{ folder?: Folder } | null>(null)
+  const [backupOpen, setBackupOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const { snapshot, error, apply } = useConnections()
 
@@ -324,7 +326,7 @@ export function App() {
   }
 
   const hasTabs = tabs.length > 0
-  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu)
+  const modalOpen = !!(dialog || folderDialog || deleting || moving || menu || backupOpen)
 
   // Na fase de captura, antes do terminal: senao o xterm mandaria a tecla para o servidor.
   useEffect(() => {
@@ -355,6 +357,7 @@ export function App() {
           onOpen={openSaved}
           onNew={() => setDialog({})}
           onNewFolder={() => setFolderDialog({})}
+          onBackup={() => setBackupOpen(true)}
           onQuickConnect={(prefill) => setDialog({ prefill })}
           onEdit={editItem}
           onDelete={setDeleting}
@@ -428,6 +431,12 @@ export function App() {
             setMoving(null)
           }}
           onClose={() => setMoving(null)}
+        />
+      )}
+      {backupOpen && (
+        <BackupDialog
+          onImport={() => apply(window.feroz!.backup.apply())}
+          onClose={() => setBackupOpen(false)}
         />
       )}
       {folderDialog && (

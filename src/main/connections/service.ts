@@ -8,6 +8,7 @@ import type {
   SecretPatch,
 } from '@shared/connections'
 import type { ConnectErrorCode, ConnectRequest } from '@shared/ssh'
+import { BACKUP_PASSWORD_MIN, createBackup, type BackupData, type BackupSecret } from './backup'
 import { ConnectionStore, StoreError } from './store'
 import { SecretVault, SecretsUnavailableError } from './vault'
 
@@ -83,6 +84,55 @@ export class ConnectionService {
       const removed = this.store.deleteFolder(request.id, request.cascade)
       this.removeSecrets(removed.connectionIds)
       return { ok: true, snapshot: this.snapshot() }
+    } catch (err) {
+      return this.fail(err)
+    }
+  }
+
+  /** Texto do arquivo de backup. Sem senha de backup, vai sem nenhum segredo. */
+  exportBackup(password?: string): { ok: true; text: string } | { ok: false; error: string } {
+    if (password && password.length < BACKUP_PASSWORD_MIN) {
+      return {
+        ok: false,
+        error: `A senha de backup precisa de pelo menos ${BACKUP_PASSWORD_MIN} caracteres.`,
+      }
+    }
+    const connections = this.store.connections()
+    const secrets: BackupSecret[] = password
+      ? connections
+          .map((c) => ({ id: c.id, ...this.vault.get(c.id) }))
+          .filter((s) => s.password !== undefined || s.passphrase !== undefined)
+      : []
+    const folders = this.store.folders()
+    return { ok: true, text: createBackup({ folders, connections, secrets }, password) }
+  }
+
+  /** Grava um backup ja lido por `readBackup` (e confirmado pelo usuario). */
+  importBackup(data: BackupData): ConnectionsResult {
+    try {
+      // Se o destino de uma conexao mudou, a senha guardada aqui nao pode ir para o novo.
+      const target = (c: BackupData['connections'][number]) =>
+        JSON.stringify([c.host, c.port, c.username, c.auth])
+      const moved = data.connections.filter((c) => {
+        const old = this.store.getConnection(c.id)
+        return old !== undefined && target(old) !== target(c)
+      })
+      this.store.merge(data.folders, data.connections)
+      this.removeSecrets(moved.map((c) => c.id))
+      let failed = 0
+      for (const { id, ...patch } of data.secrets) {
+        if (!data.connections.some((c) => c.id === id)) continue
+        try {
+          this.vault.set(id, patch)
+        } catch {
+          failed++
+        }
+      }
+      const warning =
+        failed > 0
+          ? 'As conexões foram importadas, mas algumas senhas não puderam ser salvas neste computador.'
+          : undefined
+      return { ok: true, snapshot: this.snapshot(), ...(warning ? { warning } : {}) }
     } catch (err) {
       return this.fail(err)
     }

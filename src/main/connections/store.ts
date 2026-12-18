@@ -282,6 +282,44 @@ export class ConnectionStore {
     return { folders: doomed.size, connectionIds: inside.map((c) => c.id) }
   }
 
+  /**
+   * Junta o que veio de um backup, numa gravacao so: mesmo id atualiza, id novo acrescenta,
+   * nada e apagado.
+   */
+  merge(folders: readonly Folder[], connections: readonly ConnectionRecord[]): void {
+    this.assertWritable()
+    const join = <T extends { id: string }>(old: T[], incoming: readonly T[]): T[] => [
+      ...new Map([...old, ...incoming].map((item) => [item.id, item])).values(),
+    ]
+    const next: State = {
+      folders: join(this.state.folders, folders),
+      connections: join(this.state.connections, connections),
+    }
+    if (
+      next.folders.length > CONNECTION_LIMITS.foldersMax ||
+      next.connections.length > CONNECTION_LIMITS.connectionsMax
+    ) {
+      throw new StoreError('limit', 'O backup passaria do limite de pastas ou conexões.')
+    }
+    const folderIds = new Set(next.folders.map((f) => f.id))
+    if (next.connections.some((c) => folderIds.has(c.id))) {
+      throw new StoreError('limit', 'O backup tem identificadores que conflitam com os atuais.')
+    }
+    const { state } = repairReferences(next)
+    const byId = new Map(state.folders.map((f) => [f.id, f]))
+    for (const folder of state.folders) {
+      let depth = 0
+      for (let f: Folder | undefined = folder; f; f = byId.get(f.parentId ?? '')) depth++
+      if (depth > CONNECTION_LIMITS.folderDepthMax) {
+        throw new StoreError(
+          'depth',
+          `As pastas passariam de ${CONNECTION_LIMITS.folderDepthMax} níveis.`,
+        )
+      }
+    }
+    this.commit(state)
+  }
+
   /** Ids de todas as pastas dentro de `id` (sem incluir ela mesma). */
   private descendantIds(id: string): Set<string> {
     const out = new Set<string>()

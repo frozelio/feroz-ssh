@@ -16,6 +16,8 @@ import {
   parseDeleteFolder,
   parseFolderInput,
   parseSavedConnect,
+  type BackupOpenResult,
+  type BackupSaveResult,
   type ConnectionsResult,
 } from '@shared/connections'
 import { IPC, type AppInfo } from '@shared/ipc'
@@ -29,6 +31,7 @@ import {
   parseWrite,
   type ConnectResult,
 } from '@shared/ssh'
+import { BackupFlow } from './connections/backup-flow'
 import { electronCipher, warmUpCipher } from './connections/electron-cipher'
 import { ConnectionService } from './connections/service'
 import { ConnectionStore } from './connections/store'
@@ -53,6 +56,7 @@ let sessions: SessionManager
 let knownHosts: KnownHosts
 let prompter: Prompter
 let connections: ConnectionService
+let backup: BackupFlow
 
 function createServices(): void {
   warmUpCipher()
@@ -62,6 +66,27 @@ function createServices(): void {
     new ConnectionStore(join(app.getPath('userData'), 'connections.json')),
     new SecretVault(join(app.getPath('userData'), 'secrets.json'), electronCipher),
   )
+  const filters = [{ name: 'Backup do feroz-ssh', extensions: ['feroz-backup'] }]
+  backup = new BackupFlow(connections, {
+    save: async () => {
+      if (!mainWindow) return null
+      const result = await dialog.showSaveDialog(mainWindow, {
+        title: 'Salvar backup',
+        defaultPath: join(app.getPath('documents'), 'conexoes.feroz-backup'),
+        filters,
+      })
+      return result.canceled ? null : result.filePath || null
+    },
+    open: async () => {
+      if (!mainWindow) return null
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: 'Importar backup',
+        filters,
+        properties: ['openFile'],
+      })
+      return result.canceled ? null : (result.filePaths[0] ?? null)
+    },
+  })
   sessions = new SessionManager(
     {
       data: (event) => sendToRenderer(IPC.sshData, event),
@@ -219,6 +244,33 @@ function registerIpc(): void {
     if (!isTrustedSender(event)) return untrusted
     const parsed = parseDeleteFolder(raw)
     return parsed.ok ? connections.deleteFolder(parsed.value) : { ok: false, error: parsed.error }
+  })
+
+  const refused = { ok: false, error: 'Origem não autorizada.' } as const
+  const isPassword = (raw: unknown): raw is string =>
+    typeof raw === 'string' && raw.length <= LIMITS.passwordMax
+
+  ipcMain.handle(IPC.backupExport, async (event, raw: unknown): Promise<BackupSaveResult> => {
+    if (!isTrustedSender(event)) return refused
+    if (raw !== undefined && !isPassword(raw)) return { ok: false, error: 'Senha inválida.' }
+    return backup.export(raw)
+  })
+
+  ipcMain.handle(IPC.backupOpen, async (event): Promise<BackupOpenResult> => {
+    return isTrustedSender(event) ? backup.open() : refused
+  })
+
+  ipcMain.handle(IPC.backupUnlock, (event, raw: unknown): BackupOpenResult => {
+    if (!isTrustedSender(event)) return refused
+    return isPassword(raw) ? backup.unlock(raw) : { ok: false, error: 'Senha inválida.' }
+  })
+
+  ipcMain.handle(IPC.backupApply, (event): ConnectionsResult => {
+    return isTrustedSender(event) ? backup.apply() : untrusted
+  })
+
+  ipcMain.on(IPC.backupDiscard, (event) => {
+    if (isTrustedSender(event)) backup.discard()
   })
 
   ipcMain.handle(IPC.sshForgetHostKey, (event, raw: unknown): boolean => {

@@ -69,6 +69,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 ## Fase 4: Importar do mRemoteNG
 - [ ] **T10 Parser do confCons.xml** - so SSH1/SSH2, senha mestra, preservar pastas
+  - **Cortada em 2026-12-17:** o usuario tem poucas conexoes e vai cadastrar a mao (vale tambem para a T11)
   - Aceite: fixture sintetica importa igual ao esperado; senha mestra errada falha com clareza
   - Verificacao: testes com fixture gerada pelo mesmo algoritmo; **arquivo real so com autorizacao**
   - Dependencias: T5
@@ -76,7 +77,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Aceite: previa mostra o que sera criado; nada e gravado antes de confirmar
   - Dependencias: T6, T10
 
-- [ ] **T11b Backup: exportar e importar do feroz-ssh** - arquivo unico com pastas, conexoes e (opcional) segredos
+- [x] **T11b Backup: exportar e importar do feroz-ssh** - arquivo unico com pastas, conexoes e (opcional) segredos
+  - Feito em 2026-12-17: testes passam e o usuario confirmou no app que a senha volta ao importar. Falta testar em outro PC.
   - Aceite: exportar sem senha de backup NAO leva segredos; com senha de backup, leva cifrado (scrypt + AES-256-GCM); importar numa instalacao limpa restaura tudo; senha de backup errada falha com clareza; nada e gravado antes de confirmar
   - Motivo: a DPAPI do `safeStorage` prende as senhas a este usuario do Windows; sem backup proprio, trocar de PC perde as senhas
   - Verificacao: testes de ida e volta, de senha errada e de arquivo adulterado; busca de segredo em texto no arquivo exportado
@@ -84,7 +86,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [ ] **T11c Importar do `~/.ssh/config`** - hosts, usuario, porta e `IdentityFile`
   - Aceite: previa do que sera criado; `Host *` e curingas nao viram conexoes; `Include`, `ProxyJump` e opcoes nao suportadas aparecem como avisos, nunca somem em silencio; nada e gravado antes de confirmar
   - Verificacao: testes com arquivos de exemplo sinteticos (nunca o config real do usuario sem autorizacao)
-  - Dependencias: T5, T6, T11
+  - Dependencias: T5, T6
 
 ### Checkpoint 4 (apos T11c)
 - [ ] Conexoes do mRemoteNG e do `~/.ssh/config` importadas e funcionando; backup exportado e restaurado numa pasta de dados limpa

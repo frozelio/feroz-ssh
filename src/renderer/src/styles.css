@@ -954,6 +954,27 @@ button {
   }
 }
 
+/* ---------- Previa do backup ---------- */
+
+.backup-list {
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.backup-list li {
+  padding: 3px 0;
+}
+
+.backup-list span,
+.backup-list em {
+  color: var(--text-muted);
+}
+
 /* Em janela baixa o dialogo rola, mas os botoes continuam a mostra. */
 .modal > footer.modal-actions {
   position: sticky;

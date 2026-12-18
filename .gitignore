@@ -4,3 +4,5 @@ dist/
 *.log
 .vite/
 coverage/
+teste-feroz-ssh*
+confCons*.xml*
