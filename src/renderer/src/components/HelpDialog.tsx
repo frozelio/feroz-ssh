@@ -14,8 +14,9 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
           ou editar a conexão.
         </p>
         <p>
-          No campo <b>usuario@servidor:porta</b>, digite o endereço e aperte Enter para uma conexão
-          rápida.
+          No campo <b>usuario@servidor:porta</b>, digite o endereço e aperte Enter (ou o botão de
+          seta) para uma conexão rápida. Na busca, quando sobra uma só conexão, Enter conecta nela;
+          Esc limpa.
         </p>
 
         <h3>Formas de entrar</h3>

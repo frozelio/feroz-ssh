@@ -227,6 +227,27 @@ button {
   user-select: text;
 }
 
+/* O X proprio aparece sempre que ha texto; o nativo so ao passar o mouse. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.field-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: -5px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.field-btn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
 .search input::placeholder {
   color: var(--text-faint);
 }

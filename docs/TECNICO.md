@@ -65,6 +65,10 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 - Fechar a janela pergunta por um diálogo do Windows, no processo principal (`src/main/quit-guard.ts`). As sessões só são encerradas em `will-quit`, depois da resposta.
 - Reconectar abre uma sessão nova na mesma aba. A aba tem uma chave própria (`SessionInfo.key`), que não muda, para o terminal manter o histórico.
 
+## Agente
+
+Cada agente (Pageant e OpenSSH) tem 10 segundos para listar as chaves (`AGENT_TIMEOUT_MS`, em `src/main/ssh/agent.ts`). É preciso porque o `ssh2` nunca responde se o `pagent.exe` terminar sem saída ou travar, e o prazo de conexão só começa depois dessa consulta.
+
 ## Ajuda no app
 
 O texto está em `src/renderer/src/components/HelpDialog.tsx`, um resumo do `docs/GUIA.md`. **Ao mudar um, revise o outro.** Os atalhos vêm de `src/renderer/src/shortcuts.ts`, usado também nas Preferências.

@@ -4,7 +4,7 @@ O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pasta
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.1.1-instalador.exe`.
+1. Execute `feroz-ssh-0.1.2-instalador.exe`.
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -41,8 +41,8 @@ Se o servidor pedir um código (verificação em duas etapas, por exemplo), o ap
 
 ## Conexão rápida e busca
 
-- No campo **usuario@servidor:porta**, digite o endereço e aperte `Enter`. A tela de conexão abre preenchida. A porta é opcional. Para IPv6 com porta, use `[endereço]:porta`.
-- Em **Buscar conexão**, digite parte do nome, do endereço ou do usuário.
+- No campo **usuario@servidor:porta**, digite o endereço e aperte `Enter` ou clique na seta. A tela de conexão abre preenchida. A porta é opcional. Para IPv6 com porta, use `[endereço]:porta`.
+- Em **Buscar conexão**, digite parte do nome, do endereço ou do usuário. Quando sobra uma só conexão, `Enter` conecta nela. O **X** ou `Esc` limpa a busca.
 
 ## Organizar
 
@@ -96,14 +96,15 @@ As chaves de servidor que você confirmou não vão no backup. No computador nov
 
 ## Problemas comuns
 
-| Mensagem                                       | O que verificar                                               |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| Usuário ou senha incorretos                    | Usuário e senha; se o servidor aceita senha                   |
-| O servidor recusou a chave                     | O usuário e se a chave pública está autorizada no servidor    |
-| O servidor não aceitou nenhuma chave do agente | Se o Pageant ou o ssh-agent está aberto com a chave carregada |
-| Conexão recusada                               | Endereço, porta e se o servidor SSH está ligado               |
-| Servidor não encontrado                        | Se o endereço está certo                                      |
-| Tempo esgotado ou servidor inacessível         | Rede, VPN e firewall                                          |
+| Mensagem                                           | O que verificar                                               |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| Usuário ou senha incorretos                        | Usuário e senha; se o servidor aceita senha                   |
+| O servidor recusou a chave                         | O usuário e se a chave pública está autorizada no servidor    |
+| O servidor não aceitou nenhuma chave do agente     | Se o Pageant ou o ssh-agent está aberto com a chave carregada |
+| O agente não respondeu (depois de uns 10 segundos) | Feche e abra o Pageant e carregue a chave                     |
+| Conexão recusada                                   | Endereço, porta e se o servidor SSH está ligado               |
+| Servidor não encontrado                            | Se o endereço está certo                                      |
+| Tempo esgotado ou servidor inacessível             | Rede, VPN e firewall                                          |
 
 ## Onde ficam os dados e como desinstalar
 

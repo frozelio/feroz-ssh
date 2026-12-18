@@ -75,6 +75,11 @@ export function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
 
 const STATUS_ORDER: SessionState[] = ['connected', 'connecting', 'error', 'closed']
 
+/** Todas as conexoes da arvore, na ordem em que aparecem. */
+export function connectionsOf(nodes: TreeNode[]): SavedConnection[] {
+  return nodes.flatMap((n) => (n.kind === 'folder' ? connectionsOf(n.children) : [n.connection]))
+}
+
 /** O estado que a arvore mostra para uma conexao com varias sessoes abertas. */
 export function connectionStatus(states: SessionState[]): SessionState | null {
   return STATUS_ORDER.find((s) => states.includes(s)) ?? null

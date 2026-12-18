@@ -124,6 +124,13 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - Depois das tres: atualizar `docs/GUIA.md` e `docs/TECNICO.md` (hoje dizem que a aba fecha sem confirmar e que nao ha reconectar), rodar os testes e gerar o instalador de novo.
 - **Versao (decisao do usuario, 2026-12-18):** so depois de terminar tudo acima, subir para **0.1.1**. A proxima versao "nova" (0.2.0) fica para quando houver **SFTP e SCP**.
 
+## Ajustes da 0.1.2 (pedidos e feitos em 2026-12-18)
+
+- [x] **T19 Prazo do agente** - 10 s por agente; antes, um Pageant mudo deixava "Conectando…" para sempre
+- [x] **T20 Botao na conexao rapida** - seta "Conectar (Enter)" quando ha texto
+- [x] **T21 Busca** - X e Esc limpam; com um so resultado, Enter conecta
+- Testes do usuario na 0.1.1: instalacao por cima, confirmacoes e Reconectar (VPN) ok; backup restaurado no notebook (conexao por Pageant, sem senhas). Falta: chave privada em servidor real e restaurar backup com senhas.
+
 ## Depois da 1.0 (adiado): SFTP e SCP
 
 > Decisao do usuario: o SFTP fica para depois da versao 1.0, para poupar esforco. Os ids T8 e T9 foram mantidos para nao confundir a conversa. Nada na 1.0 depende deles; a arquitetura ja aceita (o `ssh2` fala SFTP). Reavaliar quando a 1.0 estiver pronta.

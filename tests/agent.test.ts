@@ -1,6 +1,6 @@
 import { BaseAgent, utils, type ParsedKey } from 'ssh2'
 import { describe, expect, it } from 'vitest'
-import { CombinedAgent, systemAgents } from '../src/main/ssh/agent'
+import { AgentTimeoutError, CombinedAgent, systemAgents } from '../src/main/ssh/agent'
 import { generateReadableKeyPair } from './helpers/ssh-server'
 
 const newKey = (): ParsedKey => utils.parseKey(generateReadableKeyPair().public) as ParsedKey
@@ -26,6 +26,27 @@ class FakeAgent extends BaseAgent {
     done(null, Buffer.from(`assinado-por-${this.name}`))
   }
 }
+
+/** Como o ssh2 quando o pagent.exe termina sem responder. */
+class SilentAgent extends BaseAgent {
+  getIdentities(): void {}
+  sign(): void {}
+}
+
+describe('CombinedAgent com agente que nao responde', () => {
+  it('desiste depois do prazo em vez de esperar para sempre', async () => {
+    const broken = new FakeAgent('openssh', new Error('sem servico'))
+    const { err } = await identities(new CombinedAgent([new SilentAgent(), broken], 20))
+    expect(err).toBeInstanceOf(AgentTimeoutError)
+  })
+
+  it('usa as chaves do agente que respondeu', async () => {
+    const ok = new FakeAgent('openssh', [newKey()])
+    const { err, keys } = await identities(new CombinedAgent([new SilentAgent(), ok], 20))
+    expect(err).toBeFalsy()
+    expect(keys).toHaveLength(1)
+  })
+})
 
 const identities = (agent: CombinedAgent) =>
   new Promise<{ err?: Error | null; keys?: unknown[] }>((resolve) =>

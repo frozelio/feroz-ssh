@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { ConnectionsSnapshot, SavedConnection } from '@shared/connections'
 import type { SessionState } from '@shared/ssh'
 import { favoritesOf, parseQuickConnect, type QuickTarget } from '../organize'
-import { buildTree, filterTree } from '../tree'
+import { buildTree, connectionsOf, filterTree } from '../tree'
 import { Icon } from './Icon'
 import {
   ConnectionRow,
@@ -160,6 +160,16 @@ export function Sidebar(props: SidebarProps) {
             setQuickError(null)
           }}
         />
+        {quick.trim() !== '' && (
+          <button
+            type="submit"
+            className="field-btn"
+            title="Conectar (Enter)"
+            aria-label="Conectar"
+          >
+            <Icon name="arrow" size={15} />
+          </button>
+        )}
       </form>
       {quickError && (
         <p className="sidebar-note warn" role="alert">
@@ -167,7 +177,7 @@ export function Sidebar(props: SidebarProps) {
         </p>
       )}
 
-      <label className="search">
+      <div className="search">
         <Icon name="search" size={15} />
         <input
           type="search"
@@ -175,8 +185,32 @@ export function Sidebar(props: SidebarProps) {
           aria-label="Buscar conexão"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setQuery('')
+            if (e.key !== 'Enter') return
+            // Sobrou uma so: Enter conecta nela.
+            const found = connectionsOf(visible)
+            if (searching && found.length === 1) {
+              e.preventDefault()
+              props.onOpen(found[0] as SavedConnection)
+            }
+          }}
         />
-      </label>
+        {query !== '' && (
+          <button
+            type="button"
+            className="field-btn"
+            title="Limpar busca (Esc)"
+            aria-label="Limpar busca"
+            onClick={(e) => {
+              setQuery('')
+              e.currentTarget.parentElement?.querySelector('input')?.focus()
+            }}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        )}
+      </div>
 
       {snapshot?.readOnlyReason && (
         <p className="sidebar-note warn" role="status">

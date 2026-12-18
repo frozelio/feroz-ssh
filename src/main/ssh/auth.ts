@@ -3,7 +3,10 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { utils, type BaseAgent } from 'ssh2'
 import type { AuthRequest, ConnectErrorCode } from '@shared/ssh'
-import { CombinedAgent, systemAgents } from './agent'
+import { AgentTimeoutError, CombinedAgent, systemAgents } from './agent'
+
+const AGENT_SILENT =
+  'O agente não respondeu. Feche e abra o Pageant, carregue a sua chave e tente de novo.'
 
 /** Maior arquivo de chave que aceitamos ler. Chaves reais tem poucos KB. */
 export const MAX_KEY_BYTES = 256 * 1024
@@ -23,6 +26,7 @@ export interface AuthDeps {
   readKey?: (path: string) => Promise<Buffer>
   home?: () => string
   agents?: () => BaseAgent[]
+  agentTimeoutMs?: number
 }
 
 /** Aceita "~" no comeco do caminho, como no OpenSSH. */
@@ -62,13 +66,16 @@ export async function buildAuthConfig(auth: AuthRequest, deps: AuthDeps = {}): P
     if (agents.length === 0) {
       return { ok: false, code: 'agent-unavailable', error: AGENT_CLOSED }
     }
-    const agent = new CombinedAgent(agents)
+    const agent = new CombinedAgent(agents, deps.agentTimeoutMs)
     const identities = await new Promise<{ error?: Error; count: number }>((resolve) =>
       agent.getIdentities((err, keys) =>
         resolve({ error: err ?? undefined, count: keys?.length ?? 0 }),
       ),
     )
-    if (identities.error) return { ok: false, code: 'agent-unavailable', error: AGENT_CLOSED }
+    if (identities.error) {
+      const silent = identities.error instanceof AgentTimeoutError
+      return { ok: false, code: 'agent-unavailable', error: silent ? AGENT_SILENT : AGENT_CLOSED }
+    }
     if (identities.count === 0) {
       return {
         ok: false,

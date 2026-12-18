@@ -6,7 +6,7 @@ Fonte da especificacao: conversa com o usuario (sem SPEC.md separado). O codigo 
 
 ## Situacao em 2026-12-18
 
-Versao **0.1.1** com instalador gerado. Versoes: os ajustes sobem o ultimo numero (0.1.x); a **0.2.0** fica para quando houver **SFTP e SCP** (decisao do usuario). O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Andamento detalhado em `todo.md`.
+Versao **0.1.2** com instalador gerado. Versoes: os ajustes sobem o ultimo numero (0.1.x); a **0.2.0** fica para quando houver **SFTP e SCP** (decisao do usuario). O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Andamento detalhado em `todo.md`.
 
 ## Objetivo e criterio de "pronto" (versao 1.0)
 

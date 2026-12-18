@@ -8,6 +8,15 @@ import {
 
 type Key = Parameters<BaseAgent['sign']>[0]
 
+/** Quanto esperar cada agente listar as chaves. O ssh2 as vezes nunca responde. */
+export const AGENT_TIMEOUT_MS = 10_000
+
+export class AgentTimeoutError extends Error {
+  constructor() {
+    super('O agente não respondeu.')
+  }
+}
+
 /** Bytes da chave publica, seja qual for a forma em que o ssh2 a entrega. */
 function publicBlob(key: unknown): Buffer | null {
   if (Buffer.isBuffer(key)) return key
@@ -22,7 +31,10 @@ function publicBlob(key: unknown): Buffer | null {
 export class CombinedAgent extends BaseAgent {
   private readonly owners = new Map<string, BaseAgent>()
 
-  constructor(private readonly agents: BaseAgent[]) {
+  constructor(
+    private readonly agents: BaseAgent[],
+    private readonly timeoutMs = AGENT_TIMEOUT_MS,
+  ) {
     super()
   }
 
@@ -31,17 +43,24 @@ export class CombinedAgent extends BaseAgent {
     const all: Key[] = []
     let lastError: Error | undefined
     let answered = 0
+    let timedOut = false
     let index = 0
 
     const next = (): void => {
       const agent = this.agents[index++]
       if (!agent) {
         // Se NENHUM agente respondeu, e erro; se algum respondeu (mesmo vazio), a lista vale.
-        if (answered === 0) cb(lastError ?? new Error('Nenhum agente disponível.'))
+        // Um agente mudo explica melhor a falha do que o outro que nem esta instalado.
+        if (answered === 0 && timedOut) cb(new AgentTimeoutError())
+        else if (answered === 0) cb(lastError ?? new Error('Nenhum agente disponível.'))
         else cb(null, all as never)
         return
       }
-      agent.getIdentities((err, keys) => {
+      let done = false
+      const reply = (err?: Error | null, keys?: unknown): void => {
+        if (done) return // resposta atrasada de um agente que ja desistimos de esperar
+        done = true
+        clearTimeout(timer)
         if (err) {
           lastError = err
         } else {
@@ -55,7 +74,12 @@ export class CombinedAgent extends BaseAgent {
           }
         }
         next()
-      })
+      }
+      const timer = setTimeout(() => {
+        timedOut = true
+        reply(new AgentTimeoutError())
+      }, this.timeoutMs)
+      agent.getIdentities(reply)
     }
     next()
   }
