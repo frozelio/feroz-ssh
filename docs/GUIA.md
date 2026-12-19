@@ -4,7 +4,7 @@ O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pasta
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.1.6-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
+1. Execute `feroz-ssh-0.2.1-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -17,13 +17,13 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 3. Rode o comando, com o nome do arquivo que você recebeu:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.6-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash
 ```
 
 4. Compare com o valor recebido. Maiúsculas e minúsculas não fazem diferença. Para não comparar no olho, troque `COLE_AQUI` pelo valor recebido; a resposta deve ser `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.6-instalador.exe).Hash -eq 'COLE_AQUI'
+(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash -eq 'COLE_AQUI'
 ```
 
 **Se for diferente (`False`), não instale.** Apague o arquivo e peça de novo.
@@ -97,7 +97,7 @@ O botão direito no terminal mostra **Copiar**, **Colar** e **Selecionar tudo**.
 Em uma sessão conectada, clique em **Arquivos** na barra superior do terminal para abrir o painel lateral:
 
 - **Navegar:** duplo clique em uma pasta abre; a barra de caminho aceita digitar o caminho e `Enter`; **Voltar**, **Avançar**, **Subir nível**, **Atualizar** e **Mostrar ocultos** ficam no cabeçalho.
-- **Ações:** **Enviar** (ou arrastar arquivos do Windows para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **`chmod`** (permissões em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação).
+- **Ações:** **Enviar** (ou arrastar arquivos do Windows para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **Permissões** (em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação). Renomear, permissões, copiar caminho e apagar também estão no menu do botão direito sobre o item.
 - **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas.
 - **Servidores só com SCP:** se o servidor recusar SFTP, o painel avisa que o SCP não lista pastas e mostra campos para enviar ou baixar informando o caminho remoto completo. Também é possível abrir o envio/download direto pelo botão **SCP**.
 

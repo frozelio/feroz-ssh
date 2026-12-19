@@ -7,10 +7,7 @@ import { SftpService } from '../src/main/ssh/sftp-service'
 import { SshSession } from '../src/main/ssh/ssh-session'
 import { startTestServer, TEST_PASSWORD, TEST_USER, type TestServer } from './helpers/ssh-server'
 
-async function openConnectedSession(
-  port: number,
-  locale: Locale = 'pt-BR',
-): Promise<SshSession> {
+async function openConnectedSession(port: number, locale: Locale = 'pt-BR'): Promise<SshSession> {
   let resolveReady!: () => void
   let rejectReady!: (err: Error) => void
   const ready = new Promise<void>((resolve, reject) => {

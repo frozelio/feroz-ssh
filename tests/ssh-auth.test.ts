@@ -75,6 +75,7 @@ describe('login por chave privada', () => {
     expect((await r.settled()).state).toBe('connected')
     await r.waitFor(() => r.data.includes('bem-vindo'))
     expect(s.attempts).toContain('publickey')
+    expect(s.env['LC_CTYPE']).toBe('C.UTF-8')
     ssh.close()
   })
 

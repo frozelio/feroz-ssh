@@ -354,7 +354,9 @@ function registerIpc(): void {
   ipcMain.handle(IPC.sftpMkdir, async (event, raw: unknown): Promise<SftpOpResult> => {
     if (!isTrustedSender(event)) return refused()
     const p = parseSftpMkdirRequest(raw, getLocale())
-    return p.ok ? sessions.sftpMkdir(p.value.sessionId, p.value.path) : { ok: false, error: p.error }
+    return p.ok
+      ? sessions.sftpMkdir(p.value.sessionId, p.value.path)
+      : { ok: false, error: p.error }
   })
 
   ipcMain.handle(IPC.sftpRename, async (event, raw: unknown): Promise<SftpOpResult> => {
@@ -385,7 +387,12 @@ function registerIpc(): void {
     if (!isTrustedSender(event)) return refused()
     const p = parseSftpTransferRequest(raw, 'upload', getLocale())
     return p.ok
-      ? sessions.sftpUpload(p.value.sessionId, p.value.localPath, p.value.remotePath, p.value.protocol)
+      ? sessions.sftpUpload(
+          p.value.sessionId,
+          p.value.localPath,
+          p.value.remotePath,
+          p.value.protocol,
+        )
       : { ok: false, error: p.error }
   })
 

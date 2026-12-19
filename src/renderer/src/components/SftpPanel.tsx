@@ -22,6 +22,7 @@ import {
   type SftpSortField,
   type TransferItem,
 } from '../sftp'
+import { ContextMenu, type MenuItem } from './ContextMenu'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { TransferQueue } from './TransferQueue'
@@ -81,6 +82,7 @@ export function SftpPanel({
   const [scpPath, setScpPath] = useState('')
   const [scpError, setScpError] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number; path: string | null } | null>(null)
   const dragDepth = useRef(0)
   const cancelDeleteRef = useRef<HTMLButtonElement>(null)
 
@@ -358,6 +360,45 @@ export function SftpPanel({
     }
   }
 
+  // Botao direito numa linha: acoes dela. Na area vazia: acoes da pasta.
+  const openMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[data-path]')
+    let path = row?.dataset['path'] ?? null
+    let { clientX: x, clientY: y } = e
+    // Pelo teclado (tecla de menu ou Shift+F10) vale a linha selecionada.
+    if (e.button !== 2 && selectedEntry) {
+      path = selectedEntry.path
+      const box = e.currentTarget.querySelector('[aria-selected="true"]')?.getBoundingClientRect()
+      if (box) ({ left: x, bottom: y } = box)
+    }
+    if (path) onChange(selectEntry(state, path))
+    setMenu({ x, y, path })
+  }
+
+  const menuItems = (path: string | null): MenuItem[] => {
+    const entry = items.find((i) => i.path === path)
+    if (!entry) {
+      return [
+        { label: t(locale, 'sftp.panel.upload'), run: () => void handleUpload() },
+        { label: t(locale, 'sftp.panel.newFolder'), run: openMkdir },
+        { label: t(locale, 'sftp.panel.refresh'), run: handleRefresh },
+      ]
+    }
+    return [
+      entry.kind === 'dir'
+        ? { label: t(locale, 'sftp.menu.open'), run: () => onNavigate(entry.path, true) }
+        : { label: t(locale, 'sftp.panel.download'), run: () => void handleDownload(entry) },
+      { label: t(locale, 'sftp.panel.rename'), run: () => openRename(entry) },
+      { label: t(locale, 'sftp.panel.chmod'), run: () => openChmod(entry) },
+      {
+        label: t(locale, 'sftp.menu.copyPath'),
+        run: () => window.feroz?.clipboard.write(entry.path),
+      },
+      { label: t(locale, 'common.delete'), danger: true, run: () => openDelete(entry) },
+    ]
+  }
+
   const handleListKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -491,46 +532,15 @@ export function SftpPanel({
         </button>
         <button
           type="button"
-          className="icon-btn"
-          title={t(locale, 'sftp.panel.newFolder')}
-          aria-label={t(locale, 'sftp.panel.newFolder')}
+          className="btn sftp-action-btn"
           disabled={state.sftpUnsupported}
           onClick={openMkdir}
         >
-          <Icon name="folder-plus" size={14} />
+          {t(locale, 'sftp.panel.newFolder')}
         </button>
         <button
           type="button"
-          className="icon-btn"
-          title={t(locale, 'sftp.panel.rename')}
-          aria-label={t(locale, 'sftp.panel.rename')}
-          disabled={!selectedEntry}
-          onClick={() => selectedEntry && openRename(selectedEntry)}
-        >
-          <Icon name="edit" size={14} />
-        </button>
-        <button
-          type="button"
-          className="btn sftp-action-btn"
-          title={t(locale, 'sftp.panel.chmod')}
-          disabled={!selectedEntry}
-          onClick={() => selectedEntry && openChmod(selectedEntry)}
-        >
-          chmod
-        </button>
-        <button
-          type="button"
-          className="icon-btn danger"
-          title={t(locale, 'common.delete')}
-          aria-label={t(locale, 'common.delete')}
-          disabled={!selectedEntry}
-          onClick={() => selectedEntry && openDelete(selectedEntry)}
-        >
-          <Icon name="close" size={14} />
-        </button>
-        <button
-          type="button"
-          className="btn sftp-action-btn"
+          className="btn sftp-action-btn sftp-scp-btn"
           title={t(locale, 'sftp.scp.title')}
           onClick={openScpModal}
         >
@@ -590,7 +600,7 @@ export function SftpPanel({
         </>
       )}
 
-      <div className="sftp-body">
+      <div className="sftp-body" onContextMenu={state.sftpUnsupported ? undefined : openMenu}>
         {state.sftpUnsupported ? (
           <div className="sftp-scp-only">
             <p className="sftp-scp-notice" role="status">
@@ -643,6 +653,7 @@ export function SftpPanel({
               return (
                 <li
                   key={entry.path}
+                  data-path={entry.path}
                   className={`sftp-row${selected ? ' selected' : ''}`}
                   role="option"
                   aria-selected={selected}
@@ -669,6 +680,15 @@ export function SftpPanel({
           <div className="sftp-drop-overlay">{t(locale, 'sftp.panel.dropHint')}</div>
         )}
       </div>
+
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems(menu.path)}
+          onClose={() => setMenu(null)}
+        />
+      )}
 
       <TransferQueue
         items={transfers}

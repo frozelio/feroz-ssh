@@ -133,8 +133,7 @@ export class ConnectionService {
           failed++
         }
       }
-      const warning =
-        failed > 0 ? t(getLocale(), 'connections.importedPartialSecrets') : undefined
+      const warning = failed > 0 ? t(getLocale(), 'connections.importedPartialSecrets') : undefined
       return { ok: true, snapshot: this.snapshot(), ...(warning ? { warning } : {}) }
     } catch (err) {
       return this.fail(err)

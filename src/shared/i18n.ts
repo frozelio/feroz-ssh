@@ -199,8 +199,7 @@ const ptBR = {
   'menu.moveTo': 'Mover para…',
   'menu.delete': 'Apagar…',
   'delete.connectionTitle': 'Apagar conexão',
-  'delete.connectionMessage':
-    'Apagar “{name}” e a senha salva dela? Não dá para desfazer.',
+  'delete.connectionMessage': 'Apagar “{name}” e a senha salva dela? Não dá para desfazer.',
   'delete.folderTitle': 'Apagar pasta',
   'delete.folderEmptyMessage': 'Apagar a pasta vazia “{name}”?',
   'delete.folderAllTitle': 'Apagar pasta e conteúdo',
@@ -266,8 +265,7 @@ const ptBR = {
   'connect.forgetPassphrase': 'Apagar a senha da chave salva',
   'connect.notes': 'Anotações',
   'connect.encryptionOn': 'Ao salvar, a senha digitada fica cifrada neste computador.',
-  'connect.encryptionOff':
-    'Este computador não permite cifrar senhas: ela não será salva.',
+  'connect.encryptionOff': 'Este computador não permite cifrar senhas: ela não será salva.',
   'connect.hostKeyNewTitle': 'Primeira conexão com este servidor',
   'connect.hostKeyNewBefore': 'Você ainda não confiou em ',
   'connect.hostKeyNewAfter':
@@ -308,7 +306,8 @@ const ptBR = {
     ', digite o endereço e aperte Enter (ou o botão de seta) para uma conexão rápida. Na busca, quando sobra uma só conexão, Enter conecta nela; Esc limpa.',
   'help.authTitle': 'Formas de entrar',
   'help.authPasswordDesc': ' usuário e senha.',
-  'help.authKeyDesc': ' arquivo de chave privada (OpenSSH, PEM ou PuTTY .ppk) e a senha dela, se tiver.',
+  'help.authKeyDesc':
+    ' arquivo de chave privada (OpenSSH, PEM ou PuTTY .ppk) e a senha dela, se tiver.',
   'help.authAgentDesc': ' usa as chaves do Pageant ou do ssh-agent do Windows.',
   'help.hostKeyTitle': 'Chave do servidor',
   'help.hostKeyP1': 'Na primeira conexão, confira a impressão digital e clique em ',
@@ -379,6 +378,8 @@ const ptBR = {
   'sftp.panel.newFolder': 'Nova pasta',
   'sftp.panel.rename': 'Renomear',
   'sftp.panel.chmod': 'Permissões',
+  'sftp.menu.open': 'Abrir',
+  'sftp.menu.copyPath': 'Copiar caminho',
   'sftp.panel.colName': 'Nome',
   'sftp.panel.colSize': 'Tamanho',
   'sftp.panel.colMode': 'Modo',
@@ -446,8 +447,7 @@ const en: Record<TranslationKey, string> = {
     'The agent did not respond. Close and reopen Pageant, load your key, and try again.',
   'ssh.agent.closed':
     'No key agent found. Open Pageant (or start the ssh-agent service) and load your key.',
-  'ssh.agent.empty':
-    'The agent is running, but no keys are loaded. Load your key in Pageant.',
+  'ssh.agent.empty': 'The agent is running, but no keys are loaded. Load your key in Pageant.',
   'ssh.key.notFound': 'Key file not found. Check the path.',
   'ssh.key.noPermission': 'No permission to read the key file.',
   'ssh.key.notFile': 'The specified path is not a file.',
@@ -485,7 +485,8 @@ const en: Record<TranslationKey, string> = {
   'backup.wrongPasswordOrTampered': 'Wrong backup password, or the file was modified.',
   'connections.writeError': 'Could not save connections. Please try again.',
   'connections.savedWithoutSecretDetail': 'The connection was saved, but {detail}',
-  'connections.savedWithoutSecret': 'The connection was saved, but the password could not be saved.',
+  'connections.savedWithoutSecret':
+    'The connection was saved, but the password could not be saved.',
   'connections.notFound': 'Connection not found.',
   'connections.importedPartialSecrets':
     'Connections were imported, but some passwords could not be saved on this computer.',
@@ -521,8 +522,7 @@ const en: Record<TranslationKey, string> = {
   'vault.readOnlyReadError': 'Could not read the saved passwords file.',
   'vault.noticeCorrupt':
     'The saved passwords file was damaged and could not be recovered. You will need to re-enter your passwords.',
-  'vault.noticeRecovered':
-    'The saved passwords file was damaged. The previous copy was restored.',
+  'vault.noticeRecovered': 'The saved passwords file was damaged. The previous copy was restored.',
   'ssh.validation.hostRequired': 'Enter the server address (without spaces).',
   'ssh.validation.portRange': 'Port must be a number from 1 to 65535.',
   'appearance.theme.system': 'System',
@@ -601,8 +601,7 @@ const en: Record<TranslationKey, string> = {
   'menu.moveTo': 'Move to…',
   'menu.delete': 'Delete…',
   'delete.connectionTitle': 'Delete connection',
-  'delete.connectionMessage':
-    'Delete “{name}” and its saved password? This cannot be undone.',
+  'delete.connectionMessage': 'Delete “{name}” and its saved password? This cannot be undone.',
   'delete.folderTitle': 'Delete folder',
   'delete.folderEmptyMessage': 'Delete empty folder “{name}”?',
   'delete.folderAllTitle': 'Delete folder and contents',
@@ -615,8 +614,7 @@ const en: Record<TranslationKey, string> = {
   'delete.subfolders.other': '{count} subfolders',
   'delete.and': ' and ',
   'tab.closeTitle': 'Close tab',
-  'tab.closeMessage':
-    'Close session “{name}”? Anything running in it may be interrupted.',
+  'tab.closeMessage': 'Close session “{name}”? Anything running in it may be interrupted.',
   'preferences.title': 'Preferences',
   'preferences.font': 'Terminal font',
   'preferences.fontSize': 'Size',
@@ -651,8 +649,7 @@ const en: Record<TranslationKey, string> = {
   'connect.methodPassword': 'Password',
   'connect.methodKey': 'Key',
   'connect.methodAgent': 'Agent',
-  'connect.agentHint':
-    'Uses keys loaded in Pageant or Windows ssh-agent. Nothing is typed here.',
+  'connect.agentHint': 'Uses keys loaded in Pageant or Windows ssh-agent. Nothing is typed here.',
   'connect.namePlaceholder': 'Blank: uses host address',
   'connect.host': 'Host',
   'connect.hostPlaceholder': 'example.com or 192.168.0.10',
@@ -685,8 +682,7 @@ const en: Record<TranslationKey, string> = {
   'connect.storedKey': 'Stored ({keyType})',
   'connect.receivedKey': 'Received now',
   'connect.removeOldKey': 'Remove old key',
-  'connect.oldKeyRemoved':
-    'Old key removed. Connect again to verify the new fingerprint.',
+  'connect.oldKeyRemoved': 'Old key removed. Connect again to verify the new fingerprint.',
   'connect.oldKeyMissing': 'There was no stored key for this server.',
   'connect.onlyConnect': 'Connect only',
   'connect.connecting': 'Connecting…',
@@ -781,6 +777,8 @@ const en: Record<TranslationKey, string> = {
   'sftp.panel.newFolder': 'New folder',
   'sftp.panel.rename': 'Rename',
   'sftp.panel.chmod': 'Permissions',
+  'sftp.menu.open': 'Open',
+  'sftp.menu.copyPath': 'Copy path',
   'sftp.panel.colName': 'Name',
   'sftp.panel.colSize': 'Size',
   'sftp.panel.colMode': 'Mode',

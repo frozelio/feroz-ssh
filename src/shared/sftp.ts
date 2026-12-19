@@ -23,12 +23,9 @@ export type SftpListResult =
   | { ok: false; error: string; sftpUnsupported?: boolean }
 
 export type SftpStatResult =
-  | { ok: true; entry: RemoteEntry }
-  | { ok: false; error: string; sftpUnsupported?: boolean }
+  { ok: true; entry: RemoteEntry } | { ok: false; error: string; sftpUnsupported?: boolean }
 
-export type SftpOpResult =
-  | { ok: true }
-  | { ok: false; error: string; sftpUnsupported?: boolean }
+export type SftpOpResult = { ok: true } | { ok: false; error: string; sftpUnsupported?: boolean }
 
 export type SftpTransferDirection = 'upload' | 'download'
 
@@ -43,8 +40,7 @@ export interface SftpTransferRequest {
 }
 
 export type SftpTransferStartResult =
-  | { ok: true; transferId: string; protocol: FileTransferProtocol }
-  | { ok: false; error: string }
+  { ok: true; transferId: string; protocol: FileTransferProtocol } | { ok: false; error: string }
 
 export interface SftpTransferEvent {
   transferId: string
@@ -139,10 +135,7 @@ export function parseTransferProtocol(
   return { ok: false, error: t(locale, 'sftp.validation.protocolInvalid') }
 }
 
-function parseSessionField(
-  raw: Record<string, unknown>,
-  locale: Locale,
-): Parsed<string> {
+function parseSessionField(raw: Record<string, unknown>, locale: Locale): Parsed<string> {
   const sessionId = raw['sessionId']
   if (!isValidId(sessionId)) {
     return { ok: false, error: t(locale, 'sftp.validation.sessionRequired') }
@@ -217,7 +210,10 @@ export function parseSftpDeleteRequest(
   }
   return {
     ok: true,
-    value: isDir === undefined ? { sessionId: sessionId.value, path: path.value } : { sessionId: sessionId.value, path: path.value, isDir },
+    value:
+      isDir === undefined
+        ? { sessionId: sessionId.value, path: path.value }
+        : { sessionId: sessionId.value, path: path.value, isDir },
   }
 }
 

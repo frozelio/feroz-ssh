@@ -308,6 +308,9 @@ export class SshSession {
     const requested = { ...this.size }
     client.shell(
       { term: 'xterm-256color', cols: requested.cols, rows: requested.rows },
+      // Pede UTF-8 ao servidor, para acentos funcionarem onde o padrao e "C". Se o servidor
+      // nao aceitar a variavel (AcceptEnv), ela e ignorada.
+      { env: { LC_CTYPE: 'C.UTF-8' } },
       (err, stream) => {
         if (err) {
           this.finish('error', t(this.activeLocale(), 'ssh.error.shellOpen'))

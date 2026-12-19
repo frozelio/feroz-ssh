@@ -302,7 +302,8 @@ export function App() {
     const canEdit = !!snapshot && !snapshot.readOnlyReason
     const connection = item.kind === 'connection' ? findConnection(item.id) : undefined
     const items: MenuItem[] = []
-    if (connection) items.push({ label: t(locale, 'menu.connect'), run: () => openSaved(connection) })
+    if (connection)
+      items.push({ label: t(locale, 'menu.connect'), run: () => openSaved(connection) })
     if (!canEdit) return items
     items.push({ label: t(locale, 'menu.edit'), run: () => editItem(item) })
     if (connection) {
@@ -428,144 +429,144 @@ export function App() {
   return (
     <LocaleProvider value={preferences.language}>
       <div className="app">
-      <div className="workspace">
-        <Sidebar
-          snapshot={snapshot}
-          error={error}
-          warning={warning}
-          statuses={statuses}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onOpen={openSaved}
-          onNew={() => setDialog({})}
-          onNewFolder={() => setFolderDialog({})}
-          onBackup={() => setBackupOpen(true)}
-          onQuickConnect={(prefill) => setDialog({ prefill })}
-          onEdit={editItem}
-          onDelete={setDeleting}
-          onMenu={(item, x, y) => setMenu({ item, x, y })}
-          onDropInto={moveItem}
-        />
-        <main className="panel main">
-          {hasTabs && (
-            <Tabs
-              tabs={tabs}
-              activeId={tabState.activeId}
-              onActivate={(id) => setTabState((s) => activateTab(s, id))}
-              onClose={requestClose}
-            />
-          )}
-          {hasTabs ? (
-            tabs.map((tab) => (
-              <SessionPanel
-                // Chave estavel: reconectar troca a sessao sem perder o historico do terminal.
-                key={infos[tab.id]?.key}
-                info={infos[tab.id] as SessionInfo}
-                live={live[tab.id] ?? { state: 'connecting' }}
-                active={tab.id === tabState.activeId}
-                preferences={preferences}
-                onReconnect={() => reconnect(tab.id)}
+        <div className="workspace">
+          <Sidebar
+            snapshot={snapshot}
+            error={error}
+            warning={warning}
+            statuses={statuses}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onOpen={openSaved}
+            onNew={() => setDialog({})}
+            onNewFolder={() => setFolderDialog({})}
+            onBackup={() => setBackupOpen(true)}
+            onQuickConnect={(prefill) => setDialog({ prefill })}
+            onEdit={editItem}
+            onDelete={setDeleting}
+            onMenu={(item, x, y) => setMenu({ item, x, y })}
+            onDropInto={moveItem}
+          />
+          <main className="panel main">
+            {hasTabs && (
+              <Tabs
+                tabs={tabs}
+                activeId={tabState.activeId}
+                onActivate={(id) => setTabState((s) => activateTab(s, id))}
+                onClose={requestClose}
               />
-            ))
-          ) : (
-            <EmptyState
-              hasSaved={(snapshot?.connections.length ?? 0) > 0}
-              onNew={() => setDialog({})}
-            />
-          )}
-        </main>
-      </div>
-      <StatusBar
-        sessions={tabs.length}
-        appearance={appearance}
-        onChange={setAppearance}
-        onPreferences={() => setPanel('preferences')}
-        onAbout={() => setPanel('about')}
-        onHelp={() => setPanel('help')}
-      />
-      {panel === 'help' && <HelpDialog onClose={() => setPanel(null)} />}
-      {panel === 'about' && <AboutDialog onClose={() => setPanel(null)} />}
-      {panel === 'preferences' && (
-        <PreferencesDialog
-          value={preferences}
-          onSave={(next: Preferences) => {
-            setPreferences(next)
-            savePreferences(localStorage, next)
-          }}
-          onClose={() => setPanel(null)}
+            )}
+            {hasTabs ? (
+              tabs.map((tab) => (
+                <SessionPanel
+                  // Chave estavel: reconectar troca a sessao sem perder o historico do terminal.
+                  key={infos[tab.id]?.key}
+                  info={infos[tab.id] as SessionInfo}
+                  live={live[tab.id] ?? { state: 'connecting' }}
+                  active={tab.id === tabState.activeId}
+                  preferences={preferences}
+                  onReconnect={() => reconnect(tab.id)}
+                />
+              ))
+            ) : (
+              <EmptyState
+                hasSaved={(snapshot?.connections.length ?? 0) > 0}
+                onNew={() => setDialog({})}
+              />
+            )}
+          </main>
+        </div>
+        <StatusBar
+          sessions={tabs.length}
+          appearance={appearance}
+          onChange={setAppearance}
+          onPreferences={() => setPanel('preferences')}
+          onAbout={() => setPanel('about')}
+          onHelp={() => setPanel('help')}
         />
-      )}
-      {dialog && (
-        <ConnectDialog
-          key={dialog.saved?.id ?? 'form'}
-          saved={dialog.saved}
-          editing={dialog.editing}
-          prefill={dialog.prefill}
-          folders={snapshot?.folders ?? []}
-          canSave={!!snapshot && !snapshot.readOnlyReason}
-          encryptionAvailable={snapshot?.encryptionAvailable ?? true}
-          onSave={saveConnection}
-          onSubmit={connect}
-          onClose={() => setDialog(null)}
-          onCancelConnect={cancelConnect}
-        />
-      )}
-      {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={menuItems(menu.item)}
-          onClose={() => setMenu(null)}
-        />
-      )}
-      {deleting && (
-        <ConfirmDelete
-          {...deletionText(deleting)}
-          onConfirm={() => deleteItem(deleting)}
-          onClose={() => setDeleting(null)}
-        />
-      )}
-      {closing && (
-        <ConfirmDelete
-          title={t(preferences.language, 'tab.closeTitle')}
-          message={t(preferences.language, 'tab.closeMessage', {
-            name: infos[closing.id]?.name ?? '',
-          })}
-          action={t(preferences.language, 'tab.closeTitle')}
-          onConfirm={() => {
-            setClosing(null)
-            close(closing.id)
-          }}
-          onClose={cancelClose}
-        />
-      )}
-      {moving && (
-        <MoveDialog
-          name={movingFolder?.name ?? movingConnection?.name ?? ''}
-          folders={snapshot?.folders ?? []}
-          current={movingFolder?.parentId ?? movingConnection?.folderId ?? null}
-          excludeId={movingFolder?.id}
-          onMove={(folderId) => {
-            moveItem(moving, folderId)
-            setMoving(null)
-          }}
-          onClose={() => setMoving(null)}
-        />
-      )}
-      {backupOpen && (
-        <BackupDialog
-          onImport={() => apply(window.feroz!.backup.apply())}
-          onClose={() => setBackupOpen(false)}
-        />
-      )}
-      {folderDialog && (
-        <FolderDialog
-          folder={folderDialog.folder}
-          folders={snapshot?.folders ?? []}
-          onSave={saveFolder}
-          onClose={() => setFolderDialog(null)}
-        />
-      )}
+        {panel === 'help' && <HelpDialog onClose={() => setPanel(null)} />}
+        {panel === 'about' && <AboutDialog onClose={() => setPanel(null)} />}
+        {panel === 'preferences' && (
+          <PreferencesDialog
+            value={preferences}
+            onSave={(next: Preferences) => {
+              setPreferences(next)
+              savePreferences(localStorage, next)
+            }}
+            onClose={() => setPanel(null)}
+          />
+        )}
+        {dialog && (
+          <ConnectDialog
+            key={dialog.saved?.id ?? 'form'}
+            saved={dialog.saved}
+            editing={dialog.editing}
+            prefill={dialog.prefill}
+            folders={snapshot?.folders ?? []}
+            canSave={!!snapshot && !snapshot.readOnlyReason}
+            encryptionAvailable={snapshot?.encryptionAvailable ?? true}
+            onSave={saveConnection}
+            onSubmit={connect}
+            onClose={() => setDialog(null)}
+            onCancelConnect={cancelConnect}
+          />
+        )}
+        {menu && (
+          <ContextMenu
+            x={menu.x}
+            y={menu.y}
+            items={menuItems(menu.item)}
+            onClose={() => setMenu(null)}
+          />
+        )}
+        {deleting && (
+          <ConfirmDelete
+            {...deletionText(deleting)}
+            onConfirm={() => deleteItem(deleting)}
+            onClose={() => setDeleting(null)}
+          />
+        )}
+        {closing && (
+          <ConfirmDelete
+            title={t(preferences.language, 'tab.closeTitle')}
+            message={t(preferences.language, 'tab.closeMessage', {
+              name: infos[closing.id]?.name ?? '',
+            })}
+            action={t(preferences.language, 'tab.closeTitle')}
+            onConfirm={() => {
+              setClosing(null)
+              close(closing.id)
+            }}
+            onClose={cancelClose}
+          />
+        )}
+        {moving && (
+          <MoveDialog
+            name={movingFolder?.name ?? movingConnection?.name ?? ''}
+            folders={snapshot?.folders ?? []}
+            current={movingFolder?.parentId ?? movingConnection?.folderId ?? null}
+            excludeId={movingFolder?.id}
+            onMove={(folderId) => {
+              moveItem(moving, folderId)
+              setMoving(null)
+            }}
+            onClose={() => setMoving(null)}
+          />
+        )}
+        {backupOpen && (
+          <BackupDialog
+            onImport={() => apply(window.feroz!.backup.apply())}
+            onClose={() => setBackupOpen(false)}
+          />
+        )}
+        {folderDialog && (
+          <FolderDialog
+            folder={folderDialog.folder}
+            folders={snapshot?.folders ?? []}
+            onSave={saveFolder}
+            onClose={() => setFolderDialog(null)}
+          />
+        )}
       </div>
     </LocaleProvider>
   )

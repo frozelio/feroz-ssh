@@ -335,7 +335,11 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
         {!prompt && (
           <>
-            <div className="segmented" role="radiogroup" aria-label={t(locale, 'connect.methodLabel')}>
+            <div
+              className="segmented"
+              role="radiogroup"
+              aria-label={t(locale, 'connect.methodLabel')}
+            >
               {METHODS.map((m) => (
                 <button
                   key={m.id}
@@ -511,7 +515,10 @@ export function ConnectDialog(props: ConnectDialogProps) {
                 </label>
                 {method !== 'agent' && (
                   <p className="hint">
-                    {t(locale, encryptionAvailable ? 'connect.encryptionOn' : 'connect.encryptionOff')}
+                    {t(
+                      locale,
+                      encryptionAvailable ? 'connect.encryptionOn' : 'connect.encryptionOff',
+                    )}
                   </p>
                 )}
               </>

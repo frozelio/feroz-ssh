@@ -63,26 +63,26 @@ describe('i18n', () => {
   })
 
   it('mantem placeholder nao informado intacto e faz fallback de idioma invalido', () => {
-    expect(t('en', 'quit.confirm.one', { count: 1 })).toBe(
-      'There is 1 open session. Close {app}?',
-    )
+    expect(t('en', 'quit.confirm.one', { count: 1 })).toBe('There is 1 open session. Close {app}?')
     expect(t('fr' as Locale, 'preferences.language')).toBe('Idioma')
   })
 
   it('seleciona singular e plural com tPlural', () => {
-    expect(tPlural('pt-BR', 'quit.confirm.one', 'quit.confirm.other', 1, { app: 'feroz-ssh' })).toBe(
-      'Há 1 sessão aberta. Fechar o feroz-ssh?',
-    )
-    expect(tPlural('pt-BR', 'quit.confirm.one', 'quit.confirm.other', 3, { app: 'feroz-ssh' })).toBe(
-      'Há 3 sessões abertas. Fechar o feroz-ssh?',
-    )
+    expect(
+      tPlural('pt-BR', 'quit.confirm.one', 'quit.confirm.other', 1, { app: 'feroz-ssh' }),
+    ).toBe('Há 1 sessão aberta. Fechar o feroz-ssh?')
+    expect(
+      tPlural('pt-BR', 'quit.confirm.one', 'quit.confirm.other', 3, { app: 'feroz-ssh' }),
+    ).toBe('Há 3 sessões abertas. Fechar o feroz-ssh?')
     expect(tPlural('en', 'quit.confirm.one', 'quit.confirm.other', 0, { app: 'feroz-ssh' })).toBe(
       'There are 0 open sessions. Close feroz-ssh?',
     )
   })
 
   it('traduz mensagens de erro e politica de SSH em ingles', async () => {
-    expect(friendlyError({ code: 'ECONNREFUSED' }, 'password', 'en')).toContain('Connection refused')
+    expect(friendlyError({ code: 'ECONNREFUSED' }, 'password', 'en')).toContain(
+      'Connection refused',
+    )
     expect(friendlyError({ level: 'client-authentication' }, 'key', 'en')).toContain(
       'rejected the key',
     )

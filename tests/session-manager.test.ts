@@ -228,12 +228,10 @@ describe('SessionManager.activeCount', () => {
   })
 })
 
-
 describe('SessionManager SFTP', () => {
   it('responde erro claro para sessao inexistente e integra list/upload/download com SshSession real', async () => {
-    const { SessionManager: RealManager, createSshFactory } = await import(
-      '../src/main/ssh/session-manager'
-    )
+    const { SessionManager: RealManager, createSshFactory } =
+      await import('../src/main/ssh/session-manager')
     const { startTestServer, TEST_PASSWORD, TEST_USER } = await import('./helpers/ssh-server')
     const fs = await import('node:fs')
     const os = await import('node:os')

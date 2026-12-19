@@ -5,8 +5,7 @@ import { t, type Locale } from '@shared/i18n'
 import type { SshSession } from './ssh-session'
 
 export type ScpResult =
-  | { ok: true; total: number }
-  | { ok: false; error: string; cancelled?: boolean }
+  { ok: true; total: number } | { ok: false; error: string; cancelled?: boolean }
 
 export interface ScpTransferOptions {
   localPath: string
@@ -111,7 +110,10 @@ export class ScpService {
       const msg = (err as Error | null)?.message
       return {
         ok: false,
-        error: msg === 'NOT_CONNECTED' ? t(locale, 'sftp.error.notConnected') : t(locale, 'sftp.error.scpFailed'),
+        error:
+          msg === 'NOT_CONNECTED'
+            ? t(locale, 'sftp.error.notConnected')
+            : t(locale, 'sftp.error.scpFailed'),
       }
     }
 
@@ -179,7 +181,8 @@ export class ScpService {
         if (step === 'init') {
           const ack = checkAck()
           if (!ack.ok) {
-            if (!ack.wait) finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
+            if (!ack.wait)
+              finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
             return
           }
           step = 'header'
@@ -190,7 +193,8 @@ export class ScpService {
         if (step === 'header') {
           const ack = checkAck()
           if (!ack.ok) {
-            if (!ack.wait) finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
+            if (!ack.wait)
+              finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
             return
           }
           step = 'sending'
@@ -219,7 +223,8 @@ export class ScpService {
         if (step === 'eof') {
           const ack = checkAck()
           if (!ack.ok) {
-            if (!ack.wait) finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
+            if (!ack.wait)
+              finish({ ok: false, error: ack.error ?? t(locale, 'sftp.error.scpFailed') })
             return
           }
           options.onProgress?.(total, total)
@@ -254,7 +259,10 @@ export class ScpService {
       const msg = (err as Error | null)?.message
       return {
         ok: false,
-        error: msg === 'NOT_CONNECTED' ? t(locale, 'sftp.error.notConnected') : t(locale, 'sftp.error.scpFailed'),
+        error:
+          msg === 'NOT_CONNECTED'
+            ? t(locale, 'sftp.error.notConnected')
+            : t(locale, 'sftp.error.scpFailed'),
       }
     }
 
@@ -334,7 +342,11 @@ export class ScpService {
             }
             const size = Number(match[2])
             const remoteName = match[3]
-            if (!Number.isSafeInteger(size) || size < 0 || !validateScpDownloadFilename(remoteName)) {
+            if (
+              !Number.isSafeInteger(size) ||
+              size < 0 ||
+              !validateScpDownloadFilename(remoteName)
+            ) {
               void finish({ ok: false, error: t(locale, 'sftp.error.scpInvalidFilename') })
               return
             }

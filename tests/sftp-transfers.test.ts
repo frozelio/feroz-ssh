@@ -194,7 +194,11 @@ describe('SftpTransferQueue', () => {
     })
 
     const missingUp = queue.enqueue('upload', path.join(localRoot, 'nao-existe.txt'), '/x.txt')
-    const missingDown = queue.enqueue('download', path.join(localRoot, 'out.txt'), '/nao-existe.txt')
+    const missingDown = queue.enqueue(
+      'download',
+      path.join(localRoot, 'out.txt'),
+      '/nao-existe.txt',
+    )
     expect(missingUp.ok && missingDown.ok).toBe(true)
     if (!missingUp.ok || !missingDown.ok) return
 

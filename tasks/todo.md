@@ -183,6 +183,12 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] SFTP e SCP completos no uso real
 
 
+## Ajustes da 0.2.1 (uso real da 0.2.0)
+
+- [x] Acentos no terminal: o app pede `LC_CTYPE=C.UTF-8` (servidor com locale `C`)
+- [x] Barra do painel de arquivos reorganizada: Enviar, Baixar, Nova pasta e SCP
+- [x] Menu de contexto no painel: abrir/baixar, renomear, permissoes, copiar caminho, apagar
+
 ## Suporte a Linux (planejamento em fases)
 
 > Mesmo repositório e base Electron (`electron-builder.yml`, `src/main`, `src/renderer`), evitando duplicar código e documentação.

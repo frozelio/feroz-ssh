@@ -54,7 +54,8 @@ export class CombinedAgent extends BaseAgent {
         // Se NENHUM agente respondeu, e erro; se algum respondeu (mesmo vazio), a lista vale.
         // Um agente mudo explica melhor a falha do que o outro que nem esta instalado.
         if (answered === 0 && timedOut) cb(new AgentTimeoutError())
-        else if (answered === 0) cb(lastError ?? new Error(t(getLocale(), 'ssh.agent.noneAvailable')))
+        else if (answered === 0)
+          cb(lastError ?? new Error(t(getLocale(), 'ssh.agent.noneAvailable')))
         else cb(null, all as never)
         return
       }

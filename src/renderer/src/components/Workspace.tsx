@@ -117,7 +117,12 @@ export function SessionPanel({
   }, [info.id, navigateSftp])
 
   useEffect(() => {
-    if (sftpState.open && live.state === 'connected' && sftpState.cwd === '' && !sftpState.loading) {
+    if (
+      sftpState.open &&
+      live.state === 'connected' &&
+      sftpState.cwd === '' &&
+      !sftpState.loading
+    ) {
       void navigateSftp(undefined, true)
     }
   }, [sftpState.open, sftpState.cwd, sftpState.loading, live.state, navigateSftp])

@@ -4,7 +4,7 @@ feroz-ssh is an SSH client for Windows: you organize your connections in folders
 
 ## Install
 
-1. Run `feroz-ssh-0.1.6-instalador.exe`. First, [check the file](#check-the-file-before-installing).
+1. Run `feroz-ssh-0.2.1-instalador.exe`. First, [check the file](#check-the-file-before-installing).
 2. The installer is not digitally signed, so Windows may show "Windows protected your PC". Only continue (**More info** → **Run anyway**) if the file came from a source you trust.
 3. Choose the folder if you want, and finish. Installation is for your user account only.
 
@@ -17,13 +17,13 @@ SHA-256 is the installer's "fingerprint". If the file is replaced or corrupted i
 3. Run the command using the filename you received:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.6-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash
 ```
 
 4. Compare it with the value you received. Uppercase and lowercase do not matter. To avoid comparing by eye, replace `PASTE_HERE` with the received value; the result should be `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.1.6-instalador.exe).Hash -eq 'PASTE_HERE'
+(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash -eq 'PASTE_HERE'
 ```
 
 **If it is different (`False`), do not install.** Delete the file and ask for it again.
@@ -53,11 +53,11 @@ If **This server key has changed** appears later, the connection is blocked. Thi
 
 ## Authentication methods
 
-| Method       | When to use                                                    | What to provide                                            |
-| ------------ | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| **Password** | Standard username and password                                 | Password                                                   |
-| **Key**      | You have a private key file (OpenSSH, PEM, or PuTTY `.ppk`)    | The file (**Browse…**) and its passphrase, if any          |
-| **Agent**    | Your keys are already loaded in Pageant or Windows `ssh-agent` | Nothing                                                    |
+| Method       | When to use                                                    | What to provide                                   |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------- |
+| **Password** | Standard username and password                                 | Password                                          |
+| **Key**      | You have a private key file (OpenSSH, PEM, or PuTTY `.ppk`)    | The file (**Browse…**) and its passphrase, if any |
+| **Agent**    | Your keys are already loaded in Pageant or Windows `ssh-agent` | Nothing                                           |
 
 If the server asks for a code (two-factor authentication, for example), the app displays the prompt during connection.
 
@@ -80,15 +80,15 @@ When editing, leaving the password field blank keeps the saved password. To remo
 
 Each connection opens in a tab. To close it, use the tab's close button, middle-click, or `Ctrl+Shift+W`. Closing ends the session, so the app **asks for confirmation** if it is active. A tab that has already disconnected or failed closes immediately. Closing the app window with active sessions also asks for confirmation. If the connection drops or the session ends, click **Reconnect** in the tab banner: it reconnects in the same tab, preserving previous output. Saved connections use the stored password; otherwise, the app prompts again. Anything running on the server before the drop is not resumed.
 
-| Shortcut                      | Action                    |
-| ----------------------------- | ------------------------- |
-| `Ctrl+Shift+T`                | New connection            |
-| `Ctrl+Shift+W`                | Close tab                 |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next tab / previous tab   |
-| `Ctrl+1` to `Ctrl+8`          | Go to tab by number       |
-| `Ctrl+9`                      | Go to last tab            |
-| `Ctrl+Shift+C`                | Copy selected text        |
-| `Ctrl+Shift+V`                | Paste                     |
+| Shortcut                      | Action                  |
+| ----------------------------- | ----------------------- |
+| `Ctrl+Shift+T`                | New connection          |
+| `Ctrl+Shift+W`                | Close tab               |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next tab / previous tab |
+| `Ctrl+1` to `Ctrl+8`          | Go to tab by number     |
+| `Ctrl+9`                      | Go to last tab          |
+| `Ctrl+Shift+C`                | Copy selected text      |
+| `Ctrl+Shift+V`                | Paste                   |
 
 Right-clicking inside the terminal shows **Copy**, **Paste**, and **Select all**. `Ctrl+C` and `Ctrl+V` are sent to the server, as in any terminal.
 
@@ -97,7 +97,7 @@ Right-clicking inside the terminal shows **Copy**, **Paste**, and **Select all**
 In a connected session, click **Files** on the terminal top bar to open the side panel:
 
 - **Browse:** double-click a folder to open it; type a remote path and press `Enter`; **Back**, **Forward**, **Up one level**, **Refresh**, and **Show hidden** are in the header.
-- **Actions:** **Upload** (or drag and drop files from Windows onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation).
+- **Actions:** **Upload** (or drag and drop files from Windows onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation). Rename, permissions, copy path, and delete are also in the right-click menu of each item.
 - **Transfer queue:** shows progress and protocol (**SFTP** or **SCP**), lets you cancel an active/queued transfer, and clear finished items.
 - **SCP-only servers:** if the server refuses SFTP, the panel explains that SCP cannot browse folders and lets you upload or download by entering the full remote path. You can also trigger direct SCP transfers via the **SCP** button.
 
@@ -127,15 +127,15 @@ Server host keys you previously trusted are not included in the backup. On a new
 
 ## Common issues
 
-| Message                                                     | What to check                                              |
-| ----------------------------------------------------------- | ---------------------------------------------------------- |
-| Incorrect username or password                              | Username and password; whether the server allows passwords |
-| The server rejected the key                                 | Username and whether the public key is authorized there    |
-| The server did not accept any key from the agent            | Whether Pageant or ssh-agent is running with the key       |
-| The agent did not respond (after about 10 seconds)          | Close and reopen Pageant and load your key                 |
-| Connection refused                                          | Host, port, and whether the SSH server is running          |
-| Server not found                                            | Whether the address is spelled correctly                   |
-| Connection timed out / Server unreachable                   | Network, VPN, and firewall                                 |
+| Message                                            | What to check                                              |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| Incorrect username or password                     | Username and password; whether the server allows passwords |
+| The server rejected the key                        | Username and whether the public key is authorized there    |
+| The server did not accept any key from the agent   | Whether Pageant or ssh-agent is running with the key       |
+| The agent did not respond (after about 10 seconds) | Close and reopen Pageant and load your key                 |
+| Connection refused                                 | Host, port, and whether the SSH server is running          |
+| Server not found                                   | Whether the address is spelled correctly                   |
+| Connection timed out / Server unreachable          | Network, VPN, and firewall                                 |
 
 ## Where data is stored and how to uninstall
 

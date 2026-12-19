@@ -33,7 +33,11 @@ interface TransferJob {
   abortActive?: () => void
 }
 
-function closeStream(stream: { closed?: boolean; destroy: () => void; once: (ev: 'close', cb: () => void) => unknown }): Promise<void> {
+function closeStream(stream: {
+  closed?: boolean
+  destroy: () => void
+  once: (ev: 'close', cb: () => void) => unknown
+}): Promise<void> {
   return new Promise((resolve) => {
     if (stream.closed) {
       resolve()

@@ -1088,7 +1088,6 @@ button {
   color-scheme: light;
 }
 
-
 .session-body {
   flex: 1;
   min-height: 0;
@@ -1103,7 +1102,10 @@ button {
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .sftp-toggle-btn:not(:disabled):hover {
@@ -1274,6 +1276,10 @@ button {
 
 .sftp-action-btn:not(:disabled):active {
   transform: translateY(1px);
+}
+
+.sftp-scp-btn {
+  margin-left: auto;
 }
 
 .sftp-filter-bar {

@@ -8,6 +8,8 @@ export interface TestServer {
   /** Janelas (colunas x linhas) recebidas do cliente, na ordem. */
   resizes: { cols: number; rows: number }[]
   ptyInfo: { cols: number; rows: number; term?: string } | null
+  /** Variaveis de ambiente pedidas pelo cliente. */
+  env: Record<string, string>
   /** Metodos de autenticacao que o cliente tentou, na ordem. */
   attempts: string[]
   /** Chave privada (formato OpenSSH) do host deste servidor. */
@@ -58,6 +60,7 @@ export const TEST_PASSWORD = 'senha-de-teste-123'
 export async function startTestServer(options: TestServerOptions = {}): Promise<TestServer> {
   const hostKey = options.hostKey ?? generateReadableHostKey()
   const allowPassword = options.allowPassword ?? true
+  const env: Record<string, string> = {}
   const clients = new Set<{ end(): void }>()
   const state: TestServer = {
     port: 0,
@@ -65,6 +68,7 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
     ptyInfo: null,
     attempts: [],
     hostKey,
+    env,
     dropClients: () => clients.forEach((c) => c.end()),
     stop: () => new Promise((resolve) => server.close(() => resolve())),
   }
@@ -115,6 +119,10 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
           state.ptyInfo = { cols: info.cols, rows: info.rows, term: info.term }
           acceptPty()
         })
+        session.on('env', (acceptEnv, _reject, info) => {
+          env[info.key] = info.val
+          acceptEnv?.()
+        })
         session.on('window-change', (acceptWc, _reject, info) => {
           state.resizes.push({ cols: info.cols, rows: info.rows })
           acceptWc?.()
@@ -147,7 +155,6 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
   return state
 }
 
-
 const SFTP_STATUS = utils.sftp.STATUS_CODE
 
 interface SandboxTarget {
@@ -158,7 +165,9 @@ interface SandboxTarget {
 function resolveSandboxPath(root: string, remotePath: string): SandboxTarget | null {
   const baseRoot = path.resolve(root)
   const raw = remotePath.trim()
-  const normalizedPosix = path.posix.normalize(raw === '' || raw === '.' ? '/' : raw.startsWith('/') ? raw : `/${raw}`)
+  const normalizedPosix = path.posix.normalize(
+    raw === '' || raw === '.' ? '/' : raw.startsWith('/') ? raw : `/${raw}`,
+  )
   if (normalizedPosix.startsWith('/..')) return null
 
   const rel = normalizedPosix === '/' ? '' : normalizedPosix.slice(1)
@@ -197,8 +206,7 @@ function decodeHandle(buf: Buffer): number {
 }
 
 type SftpHandleEntry =
-  | { kind: 'file'; fd: fs.promises.FileHandle }
-  | { kind: 'dir'; fsPath: string; readDone: boolean }
+  { kind: 'file'; fd: fs.promises.FileHandle } | { kind: 'dir'; fsPath: string; readDone: boolean }
 
 function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
   let nextHandleId = 1
@@ -224,7 +232,9 @@ function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
     }
     try {
       const st = await fs.promises.stat(target.fsPath)
-      sftp.name(reqId, [{ filename: target.posixPath, longname: target.posixPath, attrs: statsToAttrs(st) }])
+      sftp.name(reqId, [
+        { filename: target.posixPath, longname: target.posixPath, attrs: statsToAttrs(st) },
+      ])
     } catch (err) {
       sftp.status(reqId, mapFsErrorToSftp(err))
     }
@@ -237,7 +247,9 @@ function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
       return
     }
     try {
-      const st = useLstat ? await fs.promises.lstat(target.fsPath) : await fs.promises.stat(target.fsPath)
+      const st = useLstat
+        ? await fs.promises.lstat(target.fsPath)
+        : await fs.promises.stat(target.fsPath)
       sftp.attrs(reqId, statsToAttrs(st))
     } catch (err) {
       sftp.status(reqId, mapFsErrorToSftp(err))
@@ -486,11 +498,7 @@ function parseScpCommand(command: string): { mode: 'sink' | 'source'; target: st
   }
 }
 
-function handleScpExec(
-  stream: import('ssh2').ServerChannel,
-  command: string,
-  root: string,
-): void {
+function handleScpExec(stream: import('ssh2').ServerChannel, command: string, root: string): void {
   const parsed = parseScpCommand(command)
   if (!parsed) {
     stream.stderr.write('unsupported command\n')
@@ -548,7 +556,13 @@ function handleScpSink(stream: import('ssh2').ServerChannel, targetFsPath: strin
         }
         const size = Number(match[2])
         const filename = path.posix.basename(match[3])
-        if (!Number.isSafeInteger(size) || size < 0 || !filename || filename === '.' || filename === '..') {
+        if (
+          !Number.isSafeInteger(size) ||
+          size < 0 ||
+          !filename ||
+          filename === '.' ||
+          filename === '..'
+        ) {
           fail('Invalid SCP file metadata')
           return
         }
