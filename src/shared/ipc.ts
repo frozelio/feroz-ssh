@@ -83,6 +83,8 @@ export type Unsubscribe = () => void
 
 export interface FerozApi {
   app: {
+    /** `process.platform`, para os textos que mudam fora do Windows. */
+    platform: string
     info(): Promise<AppInfo>
     /** Abre o repositorio do projeto no navegador (endereco fixo, definido no main). */
     openRepository(): void

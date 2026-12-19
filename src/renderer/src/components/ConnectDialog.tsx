@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { t, type TranslationKey } from '@shared/i18n'
+import { platformKey, t, type TranslationKey } from '@shared/i18n'
 import type {
   AuthMethod,
   AuthRequest,
@@ -500,7 +500,11 @@ export function ConnectDialog(props: ConnectDialogProps) {
               </>
             )}
 
-            {method === 'agent' && <p className="hint">{t(locale, 'connect.agentHint')}</p>}
+            {method === 'agent' && (
+              <p className="hint">
+                {t(locale, platformKey('connect.agentHint', window.feroz?.app.platform ?? 'win32'))}
+              </p>
+            )}
 
             {!saved && (
               <>

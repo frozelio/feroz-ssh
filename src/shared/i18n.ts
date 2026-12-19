@@ -42,10 +42,16 @@ const ptBR = {
   'ssh.agent.keyNotFound': 'Chave não encontrada em nenhum agente.',
   'ssh.agent.silent':
     'O agente não respondeu. Feche e abra o Pageant, carregue a sua chave e tente de novo.',
+  'ssh.agent.silent.unix':
+    'O ssh-agent não respondeu. Reinicie o agente, carregue a sua chave com ssh-add e tente de novo.',
   'ssh.agent.closed':
     'Nenhum agente de chaves encontrado. Abra o Pageant (ou inicie o serviço ssh-agent) e carregue a chave.',
+  'ssh.agent.closed.unix':
+    'Nenhum agente de chaves encontrado. Inicie o ssh-agent, carregue a chave com ssh-add e abra o feroz-ssh na mesma sessão (variável SSH_AUTH_SOCK).',
   'ssh.agent.empty':
     'O agente está aberto, mas sem nenhuma chave carregada. Carregue a chave no Pageant.',
+  'ssh.agent.empty.unix':
+    'O agente está aberto, mas sem nenhuma chave carregada. Carregue a chave com ssh-add.',
   'ssh.key.notFound': 'Arquivo de chave não encontrado. Confira o caminho.',
   'ssh.key.noPermission': 'Sem permissão para ler o arquivo da chave.',
   'ssh.key.notFile': 'O caminho informado não é um arquivo.',
@@ -250,6 +256,7 @@ const ptBR = {
   'connect.methodAgent': 'Agente',
   'connect.agentHint':
     'Usa as chaves carregadas no Pageant ou no ssh-agent do Windows. Nada é digitado aqui.',
+  'connect.agentHint.unix': 'Usa as chaves carregadas no ssh-agent. Nada é digitado aqui.',
   'connect.namePlaceholder': 'Em branco: usa o endereço',
   'connect.host': 'Servidor',
   'connect.hostPlaceholder': 'exemplo.com ou 192.168.0.10',
@@ -309,6 +316,7 @@ const ptBR = {
   'help.authKeyDesc':
     ' arquivo de chave privada (OpenSSH, PEM ou PuTTY .ppk) e a senha dela, se tiver.',
   'help.authAgentDesc': ' usa as chaves do Pageant ou do ssh-agent do Windows.',
+  'help.authAgentDesc.unix': ' usa as chaves carregadas no ssh-agent (SSH_AUTH_SOCK).',
   'help.hostKeyTitle': 'Chave do servidor',
   'help.hostKeyP1': 'Na primeira conexão, confira a impressão digital e clique em ',
   'help.hostKeyP2': '. Se aparecer ',
@@ -336,6 +344,8 @@ const ptBR = {
   'help.troubleshootTitle': 'Se não conectar',
   'help.troubleshootBody':
     'Confira endereço, porta, usuário e senha, e se a rede ou a VPN estão ligadas. Com agente, veja se o Pageant ou o ssh-agent está aberto com a chave carregada.',
+  'help.troubleshootBody.unix':
+    'Confira endereço, porta, usuário e senha, e se a rede ou a VPN estão ligadas. Com agente, veja com ssh-add -l se a chave está carregada.',
   'sftp.validation.requestInvalid': 'Pedido SFTP inválido.',
   'sftp.validation.sessionRequired': 'Sessão inválida.',
   'sftp.validation.remotePathRequired': 'Informe o caminho remoto.',
@@ -445,9 +455,15 @@ const en: Record<TranslationKey, string> = {
   'ssh.agent.keyNotFound': 'Key not found in any agent.',
   'ssh.agent.silent':
     'The agent did not respond. Close and reopen Pageant, load your key, and try again.',
+  'ssh.agent.silent.unix':
+    'ssh-agent did not respond. Restart the agent, load your key with ssh-add, and try again.',
   'ssh.agent.closed':
     'No key agent found. Open Pageant (or start the ssh-agent service) and load your key.',
+  'ssh.agent.closed.unix':
+    'No key agent found. Start ssh-agent, load your key with ssh-add, and open feroz-ssh in the same session (SSH_AUTH_SOCK variable).',
   'ssh.agent.empty': 'The agent is running, but no keys are loaded. Load your key in Pageant.',
+  'ssh.agent.empty.unix':
+    'The agent is running, but no keys are loaded. Load your key with ssh-add.',
   'ssh.key.notFound': 'Key file not found. Check the path.',
   'ssh.key.noPermission': 'No permission to read the key file.',
   'ssh.key.notFile': 'The specified path is not a file.',
@@ -650,6 +666,7 @@ const en: Record<TranslationKey, string> = {
   'connect.methodKey': 'Key',
   'connect.methodAgent': 'Agent',
   'connect.agentHint': 'Uses keys loaded in Pageant or Windows ssh-agent. Nothing is typed here.',
+  'connect.agentHint.unix': 'Uses keys loaded in ssh-agent. Nothing is typed here.',
   'connect.namePlaceholder': 'Blank: uses host address',
   'connect.host': 'Host',
   'connect.hostPlaceholder': 'example.com or 192.168.0.10',
@@ -708,6 +725,7 @@ const en: Record<TranslationKey, string> = {
   'help.authPasswordDesc': ' username and password.',
   'help.authKeyDesc': ' private key file (OpenSSH, PEM, or PuTTY .ppk) and its passphrase, if any.',
   'help.authAgentDesc': ' uses keys from Pageant or Windows ssh-agent.',
+  'help.authAgentDesc.unix': ' uses keys loaded in ssh-agent (SSH_AUTH_SOCK).',
   'help.hostKeyTitle': 'Server key',
   'help.hostKeyP1': 'On first connection, check the fingerprint and click ',
   'help.hostKeyP2': '. If you see ',
@@ -735,6 +753,8 @@ const en: Record<TranslationKey, string> = {
   'help.troubleshootTitle': 'If it does not connect',
   'help.troubleshootBody':
     'Check host, port, username, and password, and make sure your network or VPN is connected. With an agent, verify Pageant or ssh-agent is running with your key loaded.',
+  'help.troubleshootBody.unix':
+    'Check host, port, username, and password, and make sure your network or VPN is connected. With an agent, run ssh-add -l to verify your key is loaded.',
   'sftp.validation.requestInvalid': 'Invalid SFTP request.',
   'sftp.validation.sessionRequired': 'Invalid session.',
   'sftp.validation.remotePathRequired': 'Enter the remote path.',
@@ -831,6 +851,16 @@ export function t(locale: Locale, key: TranslationKey, params?: TranslationParam
     const value = params[name]
     return value === undefined ? match : String(value)
   })
+}
+
+/** Textos que mudam fora do Windows; a variante tem o sufixo `.unix`. */
+export type PlatformKey =
+  Extract<TranslationKey, `${string}.unix`> extends `${infer Base}.unix`
+    ? Base & TranslationKey
+    : never
+
+export function platformKey(key: PlatformKey, platform: string): TranslationKey {
+  return platform === 'win32' ? key : (`${key}.unix` as TranslationKey)
 }
 
 /** Seleciona a forma singular (`count === 1`) ou plural e interpola `{count}` e `params`. */

@@ -1,4 +1,4 @@
-import { t } from '@shared/i18n'
+import { platformKey, t } from '@shared/i18n'
 import { useLocale } from '../locale'
 import { shortcutsFor } from '../shortcuts'
 import { Modal } from './Modal'
@@ -37,7 +37,7 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
           </li>
           <li>
             <b>{t(locale, 'connect.methodAgent')}:</b>
-            {t(locale, 'help.authAgentDesc')}
+            {t(locale, platformKey('help.authAgentDesc', window.feroz?.app.platform ?? 'win32'))}
           </li>
         </ul>
 
@@ -88,7 +88,9 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
         </p>
 
         <h3>{t(locale, 'help.troubleshootTitle')}</h3>
-        <p>{t(locale, 'help.troubleshootBody')}</p>
+        <p>
+          {t(locale, platformKey('help.troubleshootBody', window.feroz?.app.platform ?? 'win32'))}
+        </p>
       </div>
       <footer className="modal-actions">
         <button type="submit" className="btn primary" autoFocus>

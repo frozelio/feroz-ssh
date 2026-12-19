@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { utils, type BaseAgent } from 'ssh2'
-import { t, type Locale } from '@shared/i18n'
+import { platformKey, t, type Locale } from '@shared/i18n'
 import type { AuthRequest, ConnectErrorCode } from '@shared/ssh'
 import { getLocale } from '../locale'
 import { AgentTimeoutError, CombinedAgent, systemAgents } from './agent'
@@ -27,6 +27,7 @@ export interface AuthDeps {
   agents?: () => BaseAgent[]
   agentTimeoutMs?: number
   locale?: Locale
+  platform?: string
 }
 
 /** Aceita "~" no comeco do caminho, como no OpenSSH. */
@@ -63,9 +64,14 @@ export async function buildAuthConfig(auth: AuthRequest, deps: AuthDeps = {}): P
   }
 
   if (auth.method === 'agent') {
+    const platform = deps.platform ?? process.platform
     const agents = (deps.agents ?? systemAgents)()
     if (agents.length === 0) {
-      return { ok: false, code: 'agent-unavailable', error: t(locale, 'ssh.agent.closed') }
+      return {
+        ok: false,
+        code: 'agent-unavailable',
+        error: t(locale, platformKey('ssh.agent.closed', platform)),
+      }
     }
     const agent = new CombinedAgent(agents, deps.agentTimeoutMs)
     const identities = await new Promise<{ error?: Error; count: number }>((resolve) =>
@@ -78,14 +84,14 @@ export async function buildAuthConfig(auth: AuthRequest, deps: AuthDeps = {}): P
       return {
         ok: false,
         code: 'agent-unavailable',
-        error: t(locale, silent ? 'ssh.agent.silent' : 'ssh.agent.closed'),
+        error: t(locale, platformKey(silent ? 'ssh.agent.silent' : 'ssh.agent.closed', platform)),
       }
     }
     if (identities.count === 0) {
       return {
         ok: false,
         code: 'agent-unavailable',
-        error: t(locale, 'ssh.agent.empty'),
+        error: t(locale, platformKey('ssh.agent.empty', platform)),
       }
     }
     return { ok: true, config: { agent } }

@@ -162,13 +162,17 @@ describe('buildAuthConfig: agente', () => {
     })
   })
 
-  it('agente fechado (todos falham): mensagem manda abrir o Pageant', async () => {
+  it.each([
+    ['win32', 'Pageant'],
+    ['linux', 'ssh-add'],
+  ])('agente fechado em %s: a mensagem cita %s', async (platform, hint) => {
     const r = await buildAuthConfig(
       { method: 'agent' },
-      { agents: () => [new FakeAgent({ error: new Error('x') })] },
+      { platform, agents: () => [new FakeAgent({ error: new Error('x') })] },
     )
     expect(r).toMatchObject({ ok: false, code: 'agent-unavailable' })
-    if (!r.ok) expect(r.error).toContain('Pageant')
+    if (!r.ok) expect(r.error).toContain(hint)
+    if (!r.ok && platform !== 'win32') expect(r.error).not.toContain('Pageant')
   })
 
   it('agente aberto mas vazio: avisa que falta carregar a chave', async () => {

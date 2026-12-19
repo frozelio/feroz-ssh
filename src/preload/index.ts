@@ -12,6 +12,7 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 
 const api: FerozApi = {
   app: {
+    platform: process.platform,
     info: () => ipcRenderer.invoke(IPC.appInfo),
     openRepository: () => ipcRenderer.send(IPC.appOpenRepository),
     setLanguage: (language) => ipcRenderer.send(IPC.appSetLanguage, language),

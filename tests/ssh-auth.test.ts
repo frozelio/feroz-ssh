@@ -164,7 +164,7 @@ describe('login pelo agente (Pageant / OpenSSH)', () => {
     ssh.close()
   })
 
-  it('nenhum agente aberto: orienta a abrir o Pageant e nao toca no servidor', async () => {
+  it('nenhum agente aberto: orienta sobre o agente e nao toca no servidor', async () => {
     const s = await server({ authorizedKeys: [parsedPublic(plain)] })
     const { r } = session(
       s,
@@ -173,7 +173,7 @@ describe('login pelo agente (Pageant / OpenSSH)', () => {
     )
     const final = await r.settled()
     expect(final).toMatchObject({ state: 'error', code: 'agent-unavailable' })
-    expect(final.message).toContain('Pageant')
+    expect(final.message).toContain(process.platform === 'win32' ? 'Pageant' : 'ssh-add')
     expect(s.attempts).toEqual([])
   })
 

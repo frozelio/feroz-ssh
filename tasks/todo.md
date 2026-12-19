@@ -203,7 +203,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - **Decisoes do usuario (2026-12-19):** sem chaveiro (`basic_text`), nao salvar senhas; `.deb` com e-mail `noreply` do GitHub
 
 ### Fase L1: Processo principal no Linux
-- [ ] **T26 Agente SSH no Linux (`SSH_AUTH_SOCK`)** - adaptar `src/main/ssh/agent.ts` para usar `process.env.SSH_AUTH_SOCK` fora do Windows e ajustar mensagens `ssh.agent.*` (`src/shared/i18n.ts`) para não citar Pageant no Linux + testes
+- [x] **T26 Agente SSH no Linux (`SSH_AUTH_SOCK`)** - adaptar `src/main/ssh/agent.ts` para usar `process.env.SSH_AUTH_SOCK` fora do Windows e ajustar mensagens `ssh.agent.*` (`src/shared/i18n.ts`) para não citar Pageant no Linux + testes
 - [ ] **T27 Cofre de segredos e diálogos no Linux** - validar `src/main/connections/electron-cipher.ts` (`safeStorage` com `libsecret`/KWallet e aviso claro quando indisponível), conferir `quit-guard.ts` e seletores nativos no Linux
 
 ### Fase L2: Interface, fontes e atalhos
