@@ -181,3 +181,21 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 ### Checkpoint (apos T8 e T9)
 - [x] SFTP e SCP completos no uso real
+
+
+## Suporte a Linux (planejamento em fases)
+
+> Mesmo repositório e base Electron (`electron-builder.yml`, `src/main`, `src/renderer`), evitando duplicar código e documentação.
+
+### Fase L1: Processo principal no Linux
+- [ ] **T26 Agente SSH no Linux (`SSH_AUTH_SOCK`)** - adaptar `src/main/ssh/agent.ts` para usar `process.env.SSH_AUTH_SOCK` fora do Windows e ajustar mensagens `ssh.agent.*` (`src/shared/i18n.ts`) para não citar Pageant no Linux + testes
+- [ ] **T27 Cofre de segredos e diálogos no Linux** - validar `src/main/connections/electron-cipher.ts` (`safeStorage` com `libsecret`/KWallet e aviso claro quando indisponível), conferir `quit-guard.ts` e seletores nativos no Linux
+
+### Fase L2: Interface, fontes e atalhos
+- [ ] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
+
+### Fase L3: Empacotamento e documentação
+- [ ] **T29 Empacotamento Linux (`AppImage` e `.deb`)** - configurar seção `linux` em `electron-builder.yml`, adicionar script `dist:linux` em `package.json`, e documentar instalação/SHA-256 no Linux em `docs/GUIA.md`, `docs/GUIDE.en.md` e `docs/TECNICO.md`
+
+### Checkpoint Linux (após T29)
+- [ ] Testar `AppImage` e `.deb` em Linux real: login (senha, chave e `ssh-agent`), cofre de senhas, SFTP/SCP e restauração de backup
