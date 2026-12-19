@@ -193,6 +193,15 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 > Mesmo repositório e base Electron (`electron-builder.yml`, `src/main`, `src/renderer`), evitando duplicar código e documentação.
 
+- [x] **T25-L Auditoria para Linux (so leitura, 2026-12-19)** - "T25-L" porque T25 ja e o idioma ingles
+  - Nativos: excluir do pacote os `.node` opcionais (`cpu-features`, cifra do `ssh2`) e, no Linux, `pagent.exe`
+  - T27: checar o backend do `safeStorage`; avisar sobre caminhos de chave do Windows em backup restaurado; backup exportado com permissao 600; avisar de chave com permissao aberta (sem alterar)
+  - T28: fontes Linux; testar Ctrl+Shift+V com o menu `editMenu`; comparacao de caminho em `window-options.ts` diferenciando maiusculas
+  - T29: secao `linux`, `homepage` e mantenedor do `.deb`; conferir se o AppImage inicia com `--no-sandbox`; AppArmor so se reproduz em Ubuntu 24.04
+  - T30: fixar Node 24; corrigir antes o teste de cancelamento em `tests/sftp-transfers.test.ts`, que falha no Linux
+  - `npm audit`: 0 em producao; 13 em desenvolvimento (12 moderados, 1 alto em `tar`)
+- **Decisoes do usuario (2026-12-19):** sem chaveiro (`basic_text`), nao salvar senhas; `.deb` com e-mail `noreply` do GitHub
+
 ### Fase L1: Processo principal no Linux
 - [ ] **T26 Agente SSH no Linux (`SSH_AUTH_SOCK`)** - adaptar `src/main/ssh/agent.ts` para usar `process.env.SSH_AUTH_SOCK` fora do Windows e ajustar mensagens `ssh.agent.*` (`src/shared/i18n.ts`) para não citar Pageant no Linux + testes
 - [ ] **T27 Cofre de segredos e diálogos no Linux** - validar `src/main/connections/electron-cipher.ts` (`safeStorage` com `libsecret`/KWallet e aviso claro quando indisponível), conferir `quit-guard.ts` e seletores nativos no Linux
