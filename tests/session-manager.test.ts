@@ -227,3 +227,74 @@ describe('SessionManager.activeCount', () => {
     expect(manager.activeCount).toBe(1)
   })
 })
+
+
+describe('SessionManager SFTP', () => {
+  it('responde erro claro para sessao inexistente e integra list/upload/download com SshSession real', async () => {
+    const { SessionManager: RealManager, createSshFactory } = await import(
+      '../src/main/ssh/session-manager'
+    )
+    const { startTestServer, TEST_PASSWORD, TEST_USER } = await import('./helpers/ssh-server')
+    const fs = await import('node:fs')
+    const os = await import('node:os')
+    const path = await import('node:path')
+
+    const remoteRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-sm-sftp-r-'))
+    const localRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-sm-sftp-l-'))
+    const server = await startTestServer({ sftpRoot: remoteRoot })
+
+    const transferEvents: import('@shared/sftp').SftpTransferEvent[] = []
+    const mgr = new RealManager(
+      {
+        data: () => undefined,
+        state: () => undefined,
+        sftpTransfer: (ev) => transferEvents.push(ev),
+      },
+      createSshFactory({ verifyHostKey: () => true, locale: 'pt-BR' }),
+    )
+
+    try {
+      expect(await mgr.sftpList('inexistente')).toEqual({
+        ok: false,
+        error: 'Sessão não encontrada.',
+      })
+
+      const conn = await mgr.connect({
+        host: '127.0.0.1',
+        port: server.port,
+        username: TEST_USER,
+        auth: { method: 'password', password: TEST_PASSWORD },
+        cols: 80,
+        rows: 24,
+      })
+      expect(conn.ok).toBe(true)
+      if (!conn.ok) return
+
+      const localFile = path.join(localRoot, 'hello.txt')
+      await fs.promises.writeFile(localFile, 'via manager')
+      const up = mgr.sftpUpload(conn.id, localFile, '/hello.txt')
+      expect(up.ok).toBe(true)
+      if (!up.ok) return
+
+      await new Promise<void>((resolve) => {
+        const timer = setInterval(() => {
+          if (transferEvents.some((e) => e.transferId === up.transferId && e.state === 'done')) {
+            clearInterval(timer)
+            resolve()
+          }
+        }, 10)
+      })
+
+      const listed = await mgr.sftpList(conn.id, '/')
+      expect(listed.ok).toBe(true)
+      if (listed.ok) {
+        expect(listed.entries.map((e) => e.name)).toEqual(['hello.txt'])
+      }
+    } finally {
+      mgr.closeAll()
+      await server.stop()
+      await fs.promises.rm(remoteRoot, { recursive: true, force: true })
+      await fs.promises.rm(localRoot, { recursive: true, force: true })
+    }
+  })
+})

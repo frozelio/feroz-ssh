@@ -1,5 +1,7 @@
-import { Server, utils, type AuthenticationType, type ParsedKey } from 'ssh2'
+import { Server, utils, type AuthenticationType, type ParsedKey, type SFTPWrapper } from 'ssh2'
 import type { AddressInfo } from 'node:net'
+import fs from 'node:fs'
+import path from 'node:path'
 
 export interface TestServer {
   port: number
@@ -24,6 +26,10 @@ export interface TestServerOptions {
   keyboard?: { prompts: { prompt: string; echo: boolean }[]; answers: string[] }
   /** Se false, a senha comum nao e aceita (so chave e/ou verificacao interativa). Padrao: true. */
   allowPassword?: boolean
+  /** Pasta raiz usada pelo subsistema SFTP e pelo SCP (`exec scp -t/-f`). */
+  sftpRoot?: string
+  /** Quando true, recusa o subsistema SFTP mesmo com `sftpRoot` (para testar fallback SCP). */
+  disableSftp?: boolean
 }
 
 /**
@@ -118,6 +124,20 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
           stream.write('bem-vindo\r\n')
           stream.on('data', (data: Buffer) => stream.write(data))
         })
+        session.on('sftp', (acceptSftp, rejectSftp) => {
+          if (!options.sftpRoot || options.disableSftp) {
+            rejectSftp()
+            return
+          }
+          attachSftpHandler(acceptSftp(), options.sftpRoot)
+        })
+        session.on('exec', (acceptExec, rejectExec, info) => {
+          if (!options.sftpRoot) {
+            rejectExec()
+            return
+          }
+          handleScpExec(acceptExec(), info.command, options.sftpRoot)
+        })
       })
     })
   })
@@ -125,4 +145,517 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   state.port = (server.address() as AddressInfo).port
   return state
+}
+
+
+const SFTP_STATUS = utils.sftp.STATUS_CODE
+
+interface SandboxTarget {
+  fsPath: string
+  posixPath: string
+}
+
+function resolveSandboxPath(root: string, remotePath: string): SandboxTarget | null {
+  const baseRoot = path.resolve(root)
+  const raw = remotePath.trim()
+  const normalizedPosix = path.posix.normalize(raw === '' || raw === '.' ? '/' : raw.startsWith('/') ? raw : `/${raw}`)
+  if (normalizedPosix.startsWith('/..')) return null
+
+  const rel = normalizedPosix === '/' ? '' : normalizedPosix.slice(1)
+  const fsPath = path.resolve(baseRoot, rel)
+  if (fsPath !== baseRoot && !fsPath.startsWith(baseRoot + path.sep)) return null
+
+  return { fsPath, posixPath: normalizedPosix }
+}
+
+function statsToAttrs(st: fs.Stats) {
+  return {
+    mode: st.mode,
+    uid: 1000,
+    gid: 1000,
+    size: st.size,
+    atime: Math.floor(st.atimeMs / 1000),
+    mtime: Math.floor(st.mtimeMs / 1000),
+  }
+}
+
+function mapFsErrorToSftp(err: unknown): number {
+  const code = (err as NodeJS.ErrnoException | null)?.code
+  if (code === 'ENOENT') return SFTP_STATUS.NO_SUCH_FILE
+  if (code === 'EACCES' || code === 'EPERM') return SFTP_STATUS.PERMISSION_DENIED
+  return SFTP_STATUS.FAILURE
+}
+
+function encodeHandle(id: number): Buffer {
+  const buf = Buffer.allocUnsafe(4)
+  buf.writeUInt32BE(id, 0)
+  return buf
+}
+
+function decodeHandle(buf: Buffer): number {
+  return buf.length === 4 ? buf.readUInt32BE(0) : -1
+}
+
+type SftpHandleEntry =
+  | { kind: 'file'; fd: fs.promises.FileHandle }
+  | { kind: 'dir'; fsPath: string; readDone: boolean }
+
+function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
+  let nextHandleId = 1
+  const handles = new Map<number, SftpHandleEntry>()
+
+  const closeAll = (): void => {
+    for (const entry of handles.values()) {
+      if (entry.kind === 'file') {
+        void entry.fd.close().catch(() => undefined)
+      }
+    }
+    handles.clear()
+  }
+
+  sftp.on('end', closeAll)
+  sftp.on('close', closeAll)
+
+  sftp.on('REALPATH', async (reqId, reqPath) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      const st = await fs.promises.stat(target.fsPath)
+      sftp.name(reqId, [{ filename: target.posixPath, longname: target.posixPath, attrs: statsToAttrs(st) }])
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  const handleStat = async (reqId: number, reqPath: string, useLstat: boolean): Promise<void> => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      const st = useLstat ? await fs.promises.lstat(target.fsPath) : await fs.promises.stat(target.fsPath)
+      sftp.attrs(reqId, statsToAttrs(st))
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  }
+
+  sftp.on('STAT', (reqId, reqPath) => void handleStat(reqId, reqPath, false))
+  sftp.on('LSTAT', (reqId, reqPath) => void handleStat(reqId, reqPath, true))
+
+  sftp.on('FSTAT', async (reqId, handle) => {
+    const entry = handles.get(decodeHandle(handle))
+    if (!entry || entry.kind !== 'file') {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    try {
+      const st = await entry.fd.stat()
+      sftp.attrs(reqId, statsToAttrs(st))
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('OPENDIR', async (reqId, reqPath) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      const st = await fs.promises.stat(target.fsPath)
+      if (!st.isDirectory()) {
+        sftp.status(reqId, SFTP_STATUS.FAILURE)
+        return
+      }
+      const id = nextHandleId++
+      handles.set(id, { kind: 'dir', fsPath: target.fsPath, readDone: false })
+      sftp.handle(reqId, encodeHandle(id))
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('READDIR', async (reqId, handle) => {
+    const entry = handles.get(decodeHandle(handle))
+    if (!entry || entry.kind !== 'dir') {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    if (entry.readDone) {
+      sftp.status(reqId, SFTP_STATUS.EOF)
+      return
+    }
+    entry.readDone = true
+    try {
+      const names = await fs.promises.readdir(entry.fsPath)
+      const list = await Promise.all(
+        names.map(async (name) => {
+          const st = await fs.promises.lstat(path.join(entry.fsPath, name))
+          const prefix = st.isDirectory() ? 'd' : st.isSymbolicLink() ? 'l' : '-'
+          const longname = `${prefix}rwxr-xr-x 1 user group ${st.size} Jan 01 00:00 ${name}`
+          return { filename: name, longname, attrs: statsToAttrs(st) }
+        }),
+      )
+      sftp.name(reqId, list)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('OPEN', async (reqId, filename, flags) => {
+    const target = resolveSandboxPath(root, filename)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    const modeStr = utils.sftp.flagsToString(flags)
+    if (!modeStr) {
+      sftp.status(reqId, SFTP_STATUS.BAD_MESSAGE)
+      return
+    }
+    try {
+      const fd = await fs.promises.open(target.fsPath, modeStr)
+      const id = nextHandleId++
+      handles.set(id, { kind: 'file', fd })
+      sftp.handle(reqId, encodeHandle(id))
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('READ', async (reqId, handle, offset, len) => {
+    const entry = handles.get(decodeHandle(handle))
+    if (!entry || entry.kind !== 'file') {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    try {
+      const buf = Buffer.allocUnsafe(len)
+      const { bytesRead } = await entry.fd.read(buf, 0, len, offset)
+      if (bytesRead === 0) {
+        sftp.status(reqId, SFTP_STATUS.EOF)
+      } else {
+        sftp.data(reqId, buf.subarray(0, bytesRead))
+      }
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('WRITE', async (reqId, handle, offset, data) => {
+    const entry = handles.get(decodeHandle(handle))
+    if (!entry || entry.kind !== 'file') {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    try {
+      await entry.fd.write(data, 0, data.length, offset)
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('CLOSE', async (reqId, handle) => {
+    const id = decodeHandle(handle)
+    const entry = handles.get(id)
+    if (!entry) {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    handles.delete(id)
+    if (entry.kind === 'file') {
+      await entry.fd.close().catch(() => undefined)
+    }
+    sftp.status(reqId, SFTP_STATUS.OK)
+  })
+
+  sftp.on('MKDIR', async (reqId, reqPath) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      await fs.promises.mkdir(target.fsPath)
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('RMDIR', async (reqId, reqPath) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      await fs.promises.rmdir(target.fsPath)
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('REMOVE', async (reqId, reqPath) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      await fs.promises.unlink(target.fsPath)
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('RENAME', async (reqId, oldPath, newPath) => {
+    const oldTarget = resolveSandboxPath(root, oldPath)
+    const newTarget = resolveSandboxPath(root, newPath)
+    if (!oldTarget || !newTarget) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      await fs.promises.rename(oldTarget.fsPath, newTarget.fsPath)
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('SETSTAT', async (reqId, reqPath, attrs) => {
+    const target = resolveSandboxPath(root, reqPath)
+    if (!target) {
+      sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
+      return
+    }
+    try {
+      if (attrs.mode !== undefined) {
+        await fs.promises.chmod(target.fsPath, attrs.mode & 0o7777)
+      }
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+
+  sftp.on('FSETSTAT', async (reqId, handle, attrs) => {
+    const entry = handles.get(decodeHandle(handle))
+    if (!entry || entry.kind !== 'file') {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
+    try {
+      if (attrs.mode !== undefined) {
+        await entry.fd.chmod(attrs.mode & 0o7777)
+      }
+      sftp.status(reqId, SFTP_STATUS.OK)
+    } catch (err) {
+      sftp.status(reqId, mapFsErrorToSftp(err))
+    }
+  })
+}
+
+function unquoteScpArg(arg: string): string {
+  const trimmed = arg.trim()
+  if (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/'\\''/g, "'")
+  }
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    return trimmed.slice(1, -1)
+  }
+  return trimmed
+}
+
+function parseScpCommand(command: string): { mode: 'sink' | 'source'; target: string } | null {
+  const match = /^\s*scp\s+(?:-[pq]\s+)*-(t|f)\s+(.+)\s*$/.exec(command)
+  if (!match || !match[2]) return null
+  return {
+    mode: match[1] === 't' ? 'sink' : 'source',
+    target: unquoteScpArg(match[2]),
+  }
+}
+
+function handleScpExec(
+  stream: import('ssh2').ServerChannel,
+  command: string,
+  root: string,
+): void {
+  const parsed = parseScpCommand(command)
+  if (!parsed) {
+    stream.stderr.write('unsupported command\n')
+    stream.exit(1)
+    stream.end()
+    return
+  }
+
+  const target = resolveSandboxPath(root, parsed.target)
+  if (!target) {
+    stream.write('\x01Permission denied\n')
+    stream.exit(1)
+    stream.end()
+    return
+  }
+
+  if (parsed.mode === 'sink') {
+    handleScpSink(stream, target.fsPath)
+  } else {
+    void handleScpSource(stream, target.fsPath)
+  }
+}
+
+function handleScpSink(stream: import('ssh2').ServerChannel, targetFsPath: string): void {
+  let phase: 'header' | 'data' | 'eof' | 'done' = 'header'
+  let buffer = Buffer.alloc(0)
+  let remaining = 0
+  let outStream: fs.WriteStream | null = null
+
+  const fail = (message: string): void => {
+    phase = 'done'
+    outStream?.destroy()
+    stream.write(`\x01${message}\n`)
+    stream.exit(1)
+    stream.end()
+  }
+
+  stream.write('\0')
+
+  stream.on('data', (chunk: Buffer) => {
+    if (phase === 'done') return
+    buffer = Buffer.concat([buffer, chunk])
+
+    while (true) {
+      if (phase === 'header') {
+        const nl = buffer.indexOf(0x0a)
+        if (nl === -1) return
+        const line = buffer.subarray(0, nl).toString('utf8')
+        buffer = buffer.subarray(nl + 1)
+
+        const match = /^C([0-7]{4})\s+(\d+)\s+(.+)$/.exec(line)
+        if (!match || !match[3]) {
+          fail('Invalid SCP header')
+          return
+        }
+        const size = Number(match[2])
+        const filename = path.posix.basename(match[3])
+        if (!Number.isSafeInteger(size) || size < 0 || !filename || filename === '.' || filename === '..') {
+          fail('Invalid SCP file metadata')
+          return
+        }
+
+        let destPath = targetFsPath
+        try {
+          if (fs.existsSync(targetFsPath) && fs.statSync(targetFsPath).isDirectory()) {
+            destPath = path.join(targetFsPath, filename)
+          }
+        } catch {
+          // destPath permanece como targetFsPath
+        }
+
+        outStream = fs.createWriteStream(destPath)
+        outStream.on('error', () => fail('Write failed'))
+        remaining = size
+        phase = remaining === 0 ? 'eof' : 'data'
+        stream.write('\0')
+        continue
+      }
+
+      if (phase === 'data') {
+        if (buffer.length === 0) return
+        const take = Math.min(remaining, buffer.length)
+        outStream?.write(buffer.subarray(0, take))
+        buffer = buffer.subarray(take)
+        remaining -= take
+        if (remaining === 0) {
+          phase = 'eof'
+        }
+        continue
+      }
+
+      if (phase === 'eof') {
+        if (buffer.length === 0) return
+        if (buffer[0] !== 0) {
+          fail('Expected SCP EOF byte')
+          return
+        }
+        phase = 'done'
+        outStream?.end(() => {
+          stream.write('\0')
+          stream.exit(0)
+          stream.end()
+        })
+        return
+      }
+    }
+  })
+}
+
+async function handleScpSource(
+  stream: import('ssh2').ServerChannel,
+  targetFsPath: string,
+): Promise<void> {
+  const waitAck = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      const onData = (chunk: Buffer): void => {
+        stream.removeListener('data', onData)
+        stream.removeListener('close', onClose)
+        resolve(chunk.length > 0 && chunk[0] === 0)
+      }
+      const onClose = (): void => {
+        stream.removeListener('data', onData)
+        resolve(false)
+      }
+      stream.on('data', onData)
+      stream.on('close', onClose)
+    })
+
+  try {
+    if (!(await waitAck())) {
+      stream.exit(1)
+      stream.end()
+      return
+    }
+    const st = await fs.promises.stat(targetFsPath)
+    if (!st.isFile()) {
+      stream.write('\x01Not a regular file\n')
+      stream.exit(1)
+      stream.end()
+      return
+    }
+    const mode = (st.mode & 0o777).toString(8).padStart(4, '0')
+    const name = path.basename(targetFsPath)
+    stream.write(`C${mode} ${st.size} ${name}\n`)
+
+    if (!(await waitAck())) {
+      stream.exit(1)
+      stream.end()
+      return
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const rs = fs.createReadStream(targetFsPath)
+      rs.on('data', (chunk) => stream.write(chunk))
+      rs.on('error', reject)
+      rs.on('end', resolve)
+    })
+
+    stream.write('\0')
+    await waitAck()
+    stream.exit(0)
+    stream.end()
+  } catch {
+    stream.write('\x01No such file\n')
+    stream.exit(1)
+    stream.end()
+  }
 }

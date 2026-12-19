@@ -67,6 +67,9 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
           {t(locale, 'help.sessionsP2')}
         </p>
 
+        <h3>{t(locale, 'help.filesTitle')}</h3>
+        <p>{t(locale, 'help.filesBody')}</p>
+
         <h3>{t(locale, 'help.shortcutsTitle')}</h3>
         <dl className="shortcut-list">
           {shortcutsFor(locale).map(([keys, action]) => (

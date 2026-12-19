@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { StringDecoder } from 'node:string_decoder'
-import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import { Client, type ClientChannel, type ConnectConfig, type SFTPWrapper } from 'ssh2'
 import { t, type Locale } from '@shared/i18n'
 import type { AuthRequest, ConnectErrorCode, HostKeyChange, SessionState } from '@shared/ssh'
 import { getLocale } from '../locale'
@@ -97,6 +97,43 @@ export class SshSession {
 
   private activeLocale(): Locale {
     return this.deps.locale ?? getLocale()
+  }
+
+  getLocale(): Locale {
+    return this.activeLocale()
+  }
+
+  get isConnected(): boolean {
+    return !this.ended && this.client !== null && this.stream !== null
+  }
+
+  openSftp(): Promise<SFTPWrapper> {
+    const client = this.client
+    if (!this.isConnected || !client) {
+      return Promise.reject(new Error('NOT_CONNECTED'))
+    }
+    return new Promise((resolve, reject) => {
+      client.sftp((err, sftp) => {
+        if (err) {
+          reject(new Error(this.isConnected ? 'SFTP_UNSUPPORTED' : 'NOT_CONNECTED'))
+        } else {
+          resolve(sftp)
+        }
+      })
+    })
+  }
+
+  exec(command: string): Promise<ClientChannel> {
+    const client = this.client
+    if (!this.isConnected || !client) {
+      return Promise.reject(new Error('NOT_CONNECTED'))
+    }
+    return new Promise((resolve, reject) => {
+      client.exec(command, (err, stream) => {
+        if (err) reject(err)
+        else resolve(stream)
+      })
+    })
   }
 
   async connect(): Promise<void> {

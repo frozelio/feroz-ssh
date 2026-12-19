@@ -1,5 +1,6 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { IPC, type FerozApi } from '@shared/ipc'
+import type { SftpTransferEvent } from '@shared/sftp'
 import type { PromptEvent, SshDataEvent, SshStateEvent } from '@shared/ssh'
 
 /** Assina um canal do main e devolve a funcao de cancelar. O evento bruto do Electron nunca chega ao renderer. */
@@ -47,6 +48,21 @@ const api: FerozApi = {
     unlock: (password) => ipcRenderer.invoke(IPC.backupUnlock, password),
     apply: () => ipcRenderer.invoke(IPC.backupApply),
     discard: () => ipcRenderer.send(IPC.backupDiscard),
+  },
+  sftp: {
+    list: (request) => ipcRenderer.invoke(IPC.sftpList, request),
+    stat: (request) => ipcRenderer.invoke(IPC.sftpStat, request),
+    mkdir: (request) => ipcRenderer.invoke(IPC.sftpMkdir, request),
+    rename: (request) => ipcRenderer.invoke(IPC.sftpRename, request),
+    remove: (request) => ipcRenderer.invoke(IPC.sftpDelete, request),
+    chmod: (request) => ipcRenderer.invoke(IPC.sftpChmod, request),
+    upload: (request) => ipcRenderer.invoke(IPC.sftpUpload, request),
+    download: (request) => ipcRenderer.invoke(IPC.sftpDownload, request),
+    cancelTransfer: (transferId) => ipcRenderer.send(IPC.sftpCancelTransfer, { transferId }),
+    onTransferEvent: (listener) => subscribe<SftpTransferEvent>(IPC.sftpTransferEvent, listener),
+    pickUploadFiles: () => ipcRenderer.invoke(IPC.sftpPickUploadFiles),
+    pickDownloadPath: (request) => ipcRenderer.invoke(IPC.sftpPickDownloadPath, request),
+    getDroppedFilePath: (file) => webUtils.getPathForFile(file),
   },
 }
 

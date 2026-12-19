@@ -65,6 +65,13 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 - Fechar a janela pergunta por um diálogo do Windows, no processo principal (`src/main/quit-guard.ts`). As sessões só são encerradas em `will-quit`, depois da resposta.
 - Reconectar abre uma sessão nova na mesma aba. A aba tem uma chave própria (`SessionInfo.key`), que não muda, para o terminal manter o histórico.
 
+## SFTP e SCP
+
+- `SftpService` (`src/main/ssh/sftp-service.ts`) abre o canal SFTP de forma lazy por `SshSession` (`list`, `stat`, `mkdir`, `rename`, `delete`, `chmod`) e sinaliza `sftpUnsupported` quando o servidor recusa o subsistema.
+- `ScpService` (`src/main/ssh/scp-service.ts`) executa `scp -t`/`scp -f` via `client.exec`, escapando caminhos com aspas simples POSIX (rejeitando caracteres de controle) e validando nomes retornados pelo servidor no download.
+- `SftpTransferQueue` (`src/main/ssh/sftp-transfers.ts`) gerencia a fila sequencial com progresso com throttling, cancelamento com remoção de arquivo parcial e fallback automático para SCP quando `protocol` é omitido e o SFTP não é suportado.
+- Os contratos e parsers ficam em `src/shared/sftp.ts`, os canais em `src/shared/ipc.ts` e o estado puro do painel em `src/renderer/src/sftp.ts`.
+
 ## Antes de distribuir
 
 1. Ver se há versão nova do `electron` e do `ssh2` (`npm outdated`). Vale uma revisão por mês.

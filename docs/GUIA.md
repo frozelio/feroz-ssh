@@ -92,6 +92,15 @@ Cada conexão abre numa aba. Para fechar, use o botão da aba, o botão do meio 
 
 O botão direito no terminal mostra **Copiar**, **Colar** e **Selecionar tudo**. `Ctrl+C` e `Ctrl+V` vão para o servidor, como em qualquer terminal.
 
+## Arquivos (SFTP e SCP)
+
+Em uma sessão conectada, clique em **Arquivos** na barra superior do terminal para abrir o painel lateral:
+
+- **Navegar:** duplo clique em uma pasta abre; a barra de caminho aceita digitar o caminho e `Enter`; **Voltar**, **Avançar**, **Subir nível**, **Atualizar** e **Mostrar ocultos** ficam no cabeçalho.
+- **Ações:** **Enviar** (ou arrastar arquivos do Windows para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **`chmod`** (permissões em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação).
+- **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas.
+- **Servidores só com SCP:** se o servidor recusar SFTP, o painel avisa que o SCP não lista pastas e mostra campos para enviar ou baixar informando o caminho remoto completo. Também é possível abrir o envio/download direto pelo botão **SCP**.
+
 ## Aparência e preferências
 
 Na barra de baixo:

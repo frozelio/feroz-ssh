@@ -67,7 +67,7 @@ export function Sidebar(props: SidebarProps) {
   const [query, setQuery] = useState('')
   const [quick, setQuick] = useState('')
   const [quickError, setQuickError] = useState<string | null>(null)
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const tree = useMemo(
     () => (snapshot ? buildTree(snapshot.folders, snapshot.connections) : []),
     [snapshot],
@@ -79,7 +79,7 @@ export function Sidebar(props: SidebarProps) {
   const canEdit = !!snapshot && !snapshot.readOnlyReason
 
   function toggle(id: string) {
-    setCollapsed((prev) => {
+    setExpanded((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
@@ -102,7 +102,7 @@ export function Sidebar(props: SidebarProps) {
   const handlers: TreeHandlers = {
     statuses: props.statuses,
     selectedId: props.selectedId,
-    collapsed,
+    expanded,
     forceOpen: searching,
     canEdit,
     onToggle: toggle,

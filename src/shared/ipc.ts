@@ -7,6 +7,21 @@ import type {
   FolderInput,
 } from './connections'
 import type { Locale } from './i18n'
+import type {
+  SftpChmodRequest,
+  SftpDeleteRequest,
+  SftpListRequest,
+  SftpListResult,
+  SftpMkdirRequest,
+  SftpOpResult,
+  SftpPickSaveRequest,
+  SftpRenameRequest,
+  SftpStatRequest,
+  SftpStatResult,
+  SftpTransferEvent,
+  SftpTransferRequest,
+  SftpTransferStartResult,
+} from './sftp'
 import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshStateEvent } from './ssh'
 
 /** Contrato IPC entre main e renderer. Lista fechada de canais: nada alem disto atravessa a ponte. */
@@ -41,6 +56,18 @@ export const IPC = {
   backupUnlock: 'backup:unlock',
   backupApply: 'backup:apply',
   backupDiscard: 'backup:discard',
+  sftpList: 'sftp:list',
+  sftpStat: 'sftp:stat',
+  sftpMkdir: 'sftp:mkdir',
+  sftpRename: 'sftp:rename',
+  sftpDelete: 'sftp:delete',
+  sftpChmod: 'sftp:chmod',
+  sftpUpload: 'sftp:upload',
+  sftpDownload: 'sftp:download',
+  sftpCancelTransfer: 'sftp:cancel-transfer',
+  sftpTransferEvent: 'sftp:transfer-event',
+  sftpPickUploadFiles: 'sftp:pick-upload-files',
+  sftpPickDownloadPath: 'sftp:pick-download-path',
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]
@@ -109,4 +136,21 @@ export interface FerozApi {
     apply(): Promise<ConnectionsResult>
     discard(): void
   }
+  sftp: SftpApi
+}
+
+export interface SftpApi {
+  list(request: SftpListRequest): Promise<SftpListResult>
+  stat(request: SftpStatRequest): Promise<SftpStatResult>
+  mkdir(request: SftpMkdirRequest): Promise<SftpOpResult>
+  rename(request: SftpRenameRequest): Promise<SftpOpResult>
+  remove(request: SftpDeleteRequest): Promise<SftpOpResult>
+  chmod(request: SftpChmodRequest): Promise<SftpOpResult>
+  upload(request: Omit<SftpTransferRequest, 'direction'>): Promise<SftpTransferStartResult>
+  download(request: Omit<SftpTransferRequest, 'direction'>): Promise<SftpTransferStartResult>
+  cancelTransfer(transferId: string): void
+  onTransferEvent(listener: (event: SftpTransferEvent) => void): Unsubscribe
+  pickUploadFiles(): Promise<string[] | null>
+  pickDownloadPath(request?: SftpPickSaveRequest): Promise<string | null>
+  getDroppedFilePath?(file: File): string
 }

@@ -1,7 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { t } from '@shared/i18n'
+import type {
+  FileTransferProtocol,
+  SftpListResult,
+  SftpOpResult,
+  SftpStatResult,
+  SftpTransferEvent,
+  SftpTransferStartResult,
+} from '@shared/sftp'
 import type { ConnectRequest, ConnectResult, SshDataEvent, SshStateEvent } from '@shared/ssh'
 import { getLocale } from '../locale'
+import { ScpService } from './scp-service'
+import { SftpService } from './sftp-service'
+import { SftpTransferQueue } from './sftp-transfers'
 import {
   SshSession,
   type SessionInfo,
@@ -37,6 +48,7 @@ export type SessionFactory = (
 export interface ManagerEvents {
   data(event: SshDataEvent): void
   state(event: SshStateEvent): void
+  sftpTransfer?(event: SftpTransferEvent): void
 }
 
 interface Entry {
@@ -47,6 +59,9 @@ interface Entry {
   /** Caiu ou terminou; a aba ainda pode estar aberta. */
   ended: boolean
   backlog: string
+  sftp?: SftpService
+  scp?: ScpService
+  transfers?: SftpTransferQueue
 }
 
 /**
@@ -101,7 +116,11 @@ export class SessionManager {
         },
         onState: (state, info) => {
           if (entry.opened) {
-            if (state === 'closed' || state === 'error') entry.ended = true
+            if (state === 'closed' || state === 'error') {
+              entry.ended = true
+              entry.transfers?.cancelAll()
+              entry.sftp?.dispose()
+            }
             this.events.state({ id, state, ...publicInfo(info) })
             return
           }
@@ -160,6 +179,8 @@ export class SessionManager {
     const entry = this.entries.get(id)
     if (!entry) return
     this.entries.delete(id)
+    entry.transfers?.cancelAll()
+    entry.sftp?.dispose()
     entry.session.close()
   }
 
@@ -170,6 +191,96 @@ export class SessionManager {
 
   closeAll(): void {
     for (const id of [...this.entries.keys()]) this.close(id)
+  }
+
+  private resolveSftpEntry(id: string): { entry: Entry; sftp: SftpService } | { error: string } {
+    const entry = this.entries.get(id)
+    if (!entry) return { error: t(getLocale(), 'sftp.error.sessionNotFound') }
+    if (!entry.opened || entry.ended || !(entry.session instanceof SshSession)) {
+      return { error: t(getLocale(), 'sftp.error.notConnected') }
+    }
+    entry.sftp ??= new SftpService(entry.session)
+    return { entry, sftp: entry.sftp }
+  }
+
+  private resolveTransferQueue(id: string): SftpTransferQueue | { error: string } {
+    const resolved = this.resolveSftpEntry(id)
+    if ('error' in resolved) return resolved
+    const session = resolved.entry.session as SshSession
+    resolved.entry.scp ??= new ScpService(session)
+    resolved.entry.transfers ??= new SftpTransferQueue({
+      sessionId: id,
+      sftpService: resolved.sftp,
+      scpService: resolved.entry.scp,
+      onEvent: (event) => this.events.sftpTransfer?.(event),
+    })
+    return resolved.entry.transfers
+  }
+
+  async sftpList(id: string, path?: string): Promise<SftpListResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved ? { ok: false, error: resolved.error } : resolved.sftp.list(path)
+  }
+
+  async sftpStat(id: string, path: string): Promise<SftpStatResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved ? { ok: false, error: resolved.error } : resolved.sftp.stat(path)
+  }
+
+  async sftpMkdir(id: string, path: string): Promise<SftpOpResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved ? { ok: false, error: resolved.error } : resolved.sftp.mkdir(path)
+  }
+
+  async sftpRename(id: string, oldPath: string, newPath: string): Promise<SftpOpResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved
+      ? { ok: false, error: resolved.error }
+      : resolved.sftp.rename(oldPath, newPath)
+  }
+
+  async sftpDelete(id: string, path: string, isDir?: boolean): Promise<SftpOpResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved
+      ? { ok: false, error: resolved.error }
+      : resolved.sftp.delete(path, isDir)
+  }
+
+  async sftpChmod(id: string, path: string, mode: number): Promise<SftpOpResult> {
+    const resolved = this.resolveSftpEntry(id)
+    return 'error' in resolved
+      ? { ok: false, error: resolved.error }
+      : resolved.sftp.chmod(path, mode)
+  }
+
+  sftpUpload(
+    id: string,
+    localPath: string,
+    remotePath: string,
+    protocol?: FileTransferProtocol,
+  ): SftpTransferStartResult {
+    const queue = this.resolveTransferQueue(id)
+    return 'error' in queue
+      ? { ok: false, error: queue.error }
+      : queue.enqueue('upload', localPath, remotePath, protocol)
+  }
+
+  sftpDownload(
+    id: string,
+    localPath: string,
+    remotePath: string,
+    protocol?: FileTransferProtocol,
+  ): SftpTransferStartResult {
+    const queue = this.resolveTransferQueue(id)
+    return 'error' in queue
+      ? { ok: false, error: queue.error }
+      : queue.enqueue('download', localPath, remotePath, protocol)
+  }
+
+  sftpCancelTransfer(transferId: string): void {
+    for (const entry of this.entries.values()) {
+      entry.transfers?.cancel(transferId)
+    }
   }
 }
 

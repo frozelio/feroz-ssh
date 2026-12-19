@@ -14,7 +14,7 @@ export interface Item {
 export interface TreeHandlers {
   statuses: Record<string, SessionState>
   selectedId: string | null
-  collapsed: Set<string>
+  expanded: Set<string>
   forceOpen: boolean
   canEdit: boolean
   onToggle(id: string): void
@@ -138,7 +138,7 @@ export function TreeItem({ node, depth, h }: { node: TreeNode; depth: number; h:
     return <ConnectionRow connection={node.connection} depth={depth} h={h} />
   }
   const item: Item = { kind: 'folder', id: node.id }
-  const open = h.forceOpen || !h.collapsed.has(node.id)
+  const open = h.forceOpen || h.expanded.has(node.id)
   return (
     <div role="group">
       <div className="row-wrap">

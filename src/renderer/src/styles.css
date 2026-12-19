@@ -1087,3 +1087,414 @@ button {
 :root[data-theme='light'] {
   color-scheme: light;
 }
+
+
+.session-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+}
+
+.sftp-toggle-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.sftp-toggle-btn:not(:disabled):hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+}
+
+.sftp-toggle-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sftp-panel {
+  width: 360px;
+  max-width: 48%;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.sftp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sftp-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sftp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sftp-header-actions .icon-btn:first-child .icon {
+  transform: rotate(180deg);
+}
+
+.sftp-header-actions .icon-btn.active {
+  color: var(--accent);
+}
+
+.sftp-path-bar {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sftp-path-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.sftp-path-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.sftp-error {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--danger);
+  border-bottom: 1px solid var(--border);
+}
+
+.sftp-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sftp-empty {
+  padding: 20px 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.sftp-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.sftp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.sftp-row:hover {
+  background: var(--surface-2);
+}
+
+.sftp-row.selected {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.sftp-row.selected:hover {
+  background: var(--accent-soft);
+}
+
+.sftp-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sftp-row-size {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.sftp-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.sftp-action-btn {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.sftp-action-btn:not(:disabled):hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+}
+
+.sftp-action-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.sftp-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sftp-filter-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.sftp-filter-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.sftp-columns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.sftp-col-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sftp-col-btn:hover {
+  color: var(--text);
+}
+
+.sftp-col-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.sftp-col-size {
+  width: 64px;
+  text-align: right;
+}
+
+.sftp-col-mode,
+.sftp-row-mode {
+  width: 34px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.sftp-list:focus {
+  outline: none;
+}
+
+.sftp-row-size {
+  width: 64px;
+  text-align: right;
+}
+
+.sftp-panel.drop-active {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
+
+.sftp-body {
+  position: relative;
+}
+
+.sftp-drop-overlay {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-1) 88%, var(--accent) 12%);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.sftp-queue {
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  max-height: 180px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sftp-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.sftp-queue-clear {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.sftp-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sftp-queue-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+}
+
+.sftp-queue-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sftp-queue-dir {
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.sftp-queue-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sftp-queue-proto {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.sftp-queue-progress-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.sftp-queue-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+.sftp-queue-item.error .sftp-queue-progress-fill {
+  background: var(--danger);
+}
+
+.sftp-queue-meta {
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+
+.sftp-queue-err {
+  color: var(--danger);
+}
+
+.sftp-scp-only {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sftp-scp-notice {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sftp-scp-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

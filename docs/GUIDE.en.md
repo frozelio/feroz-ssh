@@ -92,6 +92,15 @@ Each connection opens in a tab. To close it, use the tab's close button, middle-
 
 Right-clicking inside the terminal shows **Copy**, **Paste**, and **Select all**. `Ctrl+C` and `Ctrl+V` are sent to the server, as in any terminal.
 
+## Files (SFTP and SCP)
+
+In a connected session, click **Files** on the terminal top bar to open the side panel:
+
+- **Browse:** double-click a folder to open it; type a remote path and press `Enter`; **Back**, **Forward**, **Up one level**, **Refresh**, and **Show hidden** are in the header.
+- **Actions:** **Upload** (or drag and drop files from Windows onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation).
+- **Transfer queue:** shows progress and protocol (**SFTP** or **SCP**), lets you cancel an active/queued transfer, and clear finished items.
+- **SCP-only servers:** if the server refuses SFTP, the panel explains that SCP cannot browse folders and lets you upload or download by entering the full remote path. You can also trigger direct SCP transfers via the **SCP** button.
+
 ## Appearance and preferences
 
 On the bottom bar:

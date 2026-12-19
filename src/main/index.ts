@@ -24,6 +24,21 @@ import {
 import { t } from '@shared/i18n'
 import { IPC, REPOSITORY_URL, type AppInfo } from '@shared/ipc'
 import {
+  parseSftpCancelTransferRequest,
+  parseSftpChmodRequest,
+  parseSftpDeleteRequest,
+  parseSftpListRequest,
+  parseSftpMkdirRequest,
+  parseSftpPickSaveRequest,
+  parseSftpRenameRequest,
+  parseSftpStatRequest,
+  parseSftpTransferRequest,
+  type SftpListResult,
+  type SftpOpResult,
+  type SftpStatResult,
+  type SftpTransferStartResult,
+} from '@shared/sftp'
+import {
   LIMITS,
   parseConnectRequest,
   parseHostTarget,
@@ -101,6 +116,7 @@ function createServices(): void {
     {
       data: (event) => sendToRenderer(IPC.sshData, event),
       state: (event) => sendToRenderer(IPC.sshState, event),
+      sftpTransfer: (event) => sendToRenderer(IPC.sftpTransferEvent, event),
     },
     createSshFactory({
       verifyHostKey: createHostKeyPolicy(knownHosts, prompter),
@@ -321,6 +337,95 @@ function registerIpc(): void {
     if (!isTrustedSender(event)) return false
     const p = parseHostTarget(raw)
     return p.ok ? knownHosts.forget(p.value.host, p.value.port) : false
+  })
+
+  ipcMain.handle(IPC.sftpList, async (event, raw: unknown): Promise<SftpListResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpListRequest(raw, getLocale())
+    return p.ok ? sessions.sftpList(p.value.sessionId, p.value.path) : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpStat, async (event, raw: unknown): Promise<SftpStatResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpStatRequest(raw, getLocale())
+    return p.ok ? sessions.sftpStat(p.value.sessionId, p.value.path) : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpMkdir, async (event, raw: unknown): Promise<SftpOpResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpMkdirRequest(raw, getLocale())
+    return p.ok ? sessions.sftpMkdir(p.value.sessionId, p.value.path) : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpRename, async (event, raw: unknown): Promise<SftpOpResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpRenameRequest(raw, getLocale())
+    return p.ok
+      ? sessions.sftpRename(p.value.sessionId, p.value.oldPath, p.value.newPath)
+      : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpDelete, async (event, raw: unknown): Promise<SftpOpResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpDeleteRequest(raw, getLocale())
+    return p.ok
+      ? sessions.sftpDelete(p.value.sessionId, p.value.path, p.value.isDir)
+      : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpChmod, async (event, raw: unknown): Promise<SftpOpResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpChmodRequest(raw, getLocale())
+    return p.ok
+      ? sessions.sftpChmod(p.value.sessionId, p.value.path, p.value.mode)
+      : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpUpload, (event, raw: unknown): SftpTransferStartResult => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpTransferRequest(raw, 'upload', getLocale())
+    return p.ok
+      ? sessions.sftpUpload(p.value.sessionId, p.value.localPath, p.value.remotePath, p.value.protocol)
+      : { ok: false, error: p.error }
+  })
+
+  ipcMain.handle(IPC.sftpDownload, (event, raw: unknown): SftpTransferStartResult => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpTransferRequest(raw, 'download', getLocale())
+    return p.ok
+      ? sessions.sftpDownload(
+          p.value.sessionId,
+          p.value.localPath,
+          p.value.remotePath,
+          p.value.protocol,
+        )
+      : { ok: false, error: p.error }
+  })
+
+  ipcMain.on(IPC.sftpCancelTransfer, (event, raw: unknown) => {
+    if (!isTrustedSender(event)) return
+    const p = parseSftpCancelTransferRequest(raw, getLocale())
+    if (p.ok) sessions.sftpCancelTransfer(p.value.transferId)
+  })
+
+  ipcMain.handle(IPC.sftpPickUploadFiles, async (event): Promise<string[] | null> => {
+    if (!isTrustedSender(event) || !mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: t(getLocale(), 'main.dialog.pickUploadFiles'),
+      properties: ['openFile', 'multiSelections'],
+    })
+    return result.canceled || result.filePaths.length === 0 ? null : result.filePaths
+  })
+
+  ipcMain.handle(IPC.sftpPickDownloadPath, async (event, raw: unknown): Promise<string | null> => {
+    if (!isTrustedSender(event) || !mainWindow) return null
+    const p = parseSftpPickSaveRequest(raw)
+    const defaultName = p.ok ? p.value.defaultName : undefined
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: t(getLocale(), 'main.dialog.pickDownloadPath'),
+      ...(defaultName ? { defaultPath: defaultName } : {}),
+    })
+    return result.canceled || !result.filePath ? null : result.filePath
   })
 }
 
