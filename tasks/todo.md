@@ -266,7 +266,8 @@ A 0.3.0 traz o suporte a Linux (T26 a T29), testado pelo usuario no Linux Mint. 
 
 **Depois, de volta ao Linux:**
 
-- [ ] `git switch main`, `git pull`; se algum arquivo do app mudou no Windows, gerar os pacotes de novo (`npm run dist:linux`)
-- [ ] `gh release upload v0.3.0 dist/feroz-ssh-0.3.0-linux-*.AppImage dist/feroz-ssh-0.3.0-linux-*.deb` e acrescentar os `sha256sum` nas notas da release
+- [x] `git switch main`, `git pull`; se algum arquivo do app mudou no Windows, gerar os pacotes de novo (`npm run dist:linux`)
+- [x] `gh release upload v0.3.0 dist/feroz-ssh-0.3.0-linux-*.AppImage dist/feroz-ssh-0.3.0-linux-*.deb` e acrescentar os `sha256sum` nas notas da release
+  - Feito em 2026-12-20: pacotes e `.sha256` anexados a release; nao precisaram ser gerados de novo (so o `todo.md` mudou desde o build)
 
 Depois da 0.3.0: T27b (`safeStorage` assincrono).
