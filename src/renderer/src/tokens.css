@@ -39,6 +39,12 @@
   --focus-ring: 0 0 0 2px var(--accent);
 }
 
+/* No Linux valem as fontes do sistema, nos dois estilos. */
+:root[data-platform='linux'] {
+  --font-ui: system-ui, sans-serif;
+  --font-mono: monospace;
+}
+
 /* ---------- Lilas ---------- */
 
 :root,

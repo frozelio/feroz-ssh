@@ -2,14 +2,28 @@
 
 import { DEFAULT_LOCALE, parseLocale, type Locale } from '@shared/i18n'
 
-export const FONT_NAMES = ['cascadia', 'consolas', 'lucida', 'courier'] as const
-export type FontName = (typeof FONT_NAMES)[number]
+const WINDOWS_FONTS = ['cascadia', 'consolas', 'lucida', 'courier'] as const
+/** `system` e a fonte monoespacada configurada no sistema. */
+const LINUX_FONTS = ['system', 'dejavu', 'liberation', 'ubuntu'] as const
+export type FontName = (typeof WINDOWS_FONTS)[number] | (typeof LINUX_FONTS)[number]
+
+export function fontsFor(platform: string): readonly FontName[] {
+  return platform === 'linux' ? LINUX_FONTS : WINDOWS_FONTS
+}
+
+export function currentPlatform(): string {
+  return (typeof window === 'undefined' ? undefined : window.feroz?.app.platform) ?? 'win32'
+}
 
 export const FONT_LABELS: Record<FontName, string> = {
   cascadia: 'Cascadia Code',
   consolas: 'Consolas',
   lucida: 'Lucida Console',
   courier: 'Courier New',
+  system: '', // o nome vem das traducoes
+  dejavu: 'DejaVu Sans Mono',
+  liberation: 'Liberation Mono',
+  ubuntu: 'Ubuntu Mono',
 }
 
 export const FONT_STACKS: Record<FontName, string> = {
@@ -17,6 +31,10 @@ export const FONT_STACKS: Record<FontName, string> = {
   consolas: 'Consolas, monospace',
   lucida: "'Lucida Console', Consolas, monospace",
   courier: "'Courier New', monospace",
+  system: 'monospace',
+  dejavu: "'DejaVu Sans Mono', monospace",
+  liberation: "'Liberation Mono', monospace",
+  ubuntu: "'Ubuntu Mono', monospace",
 }
 
 export const FONT_SIZE = { min: 10, max: 24 } as const
@@ -35,6 +53,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   scrollback: 5000,
   language: DEFAULT_LOCALE,
 }
+export function defaultPreferences(platform: string = currentPlatform()): Preferences {
+  return { ...DEFAULT_PREFERENCES, font: fontsFor(platform)[0] ?? DEFAULT_PREFERENCES.font }
+}
+
 export const PREFERENCES_KEY = 'feroz.preferences'
 
 function intIn(value: unknown, range: { min: number; max: number }, fallback: number): number {
@@ -43,19 +65,20 @@ function intIn(value: unknown, range: { min: number; max: number }, fallback: nu
 }
 
 /** Aceita qualquer coisa vinda do armazenamento e devolve sempre preferencias validas. */
-export function parsePreferences(raw: unknown): Preferences {
+export function parsePreferences(raw: unknown, platform: string = currentPlatform()): Preferences {
+  const fallback = defaultPreferences(platform)
   let data: unknown = raw
   if (typeof raw === 'string') {
     try {
       data = JSON.parse(raw)
     } catch {
-      return { ...DEFAULT_PREFERENCES }
+      return fallback
     }
   }
   const obj = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>
-  const font = FONT_NAMES.find((name) => name === obj['font'])
+  const font = fontsFor(platform).find((name) => name === obj['font'])
   return {
-    font: font ?? DEFAULT_PREFERENCES.font,
+    font: font ?? fallback.font,
     fontSize: intIn(obj['fontSize'], FONT_SIZE, DEFAULT_PREFERENCES.fontSize),
     scrollback: intIn(obj['scrollback'], SCROLLBACK, DEFAULT_PREFERENCES.scrollback),
     language: parseLocale(obj['language']),
@@ -66,7 +89,7 @@ export function loadPreferences(storage: Pick<Storage, 'getItem'>): Preferences 
   try {
     return parsePreferences(storage.getItem(PREFERENCES_KEY))
   } catch {
-    return { ...DEFAULT_PREFERENCES }
+    return defaultPreferences()
   }
 }
 

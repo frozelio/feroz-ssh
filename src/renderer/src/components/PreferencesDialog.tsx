@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { LOCALE_LABELS, LOCALES, parseLocale, t } from '@shared/i18n'
 import {
-  DEFAULT_PREFERENCES,
+  currentPlatform,
+  defaultPreferences,
   FONT_LABELS,
-  FONT_NAMES,
+  fontsFor,
   FONT_SIZE,
   parsePreferences,
   SCROLLBACK,
@@ -38,10 +39,11 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
   }
 
   function restore() {
-    setFont(DEFAULT_PREFERENCES.font)
-    setFontSize(String(DEFAULT_PREFERENCES.fontSize))
-    setScrollback(String(DEFAULT_PREFERENCES.scrollback))
-    setLanguage(DEFAULT_PREFERENCES.language)
+    const defaults = defaultPreferences()
+    setFont(defaults.font)
+    setFontSize(String(defaults.fontSize))
+    setScrollback(String(defaults.scrollback))
+    setLanguage(defaults.language)
   }
 
   return (
@@ -53,9 +55,9 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
             value={font}
             onChange={(e) => setFont(parsePreferences({ font: e.target.value }).font)}
           >
-            {FONT_NAMES.map((name) => (
+            {fontsFor(currentPlatform()).map((name) => (
               <option key={name} value={name}>
-                {FONT_LABELS[name]}
+                {name === 'system' ? t(language, 'preferences.fontSystem') : FONT_LABELS[name]}
               </option>
             ))}
           </select>

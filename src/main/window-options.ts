@@ -36,13 +36,17 @@ export function isAllowedNavigation(
   url: string,
   indexPath: string,
   devServerUrl: string | undefined,
+  platform: string = process.platform,
 ): boolean {
   try {
     const target = new URL(url)
     if (devServerUrl) return target.origin === new URL(devServerUrl).origin
     if (target.protocol !== 'file:' || target.host !== '') return false
     // Compara caminhos, nao textos: acentos e espacos podem vir codificados de formas diferentes.
-    return resolve(fileURLToPath(target)).toLowerCase() === resolve(indexPath).toLowerCase()
+    // So o Windows ignora maiusculas; no Linux, outra caixa e outro arquivo.
+    const key = (path: string) =>
+      platform === 'win32' ? resolve(path).toLowerCase() : resolve(path)
+    return key(fileURLToPath(target)) === key(indexPath)
   } catch {
     return false
   }

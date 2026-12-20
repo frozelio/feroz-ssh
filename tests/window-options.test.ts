@@ -37,6 +37,13 @@ describe('isAllowedNavigation', () => {
     expect(isAllowedNavigation(`${dev}/x`, index, dev)).toBe(true)
   })
 
+  it('so ignora maiusculas no Windows', () => {
+    const upper = pathToFileURL(index.toUpperCase()).href
+    expect(isAllowedNavigation(upper, index, undefined, 'win32')).toBe(true)
+    expect(isAllowedNavigation(upper, index, undefined, 'linux')).toBe(false)
+    expect(isAllowedNavigation(page, index, undefined, 'linux')).toBe(true)
+  })
+
   it('recusa sites externos, outros arquivos e enderecos parecidos', () => {
     for (const url of [
       'https://exemplo.com',

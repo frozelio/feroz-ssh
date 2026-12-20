@@ -211,7 +211,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [ ] **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
 
 ### Fase L2: Interface, fontes e atalhos
-- [ ] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
+- [x] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
+  - Feito em 2026-12-20 e conferido pelo usuario: no Linux, fontes do sistema (lista propria no terminal) e dicas com o tema do app; Windows sem mudanca visual. Arrastar, atalhos e colar com o botao do meio ok. Caminho da pagina diferencia maiusculas fora do Windows
 
 ### Fase L3: Empacotamento e documentação
 - [ ] **T29 Empacotamento Linux (`AppImage` e `.deb`)** - configurar seção `linux` em `electron-builder.yml`, adicionar script `dist:linux` em `package.json`, e documentar instalação/SHA-256 no Linux em `docs/GUIA.md`, `docs/GUIDE.en.md` e `docs/TECNICO.md`
