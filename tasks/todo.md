@@ -221,7 +221,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] Cancelamento feito no primeiro evento `active` nao interrompia a transferencia (teste falhava no Linux)
 - [x] Envio por SFTP deixava o arquivo remoto com permissao 666; agora vale o padrao do servidor
 - [x] Falha na origem ou recusa do servidor nao apaga nem trunca mais um destino que ja existia
-- [ ] Gerar e testar o instalador no Windows (ver "Proximo passo: no Windows")
+- [x] Gerar e testar o instalador no Windows (ver "Proximo passo: no Windows")
 
 ## Proximo passo: no Windows
 
@@ -231,11 +231,12 @@ Estado: a correcao das transferencias (`src/main/ssh/sftp-copy.ts` e `sftp-trans
 
 - [x] `git switch linux-0.3.0`, `git pull`, `npm ci`
 - [x] `npm test`, `npm run typecheck`, `npm run lint` (atencao aos testes de transferencia: apagar arquivo parcial aberto falha no Windows)
-- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.2.2-instalador.exe` por cima
-- [ ] Usuario testa: login por Pageant (T26 mexeu no agente), download e envio de arquivo grande (velocidade), cancelar no meio sem sobrar arquivo parcial
+- [x] `npm run dist` e o usuario instala `dist/feroz-ssh-0.2.2-instalador.exe` por cima
+- [x] Usuario testa: login por Pageant (T26 mexeu no agente), download e envio de arquivo grande (velocidade), cancelar no meio sem sobrar arquivo parcial
 - [x] Se passar: perguntar antes de levar para o `main` e publicar a release 0.2.2 com o SHA-256 novo
-  - Publicada a pedido do usuario em 2026-12-19; os testes manuais no Windows (item acima) nao foram registrados
-- [ ] Lembrar o usuario: arquivos enviados por SFTP em versoes anteriores podem ter ficado com permissao 666 no servidor
+  - Publicada a pedido do usuario em 2026-12-19
+  - Depois da publicacao, o usuario confirmou no Windows: login, download, cancelamento, envio e permissoes do arquivo enviado ok
+- [x] Lembrar o usuario: arquivos enviados por SFTP em versoes anteriores podem ter ficado com permissao 666 no servidor
 
 Depois, de volta ao Linux: T27 (avisar tambem sobre as funcoes obsoletas do `safeStorage`), T28 e T29. Faltam testar no Linux o login por chave e por `ssh-agent`. Ate a T27, nao salvar senhas no Linux.
 
