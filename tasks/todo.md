@@ -282,8 +282,5 @@ Depois da 0.3.0: T27b (`safeStorage` assincrono).
   - Mostrar quais trazem senha; avisar quando a atualizacao mudar servidor, usuario ou metodo (a senha salva e descartada)
   - Botao com a contagem ("Importar 3 conexoes") e resumo no final (adicionadas, atualizadas, ignoradas)
   - Textos em `pt-BR` e `en`; testes
-
-### Ideias (sem decisao de fazer)
-
-- Ler chave `.ppk` atual do PuTTY (hoje so versao 2, RSA ou DSA)
-- Avisar quando houver versao nova, com link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)
+- [ ] **T32 Ler chave `.ppk` atual do PuTTY** - suporte a versao 3 (hoje so versao 2, RSA ou DSA)
+- [ ] **T33 Avisar quando houver versao nova** - link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)
