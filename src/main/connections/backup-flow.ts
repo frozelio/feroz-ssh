@@ -2,7 +2,7 @@
  * Exportar e importar backup pela tela. O arquivo lido e os segredos ficam so aqui no main; o
  * renderer recebe uma previa, e nada e gravado antes de `apply`.
  */
-import { statSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { t } from '@shared/i18n'
 import type { BackupOpenResult, BackupSaveResult, ConnectionsResult } from '@shared/connections'
 import { getLocale } from '../locale'
@@ -32,9 +32,15 @@ export class BackupFlow {
     const path = await this.pickers.save()
     if (path === null) return { ok: false, canceled: true }
     try {
-      writeFileSync(path, built.text, 'utf8')
+      writeFileSync(path, built.text, { encoding: 'utf8', mode: 0o600 })
     } catch {
       return { ok: false, error: t(getLocale(), 'backup.writeError') }
+    }
+    // `mode` so vale para arquivo novo; ao sobrescrever, restringe o que ja existia.
+    try {
+      chmodSync(path, 0o600)
+    } catch {
+      // sistema de arquivos sem permissoes (ex.: pendrive FAT): o backup ja foi gravado
     }
     return { ok: true, path }
   }

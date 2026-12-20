@@ -204,7 +204,11 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 ### Fase L1: Processo principal no Linux
 - [x] **T26 Agente SSH no Linux (`SSH_AUTH_SOCK`)** - adaptar `src/main/ssh/agent.ts` para usar `process.env.SSH_AUTH_SOCK` fora do Windows e ajustar mensagens `ssh.agent.*` (`src/shared/i18n.ts`) para não citar Pageant no Linux + testes
-- [ ] **T27 Cofre de segredos e diálogos no Linux** - validar `src/main/connections/electron-cipher.ts` (`safeStorage` com `libsecret`/KWallet e aviso claro quando indisponível), conferir `quit-guard.ts` e seletores nativos no Linux
+- [x] **T27 Cofre de segredos e diálogos no Linux** - validar `safeStorage` com `libsecret`/KWallet e aviso claro quando indisponível, conferir `quit-guard.ts` e seletores nativos no Linux
+  - Feito no codigo (2026-12-20), com testes: sem chaveiro (`basic_text`) nao salva senha e avisa; textos sem citar Windows; avisos de caminho de chave do Windows e de chave com permissao aberta (ao salvar e ao importar; nada e alterado); backup exportado com permissao 600
+  - Medido no Linux Mint (Cinnamon): o Electron usa `gnome_libsecret`
+  - Conferido no app pelo usuario (2026-12-20): senha salva apos reabrir, confirmacao ao fechar, backup com permissao 600 e importacao. Login por chave no Linux ainda nao testado (sem chave nesta maquina)
+- [ ] **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
 
 ### Fase L2: Interface, fontes e atalhos
 - [ ] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
@@ -238,5 +242,5 @@ Estado: a correcao das transferencias (`src/main/ssh/sftp-copy.ts` e `sftp-trans
   - Depois da publicacao, o usuario confirmou no Windows: login, download, cancelamento, envio e permissoes do arquivo enviado ok
 - [x] Lembrar o usuario: arquivos enviados por SFTP em versoes anteriores podem ter ficado com permissao 666 no servidor
 
-Depois, de volta ao Linux: T27 (avisar tambem sobre as funcoes obsoletas do `safeStorage`), T28 e T29. Faltam testar no Linux o login por chave e por `ssh-agent`. Ate a T27, nao salvar senhas no Linux.
+Depois, de volta ao Linux: T27, T28 e T29. Faltam testar no Linux o login por chave e por `ssh-agent`.
 

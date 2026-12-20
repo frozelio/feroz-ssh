@@ -521,7 +521,12 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   <p className="hint">
                     {t(
                       locale,
-                      encryptionAvailable ? 'connect.encryptionOn' : 'connect.encryptionOff',
+                      encryptionAvailable
+                        ? 'connect.encryptionOn'
+                        : platformKey(
+                            'connect.encryptionOff',
+                            window.feroz?.app.platform ?? 'win32',
+                          ),
                     )}
                   </p>
                 )}

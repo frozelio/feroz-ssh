@@ -121,7 +121,7 @@ describe('salvar com senha', () => {
     cipher.available = false
     const svc = open()
     const r = good(svc.saveConnection(base({ secrets: { password: SECRET } })))
-    expect(r.warning).toMatch(/não permitiu cifrar/)
+    expect(r.warning).toMatch(/não permitiu cifrar|chaveiro do sistema/)
     expect(r.snapshot.encryptionAvailable).toBe(false)
     expect(r.snapshot.connections[0]?.hasPassword).toBe(false)
     expect(everythingOnDisk()).not.toContain(SECRET)

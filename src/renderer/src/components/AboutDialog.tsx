@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '@shared/i18n'
+import { platformKey, t } from '@shared/i18n'
 import { REPOSITORY_URL } from '@shared/ipc'
 import { useLocale } from '../locale'
 import { Modal } from './Modal'
@@ -17,7 +17,7 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
       <p className="about">
         <strong>feroz-ssh</strong> {version && t(locale, 'about.version', { version })}
         <br />
-        {t(locale, 'about.tagline')}
+        {t(locale, platformKey('about.tagline', window.feroz?.app.platform ?? 'win32'))}
       </p>
       <p className="about">
         {t(locale, 'about.author')}

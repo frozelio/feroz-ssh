@@ -82,7 +82,7 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
 
         <h3>{t(locale, 'help.backupTitle')}</h3>
         <p>
-          {t(locale, 'help.backupP1')}
+          {t(locale, platformKey('help.backupP1', window.feroz?.app.platform ?? 'win32'))}
           <b>{t(locale, 'help.backupBold')}</b>
           {t(locale, 'help.backupP2')}
         </p>

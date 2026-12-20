@@ -93,6 +93,10 @@ const ptBR = {
   'connections.notFound': 'Conexão não encontrada.',
   'connections.importedPartialSecrets':
     'As conexões foram importadas, mas algumas senhas não puderam ser salvas neste computador.',
+  'connections.windowsKeyPaths':
+    'Estas conexões usam um caminho de chave do Windows; edite e escolha o arquivo neste computador: {names}.',
+  'connections.keyOpenPermissions':
+    'Outros usuários deste computador têm acesso à chave privada de: {names}. Restrinja com chmod 600.',
   'connections.secretMissing':
     'Esta conexão não tem senha salva neste computador. Informe a senha para conectar.',
   'store.folderNotFound': 'Pasta não encontrada.',
@@ -120,6 +124,8 @@ const ptBR = {
     'Algumas pastas ou conexões apontavam para pastas que não existem e foram movidas para o início da lista.',
   'vault.cipherUnavailable':
     'O Windows não permitiu cifrar a senha neste computador, então ela não foi salva.',
+  'vault.cipherUnavailable.unix':
+    'Não há um chaveiro do sistema (GNOME Keyring ou KWallet) para cifrar a senha, então ela não foi salva.',
   'vault.readOnlyNewer':
     'As senhas salvas são de uma versão mais nova do feroz-ssh e não podem ser alteradas por esta.',
   'vault.readOnlyReadError': 'Não foi possível ler o arquivo de senhas salvas.',
@@ -273,6 +279,8 @@ const ptBR = {
   'connect.notes': 'Anotações',
   'connect.encryptionOn': 'Ao salvar, a senha digitada fica cifrada neste computador.',
   'connect.encryptionOff': 'Este computador não permite cifrar senhas: ela não será salva.',
+  'connect.encryptionOff.unix':
+    'Sem um chaveiro do sistema (GNOME Keyring ou KWallet), a senha não será salva.',
   'connect.hostKeyNewTitle': 'Primeira conexão com este servidor',
   'connect.hostKeyNewBefore': 'Você ainda não confiou em ',
   'connect.hostKeyNewAfter':
@@ -298,6 +306,7 @@ const ptBR = {
   'about.title': 'Sobre',
   'about.version': 'versão {version}',
   'about.tagline': 'Cliente SSH para Windows',
+  'about.tagline.unix': 'Cliente SSH para Linux',
   'about.author': 'Desenvolvido por feroz',
   'about.license': 'Licença GPL-2.0-only',
   'about.openGithub': 'Abrir no GitHub',
@@ -338,6 +347,8 @@ const ptBR = {
   'help.backupTitle': 'Backup',
   'help.backupP1':
     'As senhas salvas só abrem neste usuário do Windows. Para trocar de computador, use o botão de backup no alto da barra lateral e defina uma ',
+  'help.backupP1.unix':
+    'As senhas salvas só abrem neste usuário deste computador. Para trocar de computador, use o botão de backup no alto da barra lateral e defina uma ',
   'help.backupBold': 'senha de backup',
   'help.backupP2':
     ': sem ela, as senhas não vão no arquivo. Arquivos de chave privada não vão junto.',
@@ -506,6 +517,10 @@ const en: Record<TranslationKey, string> = {
   'connections.notFound': 'Connection not found.',
   'connections.importedPartialSecrets':
     'Connections were imported, but some passwords could not be saved on this computer.',
+  'connections.windowsKeyPaths':
+    'These connections use a Windows key path; edit them and pick the file on this computer: {names}.',
+  'connections.keyOpenPermissions':
+    'Other users on this computer can access the private key of: {names}. Restrict it with chmod 600.',
   'connections.secretMissing':
     'This connection has no saved password on this computer. Enter the password to connect.',
   'store.folderNotFound': 'Folder not found.',
@@ -533,6 +548,8 @@ const en: Record<TranslationKey, string> = {
     'Some folders or connections pointed to missing folders and were moved to the top of the list.',
   'vault.cipherUnavailable':
     'Windows did not allow encrypting the password on this computer, so it was not saved.',
+  'vault.cipherUnavailable.unix':
+    'No system keyring (GNOME Keyring or KWallet) is available to encrypt the password, so it was not saved.',
   'vault.readOnlyNewer':
     'Saved passwords are from a newer version of feroz-ssh and cannot be modified by this one.',
   'vault.readOnlyReadError': 'Could not read the saved passwords file.',
@@ -684,6 +701,8 @@ const en: Record<TranslationKey, string> = {
   'connect.encryptionOn': 'When saved, the entered password is encrypted on this computer.',
   'connect.encryptionOff':
     'This computer does not support password encryption: it will not be saved.',
+  'connect.encryptionOff.unix':
+    'Without a system keyring (GNOME Keyring or KWallet), the password will not be saved.',
   'connect.hostKeyNewTitle': 'First connection to this server',
   'connect.hostKeyNewBefore': 'You have not trusted ',
   'connect.hostKeyNewAfter':
@@ -708,6 +727,7 @@ const en: Record<TranslationKey, string> = {
   'about.title': 'About',
   'about.version': 'version {version}',
   'about.tagline': 'SSH client for Windows',
+  'about.tagline.unix': 'SSH client for Linux',
   'about.author': 'Developed by feroz',
   'about.license': 'GPL-2.0-only License',
   'about.openGithub': 'Open on GitHub',
@@ -747,6 +767,8 @@ const en: Record<TranslationKey, string> = {
   'help.backupTitle': 'Backup',
   'help.backupP1':
     'Saved passwords only open in this Windows user account. To move to another computer, use the backup button at the top of the sidebar and set a ',
+  'help.backupP1.unix':
+    'Saved passwords only open for this user on this computer. To move to another computer, use the backup button at the top of the sidebar and set a ',
   'help.backupBold': 'backup password',
   'help.backupP2':
     ': without it, passwords are not included in the file. Private key files are not included.',

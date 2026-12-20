@@ -1,4 +1,4 @@
-import { t } from '@shared/i18n'
+import { platformKey, t } from '@shared/i18n'
 import type { SecretPatch } from '@shared/connections'
 import { isValidId } from '@shared/ssh'
 import { loadJsonFile, saveJsonFile, type ParseOutcome } from '../json-file'
@@ -122,7 +122,9 @@ export class SecretVault {
       }
       if (this.readOnly) throw new SecretsUnavailableError(this.readOnly)
       if (!this.cipher.isAvailable()) {
-        throw new SecretsUnavailableError(t(getLocale(), 'vault.cipherUnavailable'))
+        throw new SecretsUnavailableError(
+          t(getLocale(), platformKey('vault.cipherUnavailable', process.platform)),
+        )
       }
       entry[field] = this.cipher.encrypt(value).toString('base64')
       nextReadable[field] = true

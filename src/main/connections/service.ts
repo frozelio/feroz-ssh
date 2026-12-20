@@ -1,5 +1,8 @@
+import { statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import type {
   ConnectionInput,
+  ConnectionRecord,
   ConnectionsResult,
   ConnectionsSnapshot,
   DeleteFolderRequest,
@@ -10,12 +13,31 @@ import type {
 import { t } from '@shared/i18n'
 import type { ConnectErrorCode, ConnectRequest } from '@shared/ssh'
 import { getLocale } from '../locale'
+import { expandHome } from '../ssh/auth'
 import { BACKUP_PASSWORD_MIN, createBackup, type BackupData, type BackupSecret } from './backup'
 import { ConnectionStore, StoreError } from './store'
 import { SecretVault, SecretsUnavailableError } from './vault'
 
 export type BuildRequestResult =
   { ok: true; request: ConnectRequest } | { ok: false; error: string; code?: ConnectErrorCode }
+
+function joinWarnings(...parts: (string | undefined)[]): string | undefined {
+  return parts.filter(Boolean).join(' ') || undefined
+}
+
+/** `C:\\...`, `\\\\servidor\\...` ou `~\\...`: caminhos que so existem no Windows. */
+function isWindowsPath(path: string): boolean {
+  return /^([a-z]:[\\/]|\\\\|~\\)/i.test(path)
+}
+
+/** Algum bit de grupo ou de outros. Arquivo ausente ou ilegivel aparece ao conectar. */
+function isOpenToOthers(path: string): boolean {
+  try {
+    return (statSync(path).mode & 0o077) !== 0
+  } catch {
+    return false
+  }
+}
 
 /**
  * Junta o arquivo de conexoes (sem segredos) e o cofre de senhas. E o unico lugar que sabe usar
@@ -27,6 +49,7 @@ export class ConnectionService {
   constructor(
     private readonly store: ConnectionStore,
     private readonly vault: SecretVault,
+    private readonly platform: string = process.platform,
   ) {}
 
   list(): ConnectionsResult {
@@ -56,6 +79,7 @@ export class ConnectionService {
               })
             : t(locale, 'connections.savedWithoutSecret')
       }
+      warning = joinWarnings(warning, this.keyWarnings([record]))
       return { ok: true, snapshot: this.snapshot(), id: record.id, ...(warning ? { warning } : {}) }
     } catch (err) {
       return this.fail(err)
@@ -133,7 +157,10 @@ export class ConnectionService {
           failed++
         }
       }
-      const warning = failed > 0 ? t(getLocale(), 'connections.importedPartialSecrets') : undefined
+      const warning = joinWarnings(
+        failed > 0 ? t(getLocale(), 'connections.importedPartialSecrets') : undefined,
+        this.keyWarnings(data.connections),
+      )
       return { ok: true, snapshot: this.snapshot(), ...(warning ? { warning } : {}) }
     } catch (err) {
       return this.fail(err)
@@ -177,6 +204,29 @@ export class ConnectionService {
       case 'agent':
         return { ok: true, request: { ...base, auth: { method: 'agent' } } }
     }
+  }
+
+  /** Fora do Windows: avisa sobre chaves que nao vao servir ou que estao expostas. Nada e alterado. */
+  private keyWarnings(connections: readonly Pick<ConnectionRecord, 'name' | 'auth'>[]): string {
+    if (this.platform === 'win32') return ''
+    const windowsPaths: string[] = []
+    const openKeys: string[] = []
+    for (const { name, auth } of connections) {
+      if (auth.method !== 'key') continue
+      if (isWindowsPath(auth.keyPath)) windowsPaths.push(name)
+      else if (isOpenToOthers(expandHome(auth.keyPath, homedir()))) openKeys.push(name)
+    }
+    const locale = getLocale()
+    return [
+      windowsPaths.length > 0
+        ? t(locale, 'connections.windowsKeyPaths', { names: windowsPaths.join(', ') })
+        : '',
+      openKeys.length > 0
+        ? t(locale, 'connections.keyOpenPermissions', { names: openKeys.join(', ') })
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
   }
 
   private snapshot(): ConnectionsSnapshot {

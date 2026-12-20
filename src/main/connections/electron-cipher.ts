@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron'
-import type { SecretCipher } from './vault'
+import { createCipher } from './cipher'
 
 /**
  * Cria a chave de cifra do Electron ja na abertura do app. Ele so a grava em disco (no arquivo
@@ -14,9 +14,4 @@ export function warmUpCipher(): void {
   }
 }
 
-/** Cifra do sistema: no Windows, a DPAPI (so o mesmo usuario, neste computador, consegue decifrar). */
-export const electronCipher: SecretCipher = {
-  isAvailable: () => safeStorage.isEncryptionAvailable(),
-  encrypt: (plain) => safeStorage.encryptString(plain),
-  decrypt: (data) => safeStorage.decryptString(data),
-}
+export const electronCipher = createCipher(safeStorage, process.platform)
