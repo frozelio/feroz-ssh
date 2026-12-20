@@ -258,11 +258,11 @@ A 0.3.0 traz o suporte a Linux (T26 a T29), testado pelo usuario no Linux Mint. 
 
 **No Windows:**
 
-- [ ] `git fetch`, `git switch linux-0.3.0`, `git pull`, `npm ci`
-- [ ] `npm test`, `npm run typecheck`, `npm run lint`
-- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.0-instalador.exe` por cima
-- [ ] Usuario testa: senhas ja salvas continuam abrindo, login por Pageant, SFTP, backup (exportar e importar), fontes e listas como antes
-- [ ] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.0` e a release com o instalador e o SHA-256
+- [x] `git fetch`, `git switch linux-0.3.0`, `git pull`, `npm ci`
+- [x] `npm test`, `npm run typecheck`, `npm run lint`
+- [x] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.0-instalador.exe` por cima
+- [x] Usuario testa: senhas ja salvas continuam abrindo, login por Pageant, SFTP, backup (exportar e importar), fontes e listas como antes
+- [x] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.0` e a release com o instalador e o SHA-256
 
 **Depois, de volta ao Linux:**
 
