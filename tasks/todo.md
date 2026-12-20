@@ -214,3 +214,11 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 
 ### Checkpoint Linux (após T29)
 - [ ] Testar `AppImage` e `.deb` em Linux real: login (senha, chave e `ssh-agent`), cofre de senhas, SFTP/SCP e restauração de backup
+
+## Ajustes da 0.2.2 (uso real no Linux)
+
+- [x] SFTP lento: 255 MB levavam 6 min no app e 26 s no `scp`. Envio e download agora mantem varios pedidos em paralelo; confirmado no uso real
+- [x] Cancelamento feito no primeiro evento `active` nao interrompia a transferencia (teste falhava no Linux)
+- [x] Envio por SFTP deixava o arquivo remoto com permissao 666; agora vale o padrao do servidor
+- [x] Falha na origem ou recusa do servidor nao apaga nem trunca mais um destino que ja existia
+- [ ] Gerar o instalador no Windows (`npm run dist`) e testar transferencia e login por Pageant

@@ -4,7 +4,7 @@ O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pasta
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.2.1-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
+1. Execute `feroz-ssh-0.2.2-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -17,13 +17,13 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 3. Rode o comando, com o nome do arquivo que você recebeu:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash
 ```
 
 4. Compare com o valor recebido. Maiúsculas e minúsculas não fazem diferença. Para não comparar no olho, troque `COLE_AQUI` pelo valor recebido; a resposta deve ser `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.1-instalador.exe).Hash -eq 'COLE_AQUI'
+(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash -eq 'COLE_AQUI'
 ```
 
 **Se for diferente (`False`), não instale.** Apague o arquivo e peça de novo.

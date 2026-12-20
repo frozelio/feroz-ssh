@@ -13,7 +13,7 @@ SSH client for Windows, with connections organized in folders and one terminal p
 - Single-file backup
 - Light and dark themes (plus English and Brazilian Portuguese UI)
 
-Current version: **0.2.1** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
+Current version: **0.2.2** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
 
 ## Install
 

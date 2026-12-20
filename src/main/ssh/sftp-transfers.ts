@@ -11,6 +11,7 @@ import type {
 } from '@shared/sftp'
 import { getLocale } from '../locale'
 import type { ScpService } from './scp-service'
+import { copyParallel } from './sftp-copy'
 import { translateSftpError, type SftpService } from './sftp-service'
 
 export interface SftpTransferQueueOptions {
@@ -33,26 +34,20 @@ interface TransferJob {
   abortActive?: () => void
 }
 
-function closeStream(stream: {
-  closed?: boolean
-  destroy: () => void
-  once: (ev: 'close', cb: () => void) => unknown
-}): Promise<void> {
-  return new Promise((resolve) => {
-    if (stream.closed) {
-      resolve()
-      return
-    }
-    let done = false
-    const finish = (): void => {
-      if (done) return
-      done = true
-      resolve()
-    }
-    stream.once('close', finish)
-    stream.destroy()
-    // Fallback caso o stream nao emita close apos destroy
-    setTimeout(finish, 50)
+interface CopySteps {
+  copy: (isCancelled: () => boolean, onBytes: (bytes: number) => void) => Promise<void>
+  /** Fecha os arquivos depois de uma copia completa. */
+  close: () => Promise<void>
+  /** Fecha e apaga o destino incompleto. */
+  discard: () => Promise<void>
+  errorMessage: (error: unknown) => string
+}
+
+class LocalFileError extends Error {}
+
+function closeRemote(sftp: SFTPWrapper, handle: Buffer): Promise<void> {
+  return new Promise((resolve, reject) => {
+    sftp.close(handle, (err) => (err ? reject(err) : resolve()))
   })
 }
 
@@ -253,89 +248,63 @@ export class SftpTransferQueue {
   }
 
   private async runUpload(job: TransferJob, sftp: SFTPWrapper, locale: Locale): Promise<void> {
-    let total = 0
+    const localError = t(locale, 'sftp.error.localRead')
+    let local: fs.promises.FileHandle | undefined
+    let total: number
     try {
       const st = await fs.promises.stat(job.localPath)
       if (!st.isFile()) {
-        this.emit(job, 'error', 0, 0, t(locale, 'sftp.error.localRead'))
+        this.emit(job, 'error', 0, 0, localError)
         return
       }
       total = st.size
+      local = await fs.promises.open(job.localPath, 'r')
     } catch {
-      this.emit(job, 'error', 0, 0, t(locale, 'sftp.error.localRead'))
+      this.emit(job, 'error', 0, 0, localError)
       return
     }
+    const source = local
+    let remote: Buffer | undefined
 
-    if (job.cancelled) {
-      this.emit(job, 'cancelled', 0, total)
-      return
-    }
-
-    this.emit(job, 'active', 0, total)
-
-    const rs = fs.createReadStream(job.localPath)
-    const ws = sftp.createWriteStream(job.remotePath)
-    let transferred = 0
-    let lastEmit = Date.now()
-    let settled = false
-
-    const result = await new Promise<'done' | 'cancelled' | { error: string }>((resolve) => {
-      const finish = (outcome: 'done' | 'cancelled' | { error: string }): void => {
-        if (settled) return
-        settled = true
-        job.abortActive = undefined
-        resolve(outcome)
-      }
-
-      job.abortActive = () => {
-        rs.destroy()
-        ws.destroy()
-        finish('cancelled')
-      }
-
-      rs.on('data', (chunk: Buffer | string) => {
-        if (settled) return
-        transferred += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length
-        const now = Date.now()
-        if (now - lastEmit >= this.progressIntervalMs) {
-          lastEmit = now
-          this.emit(job, 'active', transferred, total)
-        }
-      })
-
-      rs.on('error', () => {
-        ws.destroy()
-        finish({ error: t(locale, 'sftp.error.localRead') })
-      })
-
-      ws.on('error', (err: unknown) => {
-        rs.destroy()
-        finish({ error: translateSftpError(err, locale).error })
-      })
-
-      ws.on('close', () => {
-        if (job.cancelled) finish('cancelled')
-        else finish('done')
-      })
-
-      rs.pipe(ws)
+    await this.runCopy(job, total, {
+      copy: async (isCancelled, onBytes) => {
+        const handle = await new Promise<Buffer>((resolve, reject) => {
+          sftp.open(job.remotePath, 'w', (err, h) => (err ? reject(err) : resolve(h)))
+        })
+        remote = handle
+        await copyParallel({
+          total,
+          isCancelled,
+          onBytes,
+          read: async (buffer, offset, length, position) => {
+            try {
+              return (await source.read(buffer, offset, length, position)).bytesRead
+            } catch {
+              throw new LocalFileError()
+            }
+          },
+          write: (buffer, offset, length, position) =>
+            new Promise((resolve, reject) => {
+              sftp.write(handle, buffer, offset, length, position, (err) =>
+                err ? reject(err) : resolve(),
+              )
+            }),
+        })
+      },
+      close: async () => {
+        await source.close()
+        if (remote) await closeRemote(sftp, remote)
+      },
+      // So apaga o destino se esta transferencia chegou a abri-lo
+      discard: async () => {
+        await source.close().catch(() => undefined)
+        if (!remote) return
+        await closeRemote(sftp, remote).catch(() => undefined)
+        await new Promise<void>((resolve) => sftp.unlink(job.remotePath, () => resolve()))
+      },
+      errorMessage: (err) =>
+        err instanceof LocalFileError ? localError : translateSftpError(err, locale).error,
     })
-
-    if (result === 'done') {
-      this.emit(job, 'done', total, total)
-      return
-    }
-
-    // Limpar arquivo parcial remoto em cancelamento ou erro
-    await closeStream(rs)
-    await closeStream(ws)
-    await new Promise<void>((resolve) => sftp.unlink(job.remotePath, () => resolve()))
-
-    if (result === 'cancelled') {
-      this.emit(job, 'cancelled', transferred, total)
-    } else {
-      this.emit(job, 'error', transferred, total, result.error)
-    }
   }
 
   private async runDownload(job: TransferJob, sftp: SFTPWrapper, locale: Locale): Promise<void> {
@@ -354,75 +323,116 @@ export class SftpTransferQueue {
       return
     }
 
+    let remote: Buffer | undefined
+    let local: fs.promises.FileHandle | undefined
+
+    await this.runCopy(job, total, {
+      // O remoto abre primeiro: uma recusa do servidor nao pode truncar um arquivo local
+      copy: async (isCancelled, onBytes) => {
+        const handle = await new Promise<Buffer>((resolve, reject) => {
+          sftp.open(job.remotePath, 'r', (err, h) => (err ? reject(err) : resolve(h)))
+        })
+        remote = handle
+        if (isCancelled()) return
+        const target = await fs.promises.open(job.localPath, 'w').catch(() => {
+          throw new LocalFileError()
+        })
+        local = target
+        await copyParallel({
+          total,
+          isCancelled,
+          onBytes,
+          read: (buffer, offset, length, position) =>
+            new Promise((resolve, reject) => {
+              sftp.read(handle, buffer, offset, length, position, (err, bytes) =>
+                err ? reject(err) : resolve(bytes),
+              )
+            }),
+          write: async (buffer, offset, length, position) => {
+            try {
+              let written = 0
+              while (written < length) {
+                const res = await target.write(
+                  buffer,
+                  offset + written,
+                  length - written,
+                  position + written,
+                )
+                written += res.bytesWritten
+              }
+            } catch {
+              throw new LocalFileError()
+            }
+          },
+        })
+      },
+      close: async () => {
+        await local?.close().catch(() => {
+          throw new LocalFileError()
+        })
+        if (remote) await closeRemote(sftp, remote).catch(() => undefined)
+      },
+      discard: async () => {
+        if (remote) await closeRemote(sftp, remote).catch(() => undefined)
+        if (!local) return
+        // close espera as gravacoes em andamento, necessario para apagar no Windows
+        await local.close().catch(() => undefined)
+        await fs.promises.unlink(job.localPath).catch(() => undefined)
+      },
+      errorMessage: (err) =>
+        err instanceof LocalFileError
+          ? t(locale, 'sftp.error.localWrite')
+          : translateSftpError(err, locale).error,
+    })
+  }
+
+  /** Progresso, cancelamento e limpeza comuns a envio e download. */
+  private async runCopy(job: TransferJob, total: number, steps: CopySteps): Promise<void> {
     if (job.cancelled) {
+      await steps.discard()
       this.emit(job, 'cancelled', 0, total)
       return
     }
 
+    // abortActive precisa existir antes do primeiro evento: quem o recebe pode cancelar
+    const aborted = new Promise<void>((resolve) => {
+      job.abortActive = resolve
+    })
     this.emit(job, 'active', 0, total)
 
-    const rs = sftp.createReadStream(job.remotePath)
-    const ws = fs.createWriteStream(job.localPath)
     let transferred = 0
     let lastEmit = Date.now()
-    let settled = false
-
-    const result = await new Promise<'done' | 'cancelled' | { error: string }>((resolve) => {
-      const finish = (outcome: 'done' | 'cancelled' | { error: string }): void => {
-        if (settled) return
-        settled = true
-        job.abortActive = undefined
-        resolve(outcome)
+    let failure: { error: unknown } | undefined
+    const onBytes = (bytes: number): void => {
+      transferred += bytes
+      const now = Date.now()
+      if (now - lastEmit >= this.progressIntervalMs) {
+        lastEmit = now
+        this.emit(job, 'active', transferred, total)
       }
+    }
 
-      job.abortActive = () => {
-        rs.destroy()
-        ws.destroy()
-        finish('cancelled')
+    try {
+      if (!job.cancelled) {
+        await Promise.race([steps.copy(() => job.cancelled, onBytes), aborted])
       }
+      if (!job.cancelled) await steps.close()
+    } catch (error) {
+      failure = { error }
+    }
+    job.abortActive = undefined
 
-      rs.on('data', (chunk: Buffer | string) => {
-        if (settled) return
-        transferred += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length
-        const now = Date.now()
-        if (now - lastEmit >= this.progressIntervalMs) {
-          lastEmit = now
-          this.emit(job, 'active', transferred, total)
-        }
-      })
-
-      rs.on('error', (err: unknown) => {
-        ws.destroy()
-        finish({ error: translateSftpError(err, locale).error })
-      })
-
-      ws.on('error', () => {
-        rs.destroy()
-        finish({ error: t(locale, 'sftp.error.localWrite') })
-      })
-
-      ws.on('close', () => {
-        if (job.cancelled) finish('cancelled')
-        else finish('done')
-      })
-
-      rs.pipe(ws)
-    })
-
-    if (result === 'done') {
-      this.emit(job, 'done', total, total)
+    if (!job.cancelled && !failure) {
+      const size = Math.max(total, transferred)
+      this.emit(job, 'done', size, size)
       return
     }
 
-    // Fechar stream local antes de remover arquivo parcial no Windows
-    await closeStream(rs)
-    await closeStream(ws)
-    await fs.promises.unlink(job.localPath).catch(() => undefined)
-
-    if (result === 'cancelled') {
+    await steps.discard()
+    if (job.cancelled) {
       this.emit(job, 'cancelled', transferred, total)
     } else {
-      this.emit(job, 'error', transferred, total, result.error)
+      this.emit(job, 'error', transferred, total, steps.errorMessage(failure?.error))
     }
   }
 }

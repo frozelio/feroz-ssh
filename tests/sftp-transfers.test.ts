@@ -264,4 +264,61 @@ describe('SftpTransferQueue', () => {
       error: 'O servidor não oferece suporte a SFTP.',
     })
   })
+
+  async function setup(prefix: string) {
+    const remoteRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), `feroz-${prefix}-r-`))
+    const localRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), `feroz-${prefix}-l-`))
+    tempDirs.push(remoteRoot, localRoot)
+    const server = await startTestServer({ sftpRoot: remoteRoot })
+    servers.push(server)
+    const session = await openConnectedSession(server.port)
+    sessions.push(session)
+    const events: SftpTransferEvent[] = []
+    const queue = new SftpTransferQueue({
+      sessionId: prefix,
+      sftpService: new SftpService(session),
+      onEvent: (ev) => events.push(ev),
+    })
+    const run = async (direction: 'upload' | 'download', local: string, remote: string) => {
+      const res = queue.enqueue(direction, local, remote)
+      if (!res.ok) throw new Error('enqueue')
+      return waitForTerminalEvent(events, res.transferId, () => undefined)
+    }
+    return { remoteRoot, localRoot, run }
+  }
+
+  it.each([0, 1, 32 * 1024, 3 * 1024 * 1024 + 17])(
+    'mantem o conteudo de um arquivo de %i bytes nos dois sentidos',
+    async (size) => {
+      const { remoteRoot, localRoot, run } = await setup('tr-int')
+      // Conteudo que muda a cada posicao: um bloco fora do lugar aparece na comparacao
+      const payload = Buffer.alloc(size)
+      for (let i = 0; i + 4 <= size; i += 4) payload.writeUInt32LE(i, i)
+      const source = path.join(localRoot, 'src.bin')
+      const copy = path.join(localRoot, 'dst.bin')
+      await fs.promises.writeFile(source, payload)
+
+      expect((await run('upload', source, '/up.bin')).state).toBe('done')
+      expect((await run('download', copy, '/up.bin')).state).toBe('done')
+
+      const uploaded = await fs.promises.readFile(path.join(remoteRoot, 'up.bin'))
+      expect(uploaded.equals(payload)).toBe(true)
+      expect((await fs.promises.readFile(copy)).equals(payload)).toBe(true)
+    },
+    30_000,
+  )
+
+  it('nao apaga o destino que ja existia quando a origem falha', async () => {
+    const { remoteRoot, localRoot, run } = await setup('tr-keep')
+    const local = path.join(localRoot, 'keep.txt')
+    const remote = path.join(remoteRoot, 'keep.txt')
+    await fs.promises.writeFile(local, 'local')
+    await fs.promises.writeFile(remote, 'remoto')
+
+    expect((await run('download', local, '/nao-existe.txt')).state).toBe('error')
+    expect((await run('upload', path.join(localRoot, 'nada'), '/keep.txt')).state).toBe('error')
+
+    expect(await fs.promises.readFile(local, 'utf8')).toBe('local')
+    expect(await fs.promises.readFile(remote, 'utf8')).toBe('remoto')
+  })
 })
