@@ -272,3 +272,18 @@ A 0.3.0 traz o suporte a Linux (T26 a T29), testado pelo usuario no Linux Mint. 
   - Feito em 2026-12-20: pacotes e `.sha256` anexados a release; nao precisaram ser gerados de novo (so o `todo.md` mudou desde o build)
 
 Depois da 0.3.0: T27b (`safeStorage` assincrono).
+
+## Proximas melhorias (Windows e Linux)
+
+- [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
+  - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
+  - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso
+  - Criar so as pastas necessarias para as conexoes marcadas
+  - Mostrar quais trazem senha; avisar quando a atualizacao mudar servidor, usuario ou metodo (a senha salva e descartada)
+  - Botao com a contagem ("Importar 3 conexoes") e resumo no final (adicionadas, atualizadas, ignoradas)
+  - Textos em `pt-BR` e `en`; testes
+
+### Ideias (sem decisao de fazer)
+
+- Ler chave `.ppk` atual do PuTTY (hoje so versao 2, RSA ou DSA)
+- Avisar quando houver versao nova, com link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)
