@@ -1,3 +1,4 @@
+import { isPickerOpen } from '../picker'
 import { useEffect, type FormEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
 import { useLocale } from '../locale'
@@ -16,7 +17,7 @@ export function Modal({ title, onClose, onSubmit, children, wide }: ModalProps) 
   const locale = useLocale()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !isPickerOpen()) onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -28,7 +29,10 @@ export function Modal({ title, onClose, onSubmit, children, wide }: ModalProps) 
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => e.target === e.currentTarget && !isPickerOpen() && onClose()}
+    >
       <form
         className={wide ? 'modal wide' : 'modal'}
         role="dialog"

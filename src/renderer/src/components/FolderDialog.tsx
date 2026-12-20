@@ -1,3 +1,4 @@
+import { isPickerOpen } from '../picker'
 import { useEffect, useState, type FormEvent } from 'react'
 import { t } from '@shared/i18n'
 import { parseFolderInput, type Folder, type FolderInput } from '@shared/connections'
@@ -23,7 +24,7 @@ export function FolderDialog({ folder, folders, onSave, onClose }: FolderDialogP
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose()
+      if (e.key === 'Escape' && !busy && !isPickerOpen()) onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -50,7 +51,7 @@ export function FolderDialog({ folder, folders, onSave, onClose }: FolderDialogP
   return (
     <div
       className="modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && !isPickerOpen() && !busy && onClose()}
     >
       <form
         className="modal"

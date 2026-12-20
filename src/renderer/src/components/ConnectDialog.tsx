@@ -1,3 +1,4 @@
+import { isPickerOpen } from '../picker'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { platformKey, t, type TranslationKey } from '@shared/i18n'
 import type {
@@ -101,7 +102,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !locked) dismiss()
+      if (e.key === 'Escape' && !locked && !isPickerOpen()) dismiss()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -241,7 +242,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
   return (
     <div
       className="modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && !isPickerOpen() && !busy && onClose()}
     >
       <form
         className="modal"
