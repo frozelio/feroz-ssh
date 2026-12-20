@@ -30,6 +30,35 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 
 A conferência mostra que o arquivo é o mesmo que a pessoa enviou. Ela não substitui confiar em quem enviou.
 
+## Instalar no Linux
+
+Há dois pacotes para computadores de 64 bits (x86_64). Antes de usar, confira o arquivo:
+
+```bash
+sha256sum feroz-ssh-0.2.2-linux-amd64.deb
+```
+
+Compare o resultado com o SHA-256 recebido de quem enviou. **Se for diferente, não instale.**
+
+**Pacote `.deb`** (Debian, Ubuntu, Linux Mint). Instala no menu de aplicativos:
+
+```bash
+sudo apt install ./feroz-ssh-0.2.2-linux-amd64.deb
+```
+
+Para remover: `sudo apt remove feroz-ssh`. Suas conexões ficam em `~/.config/feroz-ssh`.
+
+**AppImage** (não instala; é um arquivo que se executa):
+
+```bash
+chmod +x feroz-ssh-0.2.2-linux-x86_64.AppImage
+./feroz-ssh-0.2.2-linux-x86_64.AppImage
+```
+
+Se aparecer erro sobre FUSE, instale `libfuse2` (no Ubuntu 24.04 ou mais novo, `libfuse2t64`).
+
+No Linux, as senhas só são salvas se houver um chaveiro do sistema (GNOME Keyring ou KWallet). Para entrar com agente, o app usa o `ssh-agent` (variável `SSH_AUTH_SOCK`).
+
 ## Atualizar
 
 O app não se atualiza sozinho. Para instalar uma versão nova, exporte um backup, feche o app e rode o instalador novo por cima. Suas conexões ficam. A versão instalada aparece em **Sobre**.

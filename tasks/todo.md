@@ -215,10 +215,14 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Feito em 2026-12-20 e conferido pelo usuario: no Linux, fontes do sistema (lista propria no terminal) dicas e caixas de escolha com o tema do app; Windows sem mudanca visual. Arrastar, atalhos e colar com o botao do meio ok. Caminho da pagina diferencia maiusculas fora do Windows
 
 ### Fase L3: Empacotamento e documentação
-- [ ] **T29 Empacotamento Linux (`AppImage` e `.deb`)** - configurar seção `linux` em `electron-builder.yml`, adicionar script `dist:linux` em `package.json`, e documentar instalação/SHA-256 no Linux em `docs/GUIA.md`, `docs/GUIDE.en.md` e `docs/TECNICO.md`
+- [x] **T29 Empacotamento Linux (`AppImage` e `.deb`)** - configurar seção `linux` em `electron-builder.yml`, adicionar script `dist:linux` em `package.json`, e documentar instalação/SHA-256 no Linux em `docs/GUIA.md`, `docs/GUIDE.en.md` e `docs/TECNICO.md`
+  - Feito em 2026-12-20: `npm run dist:linux` gera os dois pacotes; conteudo conferido (so `out`, `package.json` e dependencias de producao); AppImage abriu; guias e TECNICO atualizados
+  - Conferido pelo usuario no Linux Mint: `.deb` e AppImage; senha salva, agente e download ok; icone no menu aparece apos reiniciar o Cinnamon
 
 ### Checkpoint Linux (após T29)
 - [ ] Testar `AppImage` e `.deb` em Linux real: login (senha, chave e `ssh-agent`), cofre de senhas, SFTP/SCP e restauração de backup
+  - Pelos pacotes: senha salva, agente e SFTP. Em modo dev: chave e backup. SCP ainda nao testado no Linux
+  - Antes de publicar: subir para 0.3.0 (os pacotes de teste sairam como 0.2.2) e gerar tambem o instalador do Windows
 
 ## Ajustes da 0.2.2 (uso real no Linux)
 

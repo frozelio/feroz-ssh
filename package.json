@@ -1,7 +1,9 @@
 {
   "name": "feroz-ssh",
   "version": "0.2.2",
-  "description": "Cliente SSH moderno e limpo para Windows",
+  "description": "Cliente SSH moderno e limpo",
+  "homepage": "https://github.com/frozelio/feroz-ssh",
+  "desktopName": "feroz-ssh.desktop",
   "author": "feroz",
   "license": "GPL-2.0-only",
   "private": true,
@@ -15,7 +17,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dist": "electron-vite build && node scripts/third-party-notices.mjs && electron-builder --win --publish never"
+    "dist": "electron-vite build && node scripts/third-party-notices.mjs && electron-builder --win --publish never",
+    "dist:linux": "electron-vite build && node scripts/third-party-notices.mjs && electron-builder --linux --publish never"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

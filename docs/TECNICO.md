@@ -72,6 +72,16 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 - `SftpTransferQueue` (`src/main/ssh/sftp-transfers.ts`) gerencia a fila sequencial com progresso com throttling, cancelamento com remoção de arquivo parcial e fallback automático para SCP quando `protocol` é omitido e o SFTP não é suportado. A cópia SFTP (`sftp-copy.ts`) mantém 64 pedidos de 32 KiB em voo; um bloco por vez fica limitado pela latência da rede.
 - Os contratos e parsers ficam em `src/shared/sftp.ts`, os canais em `src/shared/ipc.ts` e o estado puro do painel em `src/renderer/src/sftp.ts`.
 
+## Pacotes do Linux
+
+`npm run dist:linux` (rodar no Linux) gera `AppImage` e `.deb` em `dist/`. Configurado na seção `linux` do `electron-builder.yml`.
+
+- A lista `files` da seção `linux` substitui a principal: precisa repetir `out/**` e `package.json`, senão o projeto inteiro vai no pacote.
+- `pagent.exe`, `cpu-features` e os módulos `.node` ficam de fora.
+- Para distribuir, calcular `sha256sum` de cada arquivo.
+- O `AppRun` do AppImage só acrescenta `--no-sandbox` se o sistema não permitir namespaces de usuário. O arquivo `.desktop` de dentro do AppImage traz essa opção sempre, o que vale para quem o integra ao menu por uma ferramenta.
+- No `.deb`, o `postinst` instala um perfil do AppArmor quando o sistema suporta.
+
 ## Antes de distribuir
 
 1. Ver se há versão nova do `electron` e do `ssh2` (`npm outdated`). Vale uma revisão por mês.
