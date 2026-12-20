@@ -220,8 +220,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Conferido pelo usuario no Linux Mint: `.deb` e AppImage; senha salva, agente e download ok; icone no menu aparece apos reiniciar o Cinnamon
 
 ### Checkpoint Linux (após T29)
-- [ ] Testar `AppImage` e `.deb` em Linux real: login (senha, chave e `ssh-agent`), cofre de senhas, SFTP/SCP e restauração de backup
-  - Pelos pacotes: senha salva, agente e SFTP. Em modo dev: chave e backup. SCP ainda nao testado no Linux
+- [x] Testar `AppImage` e `.deb` em Linux real: login (senha, chave e `ssh-agent`), cofre de senhas, SFTP/SCP e restauração de backup
+  - Pelos pacotes: senha salva, agente e SFTP. Em modo dev: chave e backup. SCP tambem ok (2026-12-20)
   - Antes de publicar: subir para 0.3.0 (os pacotes de teste sairam como 0.2.2) e gerar tambem o instalador do Windows
 
 ## Ajustes da 0.2.2 (uso real no Linux)
