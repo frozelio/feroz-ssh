@@ -221,4 +221,20 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
 - [x] Cancelamento feito no primeiro evento `active` nao interrompia a transferencia (teste falhava no Linux)
 - [x] Envio por SFTP deixava o arquivo remoto com permissao 666; agora vale o padrao do servidor
 - [x] Falha na origem ou recusa do servidor nao apaga nem trunca mais um destino que ja existia
-- [ ] Gerar o instalador no Windows (`npm run dist`) e testar transferencia e login por Pageant
+- [ ] Gerar e testar o instalador no Windows (ver "Proximo passo: no Windows")
+
+## Proximo passo: no Windows
+
+> Para o Claude na maquina Windows. Escrito no Linux em 2026-12-19. Branch `linux-0.3.0`, versao 0.2.2.
+
+Estado: a correcao das transferencias (`src/main/ssh/sftp-copy.ts` e `sftp-transfers.ts`) passou em `npm test`, `typecheck` e `lint` no Linux. No app em modo dev no Linux, o usuario confirmou download bem mais rapido e um envio que chegou com permissao 664. Nada da 0.2.2 foi testado no Windows.
+
+- [ ] `git switch linux-0.3.0`, `git pull`, `npm ci`
+- [ ] `npm test`, `npm run typecheck`, `npm run lint` (atencao aos testes de transferencia: apagar arquivo parcial aberto falha no Windows)
+- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.2.2-instalador.exe` por cima
+- [ ] Usuario testa: login por Pageant (T26 mexeu no agente), download e envio de arquivo grande (velocidade), cancelar no meio sem sobrar arquivo parcial
+- [ ] Se passar: perguntar antes de levar para o `main` e publicar a release 0.2.2 com o SHA-256 novo
+- [ ] Lembrar o usuario: arquivos enviados por SFTP em versoes anteriores podem ter ficado com permissao 666 no servidor
+
+Depois, de volta ao Linux: T27 (avisar tambem sobre as funcoes obsoletas do `safeStorage`), T28 e T29. Faltam testar no Linux o login por chave e por `ssh-agent`. Ate a T27, nao salvar senhas no Linux.
+
