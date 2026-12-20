@@ -209,6 +209,7 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Medido no Linux Mint (Cinnamon): o Electron usa `gnome_libsecret`
   - Conferido no app pelo usuario (2026-12-20): senha salva apos reabrir, confirmacao ao fechar, backup com permissao 600 e importacao. Login por chave (criada no Linux) e por `ssh-agent` tambem confirmados
 - [ ] **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
+  - Nao e urgente (hoje so gera avisos no modo dev), mas **conferir antes de subir a versao principal do Electron** (atual: 45): se as funcoes sincronas tiverem sido removidas, o app deixa de salvar e ler senhas
 
 ### Fase L2: Interface, fontes e atalhos
 - [x] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
