@@ -249,3 +249,24 @@ Estado: a correcao das transferencias (`src/main/ssh/sftp-copy.ts` e `sftp-trans
 
 Depois, de volta ao Linux: T27, T28 e T29. Login por chave e por `ssh-agent` confirmados no Linux em 2026-12-20.
 
+
+## Publicar a 0.3.0
+
+> Para o Claude na maquina Windows. Escrito no Linux em 2026-12-20. Branch `linux-0.3.0`.
+
+A 0.3.0 traz o suporte a Linux (T26 a T29), testado pelo usuario no Linux Mint. No Windows, mudou codigo compartilhado (cofre de senhas, backup, avisos ao salvar, dialogos): nada da 0.3.0 foi testado no Windows.
+
+**No Windows:**
+
+- [ ] `git fetch`, `git switch linux-0.3.0`, `git pull`, `npm ci`
+- [ ] `npm test`, `npm run typecheck`, `npm run lint`
+- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.0-instalador.exe` por cima
+- [ ] Usuario testa: senhas ja salvas continuam abrindo, login por Pageant, SFTP, backup (exportar e importar), fontes e listas como antes
+- [ ] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.0` e a release com o instalador e o SHA-256
+
+**Depois, de volta ao Linux:**
+
+- [ ] `git switch main`, `git pull`; se algum arquivo do app mudou no Windows, gerar os pacotes de novo (`npm run dist:linux`)
+- [ ] `gh release upload v0.3.0 dist/feroz-ssh-0.3.0-linux-*.AppImage dist/feroz-ssh-0.3.0-linux-*.deb` e acrescentar os `sha256sum` nas notas da release
+
+Depois da 0.3.0: T27b (`safeStorage` assincrono).

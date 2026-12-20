@@ -2,7 +2,7 @@
 
 [Read in English](README.en.md)
 
-Cliente SSH para Windows, com conexões organizadas em pastas e um terminal por aba.
+Cliente SSH para Windows e Linux, com conexões organizadas em pastas e um terminal por aba.
 
 - Login por senha, chave privada ou agente (Pageant e ssh-agent)
 - Confirmação da chave do servidor, com bloqueio se ela mudar
@@ -13,11 +13,13 @@ Cliente SSH para Windows, com conexões organizadas em pastas e um terminal por 
 - Backup em um único arquivo
 - Temas claro e escuro
 
-Versão atual: **0.2.2** (inclui terminal SSH, gerenciador de conexões, backup e transferência de arquivos via SFTP e SCP).
+Versão atual: **0.3.0** (inclui terminal SSH, gerenciador de conexões, backup e transferência de arquivos via SFTP e SCP).
 
 ## Instalar
 
-Execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, então o Windows pode mostrar um aviso. Antes, [confira o SHA-256 do arquivo](docs/GUIA.md#conferir-o-arquivo-antes-de-instalar). O passo a passo está no [guia do usuário](docs/GUIA.md).
+**Windows:** execute o `feroz-ssh-<versão>-instalador.exe`. O instalador não é assinado, então o Windows pode mostrar um aviso. Antes, [confira o SHA-256 do arquivo](docs/GUIA.md#conferir-o-arquivo-antes-de-instalar). O passo a passo está no [guia do usuário](docs/GUIA.md).
+
+**Linux (64 bits):** instale o `.deb` ou execute o `AppImage`, conforme o [guia](docs/GUIA.md#instalar-no-linux).
 
 ## Compilar do código
 
@@ -28,7 +30,7 @@ npm ci
 npm run dist
 ```
 
-O instalador sai em `dist/`. Para rodar sem instalar, use `npm run dev`. Detalhes na [documentação técnica](docs/TECNICO.md).
+O instalador sai em `dist/`. No Linux, use `npm run dist:linux` para gerar o `AppImage` e o `.deb`. Para rodar sem instalar, use `npm run dev`. Detalhes na [documentação técnica](docs/TECNICO.md).
 
 ## Contribuir e avisar de problemas
 

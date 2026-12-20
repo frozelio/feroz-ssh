@@ -1,10 +1,10 @@
 # feroz-ssh User Guide
 
-feroz-ssh is an SSH client for Windows: you organize your connections in folders and open each one in a terminal tab. It does not transfer files yet (SFTP or SCP).
+feroz-ssh is an SSH client for Windows and Linux: you organize your connections in folders and open each one in a terminal tab. It also transfers files over SFTP and SCP.
 
 ## Install
 
-1. Run `feroz-ssh-0.2.2-instalador.exe`. First, [check the file](#check-the-file-before-installing).
+1. Run `feroz-ssh-0.3.0-instalador.exe`. First, [check the file](#check-the-file-before-installing).
 2. The installer is not digitally signed, so Windows may show "Windows protected your PC". Only continue (**More info** → **Run anyway**) if the file came from a source you trust.
 3. Choose the folder if you want, and finish. Installation is for your user account only.
 
@@ -17,13 +17,13 @@ SHA-256 is the installer's "fingerprint". If the file is replaced or corrupted i
 3. Run the command using the filename you received:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.3.0-instalador.exe).Hash
 ```
 
 4. Compare it with the value you received. Uppercase and lowercase do not matter. To avoid comparing by eye, replace `PASTE_HERE` with the received value; the result should be `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash -eq 'PASTE_HERE'
+(Get-FileHash .\feroz-ssh-0.3.0-instalador.exe).Hash -eq 'PASTE_HERE'
 ```
 
 **If it is different (`False`), do not install.** Delete the file and ask for it again.
@@ -35,7 +35,7 @@ Checking the hash proves the file matches what the sender provided. It does not 
 There are two packages for 64-bit (x86_64) computers. Check the file before using it:
 
 ```bash
-sha256sum feroz-ssh-0.2.2-linux-amd64.deb
+sha256sum feroz-ssh-0.3.0-linux-amd64.deb
 ```
 
 Compare the result with the SHA-256 you got from the sender. **If it differs, do not install it.**
@@ -43,7 +43,7 @@ Compare the result with the SHA-256 you got from the sender. **If it differs, do
 **`.deb` package** (Debian, Ubuntu, Linux Mint). Adds the app to the applications menu:
 
 ```bash
-sudo apt install ./feroz-ssh-0.2.2-linux-amd64.deb
+sudo apt install ./feroz-ssh-0.3.0-linux-amd64.deb
 ```
 
 To remove it: `sudo apt remove feroz-ssh`. Your connections stay in `~/.config/feroz-ssh`.
@@ -51,8 +51,8 @@ To remove it: `sudo apt remove feroz-ssh`. Your connections stay in `~/.config/f
 **AppImage** (nothing to install; you run the file):
 
 ```bash
-chmod +x feroz-ssh-0.2.2-linux-x86_64.AppImage
-./feroz-ssh-0.2.2-linux-x86_64.AppImage
+chmod +x feroz-ssh-0.3.0-linux-x86_64.AppImage
+./feroz-ssh-0.3.0-linux-x86_64.AppImage
 ```
 
 If you get a FUSE error, install `libfuse2` (`libfuse2t64` on Ubuntu 24.04 or newer).
@@ -86,7 +86,7 @@ If **This server key has changed** appears later, the connection is blocked. Thi
 | ------------ | -------------------------------------------------------------- | ------------------------------------------------- |
 | **Password** | Standard username and password                                 | Password                                          |
 | **Key**      | You have a private key file (OpenSSH, PEM, or PuTTY `.ppk`)    | The file (**Browse…**) and its passphrase, if any |
-| **Agent**    | Your keys are already loaded in Pageant or Windows `ssh-agent` | Nothing                                           |
+| **Agent**    | Your keys are already loaded in Pageant or the system `ssh-agent` | Nothing                                           |
 
 If the server asks for a code (two-factor authentication, for example), the app displays the prompt during connection.
 
@@ -126,7 +126,7 @@ Right-clicking inside the terminal shows **Copy**, **Paste**, and **Select all**
 In a connected session, click **Files** on the terminal top bar to open the side panel:
 
 - **Browse:** double-click a folder to open it; type a remote path and press `Enter`; **Back**, **Forward**, **Up one level**, **Refresh**, and **Show hidden** are in the header.
-- **Actions:** **Upload** (or drag and drop files from Windows onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation). Rename, permissions, copy path, and delete are also in the right-click menu of each item.
+- **Actions:** **Upload** (or drag and drop files from your computer onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation). Rename, permissions, copy path, and delete are also in the right-click menu of each item.
 - **Transfer queue:** shows progress and protocol (**SFTP** or **SCP**), lets you cancel an active/queued transfer, and clear finished items.
 - **SCP-only servers:** if the server refuses SFTP, the panel explains that SCP cannot browse folders and lets you upload or download by entering the full remote path. You can also trigger direct SCP transfers via the **SCP** button.
 
@@ -141,7 +141,7 @@ On the bottom bar:
 
 ## Backup
 
-Saved passwords are tied to your Windows user account on this computer. **To move to another computer or reinstall Windows, make a backup.** Copying the data folder is not enough.
+Saved passwords are tied to your system user account on this computer. **To move to another computer or reinstall the system, make a backup.** Copying the data folder is not enough.
 
 **Export** (backup button at the top of the sidebar):
 

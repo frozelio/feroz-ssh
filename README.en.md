@@ -2,7 +2,7 @@
 
 [Leia em português](README.md)
 
-SSH client for Windows, with connections organized in folders and one terminal per tab.
+SSH client for Windows and Linux, with connections organized in folders and one terminal per tab.
 
 - Sign in with password, private key, or agent (Pageant and ssh-agent)
 - Server host key verification, blocking connections if the key changes
@@ -13,11 +13,13 @@ SSH client for Windows, with connections organized in folders and one terminal p
 - Single-file backup
 - Light and dark themes (plus English and Brazilian Portuguese UI)
 
-Current version: **0.2.2** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
+Current version: **0.3.0** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
 
 ## Install
 
-Run `feroz-ssh-<version>-instalador.exe`. The installer is not signed, so Windows may show a warning. First, [check the file's SHA-256](docs/GUIDE.en.md#check-the-file-before-installing). Step-by-step instructions are in the [user guide](docs/GUIDE.en.md).
+**Windows:** run `feroz-ssh-<version>-instalador.exe`. The installer is not signed, so Windows may show a warning. First, [check the file's SHA-256](docs/GUIDE.en.md#check-the-file-before-installing). Step-by-step instructions are in the [user guide](docs/GUIDE.en.md).
+
+**Linux (64-bit):** install the `.deb` or run the `AppImage`, as described in the [guide](docs/GUIDE.en.md#install-on-linux).
 
 ## Build from source
 
@@ -28,7 +30,7 @@ npm ci
 npm run dist
 ```
 
-The installer is created in `dist/`. To run without installing, use `npm run dev`. Details are in the [technical documentation](docs/TECNICO.md) (Portuguese).
+The installer is created in `dist/`. On Linux, use `npm run dist:linux` to build the `AppImage` and the `.deb`. To run without installing, use `npm run dev`. Details are in the [technical documentation](docs/TECNICO.md) (Portuguese).
 
 ## Contributing and reporting issues
 

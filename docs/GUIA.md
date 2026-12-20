@@ -1,10 +1,10 @@
 # Guia do usuário do feroz-ssh
 
-O feroz-ssh é um cliente SSH para Windows: você guarda suas conexões em pastas e abre cada uma numa aba de terminal. Ele ainda não transfere arquivos (SFTP ou SCP).
+O feroz-ssh é um cliente SSH para Windows e Linux: você guarda suas conexões em pastas e abre cada uma numa aba de terminal. Também transfere arquivos por SFTP e SCP.
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.2.2-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
+1. Execute `feroz-ssh-0.3.0-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -17,13 +17,13 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 3. Rode o comando, com o nome do arquivo que você recebeu:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.3.0-instalador.exe).Hash
 ```
 
 4. Compare com o valor recebido. Maiúsculas e minúsculas não fazem diferença. Para não comparar no olho, troque `COLE_AQUI` pelo valor recebido; a resposta deve ser `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.2.2-instalador.exe).Hash -eq 'COLE_AQUI'
+(Get-FileHash .\feroz-ssh-0.3.0-instalador.exe).Hash -eq 'COLE_AQUI'
 ```
 
 **Se for diferente (`False`), não instale.** Apague o arquivo e peça de novo.
@@ -35,7 +35,7 @@ A conferência mostra que o arquivo é o mesmo que a pessoa enviou. Ela não sub
 Há dois pacotes para computadores de 64 bits (x86_64). Antes de usar, confira o arquivo:
 
 ```bash
-sha256sum feroz-ssh-0.2.2-linux-amd64.deb
+sha256sum feroz-ssh-0.3.0-linux-amd64.deb
 ```
 
 Compare o resultado com o SHA-256 recebido de quem enviou. **Se for diferente, não instale.**
@@ -43,7 +43,7 @@ Compare o resultado com o SHA-256 recebido de quem enviou. **Se for diferente, n
 **Pacote `.deb`** (Debian, Ubuntu, Linux Mint). Instala no menu de aplicativos:
 
 ```bash
-sudo apt install ./feroz-ssh-0.2.2-linux-amd64.deb
+sudo apt install ./feroz-ssh-0.3.0-linux-amd64.deb
 ```
 
 Para remover: `sudo apt remove feroz-ssh`. Suas conexões ficam em `~/.config/feroz-ssh`.
@@ -51,8 +51,8 @@ Para remover: `sudo apt remove feroz-ssh`. Suas conexões ficam em `~/.config/fe
 **AppImage** (não instala; é um arquivo que se executa):
 
 ```bash
-chmod +x feroz-ssh-0.2.2-linux-x86_64.AppImage
-./feroz-ssh-0.2.2-linux-x86_64.AppImage
+chmod +x feroz-ssh-0.3.0-linux-x86_64.AppImage
+./feroz-ssh-0.3.0-linux-x86_64.AppImage
 ```
 
 Se aparecer erro sobre FUSE, instale `libfuse2` (no Ubuntu 24.04 ou mais novo, `libfuse2t64`).
@@ -86,7 +86,7 @@ Se depois aparecer **A chave deste servidor mudou**, a conexão é bloqueada. Po
 | ---------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
 | **Senha**  | Usuário e senha comuns                                              | A senha                                                |
 | **Chave**  | Você tem um arquivo de chave privada (OpenSSH, PEM ou PuTTY `.ppk`) | O arquivo (**Procurar…**) e a senha da chave, se tiver |
-| **Agente** | Suas chaves já estão no Pageant ou no ssh-agent do Windows          | Nada                                                   |
+| **Agente** | Suas chaves já estão no Pageant ou no ssh-agent do sistema          | Nada                                                   |
 
 Se o servidor pedir um código (verificação em duas etapas, por exemplo), o app mostra o campo durante a conexão.
 
@@ -126,7 +126,7 @@ O botão direito no terminal mostra **Copiar**, **Colar** e **Selecionar tudo**.
 Em uma sessão conectada, clique em **Arquivos** na barra superior do terminal para abrir o painel lateral:
 
 - **Navegar:** duplo clique em uma pasta abre; a barra de caminho aceita digitar o caminho e `Enter`; **Voltar**, **Avançar**, **Subir nível**, **Atualizar** e **Mostrar ocultos** ficam no cabeçalho.
-- **Ações:** **Enviar** (ou arrastar arquivos do Windows para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **Permissões** (em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação). Renomear, permissões, copiar caminho e apagar também estão no menu do botão direito sobre o item.
+- **Ações:** **Enviar** (ou arrastar arquivos do computador para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **Permissões** (em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação). Renomear, permissões, copiar caminho e apagar também estão no menu do botão direito sobre o item.
 - **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas.
 - **Servidores só com SCP:** se o servidor recusar SFTP, o painel avisa que o SCP não lista pastas e mostra campos para enviar ou baixar informando o caminho remoto completo. Também é possível abrir o envio/download direto pelo botão **SCP**.
 
@@ -141,7 +141,7 @@ Na barra de baixo:
 
 ## Backup
 
-As senhas salvas ficam presas ao seu usuário do Windows neste computador. **Para trocar de computador ou reinstalar o Windows, faça um backup.** Copiar a pasta de dados não basta.
+As senhas salvas ficam presas ao seu usuário do sistema neste computador. **Para trocar de computador ou reinstalar o sistema, faça um backup.** Copiar a pasta de dados não basta.
 
 **Exportar** (botão de backup no alto da barra lateral):
 
