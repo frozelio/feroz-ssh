@@ -297,7 +297,10 @@ Alertas do Dependabot (`tar` e `minimatch`, so ferramentas de desenvolvimento): 
 
 **Depois, de volta ao Linux:**
 
-- [ ] `git switch main`, `git pull`; anexar `feroz-ssh-0.3.1-linux-*` e os `.sha256` a release `v0.3.1` (gerar de novo com `npm run dist:linux` se algum arquivo do app mudou no Windows)
+- [x] `git switch main`, `git pull`; anexar `feroz-ssh-0.3.1-linux-*` e os `.sha256` a release `v0.3.1` (gerar de novo com `npm run dist:linux` se algum arquivo do app mudou no Windows)
+  - Feito em 2026-12-22: pacotes e `.sha256` anexados a release, SHA-256 nas notas; nao precisaram ser gerados de novo (desde o build so mudaram documentos)
+  - O pacote `.deb` foi instalado e testado pelo usuario no Linux
+  - As quedas com "A conexao foi interrompida pelo servidor" vistas no mesmo dia nao eram do app: dois aparelhos usavam a mesma chave e o mesmo IP na VPN
 
 ## Proximas melhorias (Windows e Linux)
 
