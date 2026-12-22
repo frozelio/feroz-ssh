@@ -289,11 +289,11 @@ Alertas do Dependabot (`tar` e `minimatch`, so ferramentas de desenvolvimento): 
 
 **No Windows:**
 
-- [ ] `git fetch`, `git switch correcao-0.3.1`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
-- [ ] `npm test`, `npm run typecheck`, `npm run lint`
-- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.1-instalador.exe` por cima
-- [ ] Usuario testa: MikroTik conectado por uns 3 minutos sem cair; um servidor Linux continua normal
-- [ ] Se passar: atualizar a versao citada em `README.md`, `README.en.md` e nos guias; perguntar antes de levar para o `main`, criar a tag `v0.3.1` e a release com o instalador e o SHA-256
+- [x] `git fetch`, `git switch correcao-0.3.1`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
+- [x] `npm test`, `npm run typecheck`, `npm run lint`
+- [x] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.1-instalador.exe` por cima
+- [x] Usuario testa: MikroTik conectado por uns 3 minutos sem cair; um servidor Linux continua normal
+- [x] Se passar: atualizar a versao citada em `README.md`, `README.en.md` e nos guias; perguntar antes de levar para o `main`, criar a tag `v0.3.1` e a release com o instalador e o SHA-256
 
 **Depois, de volta ao Linux:**
 
