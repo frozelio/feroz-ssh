@@ -283,6 +283,10 @@ Correcao: `src/main/ssh/ssh-session.ts` conta o `UNIMPLEMENTED` como sinal de vi
 
 Estado no Linux: `npm test`, `typecheck` e `lint` passaram; no app em modo dev, o usuario confirmou que o MikroTik nao caiu mais. Nada da 0.3.1 foi testado no Windows.
 
+A versao ja e 0.3.1 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`) ja foram gerados no computador Linux, em `dist/`, a partir do commit `25aae4c`; o pacote instalado em si ainda nao foi testado. Falta o instalador do Windows, que sera gerado no notebook, e a publicacao.
+
+Alertas do Dependabot (`tar` e `minimatch`, so ferramentas de desenvolvimento): o usuario decidiu em 2026-12-22 deixar como esta. Nao rodar `npm audit fix --force` nem adicionar `overrides`.
+
 **No Windows:**
 
 - [ ] `git fetch`, `git switch correcao-0.3.1`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
