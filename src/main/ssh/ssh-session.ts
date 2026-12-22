@@ -185,6 +185,13 @@ export class SshSession {
         void this.decideHostKey(keyTypeOf(key, this.activeLocale()), callback)
       },
     }
+    // O RouterOS (MikroTik) responde ao keepalive com UNIMPLEMENTED, que o ssh2 ignora: a sessao
+    // caia depois de ~60 s. Qualquer resposta prova que o servidor esta vivo, como no OpenSSH.
+    config.debug = (line) => {
+      if (line.startsWith('Inbound: Received UNIMPLEMENTED')) {
+        ;(client as unknown as { _resetKA?: () => void })._resetKA?.()
+      }
+    }
     if (plan.config.password !== undefined) config.password = plan.config.password
     if (plan.config.privateKey) config.privateKey = plan.config.privateKey
     if (plan.config.passphrase) config.passphrase = plan.config.passphrase

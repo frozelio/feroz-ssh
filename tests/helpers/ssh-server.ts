@@ -2,6 +2,18 @@ import { Server, utils, type AuthenticationType, type ParsedKey, type SFTPWrappe
 import type { AddressInfo } from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
+import { createRequire } from 'node:module'
+
+interface Protocol {
+  requestFailure(): void
+  _packetRW: {
+    write: { allocStart: number; alloc(size: number): Buffer; finalize(packet: Buffer): Buffer }
+  }
+}
+
+const { sendPacket } = createRequire(import.meta.url)('ssh2/lib/protocol/utils.js') as {
+  sendPacket(proto: Protocol, packet: Buffer): void
+}
 
 export interface TestServer {
   port: number
@@ -32,6 +44,11 @@ export interface TestServerOptions {
   sftpRoot?: string
   /** Quando true, recusa o subsistema SFTP mesmo com `sftpRoot` (para testar fallback SCP). */
   disableSftp?: boolean
+  /**
+   * Como o servidor responde a um pedido que nao conhece, caso do keepalive. O RouterOS (MikroTik)
+   * responde UNIMPLEMENTED; `silent` simula uma conexao morta. Padrao: REQUEST_FAILURE (OpenSSH).
+   */
+  keepaliveReply?: 'unimplemented' | 'silent'
 }
 
 /**
@@ -55,6 +72,20 @@ export function generateReadableHostKey(): string {
 
 export const TEST_USER = 'tester'
 export const TEST_PASSWORD = 'senha-de-teste-123'
+
+/** Troca, nos internos do ssh2, a resposta que o servidor de mentira da ao keepalive. */
+function replaceRequestFailure(client: object, reply: 'unimplemented' | 'silent'): void {
+  const proto = (client as { _protocol: Protocol })._protocol
+  proto.requestFailure = () => {
+    if (reply === 'silent') return
+    const writer = proto._packetRW.write
+    const start = writer.allocStart
+    const packet = writer.alloc(5)
+    packet[start] = 3 // SSH_MSG_UNIMPLEMENTED
+    packet.writeUInt32BE(0, start + 1)
+    sendPacket(proto, writer.finalize(packet))
+  }
+}
 
 /** Servidor SSH de mentira: aceita um usuario, abre shell e devolve (eco) o que recebe. */
 export async function startTestServer(options: TestServerOptions = {}): Promise<TestServer> {
@@ -80,6 +111,7 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
 
   const server = new Server({ hostKeys: [hostKey] }, (client) => {
     clients.add(client)
+    if (options.keepaliveReply) replaceRequestFailure(client, options.keepaliveReply)
     client.on('close', () => clients.delete(client))
     client.on('error', () => undefined)
     client.on('authentication', (ctx) => {

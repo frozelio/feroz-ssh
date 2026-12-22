@@ -273,6 +273,28 @@ A 0.3.0 traz o suporte a Linux (T26 a T29), testado pelo usuario no Linux Mint. 
 
 Depois da 0.3.0: T27b (`safeStorage` assincrono).
 
+## Publicar a 0.3.1
+
+> Para o Claude na maquina Windows. Escrito no Linux em 2026-12-22. Branch `correcao-0.3.1`.
+
+Defeito: no MikroTik (`SSH-2.0-ROSSSH`), a sessao caia cerca de 60 s depois de conectar, com "Nao foi possivel conectar ao servidor". O RouterOS responde ao keepalive com `UNIMPLEMENTED`, que o `ssh2` ignora, e a contagem terminava em `Keepalive timeout`. O `ssh` do sistema nao caia.
+
+Correcao: `src/main/ssh/ssh-session.ts` conta o `UNIMPLEMENTED` como sinal de vida (usa o `_resetKA`, interno do `ssh2`). Testes em `tests/ssh-session.test.ts`, com a opcao `keepaliveReply` em `tests/helpers/ssh-server.ts`.
+
+Estado no Linux: `npm test`, `typecheck` e `lint` passaram; no app em modo dev, o usuario confirmou que o MikroTik nao caiu mais. Nada da 0.3.1 foi testado no Windows.
+
+**No Windows:**
+
+- [ ] `git fetch`, `git switch correcao-0.3.1`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
+- [ ] `npm test`, `npm run typecheck`, `npm run lint`
+- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.1-instalador.exe` por cima
+- [ ] Usuario testa: MikroTik conectado por uns 3 minutos sem cair; um servidor Linux continua normal
+- [ ] Se passar: atualizar a versao citada em `README.md`, `README.en.md` e nos guias; perguntar antes de levar para o `main`, criar a tag `v0.3.1` e a release com o instalador e o SHA-256
+
+**Depois, de volta ao Linux:**
+
+- [ ] `git switch main`, `git pull`; anexar `feroz-ssh-0.3.1-linux-*` e os `.sha256` a release `v0.3.1` (gerar de novo com `npm run dist:linux` se algum arquivo do app mudou no Windows)
+
 ## Proximas melhorias (Windows e Linux)
 
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha

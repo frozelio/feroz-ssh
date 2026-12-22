@@ -210,3 +210,37 @@ describe('fingerprintOf', () => {
     expect(fp.endsWith('=')).toBe(false)
   })
 })
+
+describe('SshSession: keepalive', () => {
+  async function connectTo(keepaliveReply: 'unimplemented' | 'silent') {
+    const other = await startTestServer({ keepaliveReply })
+    const r = record()
+    const s = new SshSession(options({ port: other.port }), r.listeners, {
+      ...acceptAll,
+      keepaliveIntervalMs: 200,
+    })
+    s.connect()
+    await r.waitFor(() => last(r)?.state === 'connected')
+    const stop = async () => {
+      s.close()
+      other.dropClients()
+      await other.stop()
+    }
+    return { r, s, stop }
+  }
+
+  it('mantem a sessao quando o servidor responde UNIMPLEMENTED (MikroTik)', async () => {
+    const { r, s, stop } = await connectTo('unimplemented')
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    expect(s.isConnected).toBe(true)
+    expect(last(r)?.state).toBe('connected')
+    await stop()
+  })
+
+  it('continua derrubando a sessao quando o servidor para de responder', async () => {
+    const { r, s, stop } = await connectTo('silent')
+    await r.waitFor(() => last(r)?.state === 'error')
+    expect(s.isConnected).toBe(false)
+    await stop()
+  })
+})
