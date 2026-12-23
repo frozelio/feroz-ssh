@@ -92,6 +92,18 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 
 Cada agente (Pageant e OpenSSH) tem 10 segundos para listar as chaves (`AGENT_TIMEOUT_MS`, em `src/main/ssh/agent.ts`). É preciso porque o `ssh2` nunca responde se o `pagent.exe` terminar sem saída ou travar, e o prazo de conexão só começa depois dessa consulta.
 
+## Chaves .ppk
+
+O `ssh2` só lê `.ppk` versão 2 com RSA ou DSA. O resto (versão 3 e, na versão 2, Ed25519 e ECDSA) é aberto em `src/main/ssh/ppk.ts` e reescrito no formato do OpenSSH, só em memória. A versão 3 deriva a chave com Argon2, que vem do `hash-wasm` porque o `crypto` do Electron (BoringSSL) não tem. As chaves de `tests/fixtures/ppk` são descartáveis, geradas com o `puttygen` 0.83.
+
+Como o Electron usa outra biblioteca de criptografia, rode também os testes dentro dele ao mexer com chaves ou ao atualizar o Electron:
+
+```
+ELECTRON_RUN_AS_NODE=1 ./node_modules/electron/dist/electron node_modules/vitest/vitest.mjs run tests/ppk.test.ts
+```
+
+Nele, só o caso da chave DSA falha (ver "Limitações conhecidas").
+
 ## Ajuda no app
 
 O texto está em `src/renderer/src/components/HelpDialog.tsx`, um resumo do `docs/GUIA.md`. **Ao mudar um, revise o outro.** Os atalhos vêm de `src/renderer/src/shortcuts.ts`, usado também nas Preferências.
@@ -147,6 +159,7 @@ O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiz
 - Não há SFTP nem SCP (previstos para a 0.2.0) nem importação do mRemoteNG ou do `~/.ssh/config` (cortadas).
 - Reconectar com login por chave ou agente, e a atualização instalando por cima, ainda não foram testados.
 - Login por chave privada ainda não foi testado num servidor real.
+- Chaves DSA não autenticam: o BoringSSL do Electron não assina com elas.
 - A restauração do backup em outro computador ainda não foi testada.
 - `npm audit` aponta alertas nas ferramentas de empacotamento (`electron-builder`), que não vão no app. Atenção: `npm audit --omit=dev` deixa o Electron de fora, mas ele é distribuído junto; confira também a auditoria completa. Em 18/12/2026 não havia alerta para o Electron.
 

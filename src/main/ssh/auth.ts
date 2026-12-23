@@ -6,6 +6,7 @@ import { platformKey, t, type Locale } from '@shared/i18n'
 import type { AuthRequest, ConnectErrorCode } from '@shared/ssh'
 import { getLocale } from '../locale'
 import { AgentTimeoutError, CombinedAgent, systemAgents } from './agent'
+import { convertPpk } from './ppk'
 
 /** Maior arquivo de chave que aceitamos ler. Chaves reais tem poucos KB. */
 export const MAX_KEY_BYTES = 256 * 1024
@@ -104,6 +105,22 @@ export async function buildAuthConfig(auth: AuthRequest, deps: AuthDeps = {}): P
     raw = await (deps.readKey ?? defaultReadKey)(path)
   } catch (err) {
     return { ok: false, code: 'key-invalid', error: readError(err, locale) }
+  }
+
+  const ppk = await convertPpk(raw, auth.passphrase)
+  if (ppk) {
+    if (ppk.ok) return { ok: true, config: { privateKey: ppk.key } }
+    if (ppk.reason === 'passphrase-required') {
+      return {
+        ok: false,
+        code: 'passphrase-required',
+        error: t(locale, 'ssh.key.passphraseRequired'),
+      }
+    }
+    if (ppk.reason === 'passphrase-wrong') {
+      return { ok: false, code: 'passphrase-wrong', error: t(locale, 'ssh.key.passphraseWrong') }
+    }
+    return { ok: false, code: 'key-invalid', error: t(locale, 'ssh.key.invalid') }
   }
 
   const parsed = utils.parseKey(raw, auth.passphrase)
