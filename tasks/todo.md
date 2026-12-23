@@ -322,8 +322,9 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 **Depois, de volta ao Linux:**
 
-- [ ] `git switch main`, `git pull`; anexar `feroz-ssh-0.3.2-linux-*` e os `.sha256` a release `v0.3.2` (gerar de novo com `npm run dist:linux` se algum arquivo do app mudou no Windows)
-- [ ] O usuario instala o `.deb` e testa o login com o `.ppk`
+- [x] `git switch main`, `git pull`; anexar `feroz-ssh-0.3.2-linux-*` e os `.sha256` a release `v0.3.2` (gerar de novo com `npm run dist:linux` se algum arquivo do app mudou no Windows)
+- [x] O usuario instala o `.deb` e testa o login com o `.ppk`
+  - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas (sem gerar de novo: desde o build so mudaram documentos); o usuario instalou o `.deb` e o login com o `.ppk` funcionou
 
 ## Proximas melhorias (Windows e Linux)
 
