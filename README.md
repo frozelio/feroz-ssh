@@ -13,7 +13,7 @@ Cliente SSH para Windows e Linux, com conexões organizadas em pastas e um termi
 - Backup em um único arquivo
 - Temas claro e escuro
 
-Versão atual: **0.3.1** (inclui terminal SSH, gerenciador de conexões, backup e transferência de arquivos via SFTP e SCP).
+Versão atual: **0.3.2** (inclui terminal SSH, gerenciador de conexões, backup e transferência de arquivos via SFTP e SCP).
 
 ## Instalar
 

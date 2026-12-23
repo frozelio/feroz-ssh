@@ -314,10 +314,10 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 **No Windows:**
 
-- [ ] `git fetch`, `git switch t32-ppk-v3`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
-- [ ] `npm test`, `npm run typecheck`, `npm run lint`
-- [ ] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.2-instalador.exe` por cima
-- [ ] Usuario testa: metodo **Chave** apontando o `.ppk` (sem usar o Pageant); login por Pageant e senha salva continuam funcionando
+- [x] `git fetch`, `git switch t32-ppk-v3`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
+- [x] `npm test`, `npm run typecheck`, `npm run lint`
+- [x] `npm run dist` e o usuario instala `dist/feroz-ssh-0.3.2-instalador.exe` por cima
+- [x] Usuario testa: metodo **Chave** apontando o `.ppk` (sem usar o Pageant); login por Pageant e senha salva continuam funcionando
 - [ ] Se passar: atualizar a versao citada em `README.md`, `README.en.md` e nos guias; perguntar antes de levar para o `main`, criar a tag `v0.3.2` e a release com o instalador e o SHA-256
 
 **Depois, de volta ao Linux:**
@@ -337,5 +337,5 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] **T32 Ler chave `.ppk` atual do PuTTY** - suporte a versao 3 (hoje so versao 2, RSA ou DSA)
   - Feito no codigo (2026-12-23), branch `t32-ppk-v3`: `src/main/ssh/ppk.ts` le v3 (RSA, Ed25519, ECDSA; Argon2 via `hash-wasm`) e tambem Ed25519/ECDSA em v2; testes com chaves do `puttygen` 0.83
   - DSA nao autentica dentro do Electron (BoringSSL), com ou sem `.ppk`
-  - Conferido pelo usuario no Linux em 2026-12-23 (modo dev), conectando com a propria chave. Falta testar no Windows e publicar (ver "Publicar a 0.3.2")
+  - Conferido pelo usuario no Linux em 2026-12-23 (modo dev), conectando com a propria chave. Testado pelo usuario no Windows em 2026-12-23, com o instalador 0.3.2 (chave `.ppk`, Pageant e senha salva). Falta publicar (ver "Publicar a 0.3.2")
 - [ ] **T33 Avisar quando houver versao nova** - link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)

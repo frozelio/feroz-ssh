@@ -4,7 +4,7 @@ feroz-ssh is an SSH client for Windows and Linux: you organize your connections 
 
 ## Install
 
-1. Run `feroz-ssh-0.3.1-instalador.exe`. First, [check the file](#check-the-file-before-installing).
+1. Run `feroz-ssh-0.3.2-instalador.exe`. First, [check the file](#check-the-file-before-installing).
 2. The installer is not digitally signed, so Windows may show "Windows protected your PC". Only continue (**More info** → **Run anyway**) if the file came from a source you trust.
 3. Choose the folder if you want, and finish. Installation is for your user account only.
 
@@ -17,13 +17,13 @@ SHA-256 is the installer's "fingerprint". If the file is replaced or corrupted i
 3. Run the command using the filename you received:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.3.1-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.3.2-instalador.exe).Hash
 ```
 
 4. Compare it with the value you received. Uppercase and lowercase do not matter. To avoid comparing by eye, replace `PASTE_HERE` with the received value; the result should be `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.3.1-instalador.exe).Hash -eq 'PASTE_HERE'
+(Get-FileHash .\feroz-ssh-0.3.2-instalador.exe).Hash -eq 'PASTE_HERE'
 ```
 
 **If it is different (`False`), do not install.** Delete the file and ask for it again.
@@ -35,7 +35,7 @@ Checking the hash proves the file matches what the sender provided. It does not 
 There are two packages for 64-bit (x86_64) computers. Check the file before using it:
 
 ```bash
-sha256sum feroz-ssh-0.3.1-linux-amd64.deb
+sha256sum feroz-ssh-0.3.2-linux-amd64.deb
 ```
 
 Compare the result with the SHA-256 you got from the sender. **If it differs, do not install it.**
@@ -43,7 +43,7 @@ Compare the result with the SHA-256 you got from the sender. **If it differs, do
 **`.deb` package** (Debian, Ubuntu, Linux Mint). Adds the app to the applications menu:
 
 ```bash
-sudo apt install ./feroz-ssh-0.3.1-linux-amd64.deb
+sudo apt install ./feroz-ssh-0.3.2-linux-amd64.deb
 ```
 
 To remove it: `sudo apt remove feroz-ssh`. Your connections stay in `~/.config/feroz-ssh`.
@@ -51,8 +51,8 @@ To remove it: `sudo apt remove feroz-ssh`. Your connections stay in `~/.config/f
 **AppImage** (nothing to install; you run the file):
 
 ```bash
-chmod +x feroz-ssh-0.3.1-linux-x86_64.AppImage
-./feroz-ssh-0.3.1-linux-x86_64.AppImage
+chmod +x feroz-ssh-0.3.2-linux-x86_64.AppImage
+./feroz-ssh-0.3.2-linux-x86_64.AppImage
 ```
 
 If you get a FUSE error, install `libfuse2` (`libfuse2t64` on Ubuntu 24.04 or newer).
