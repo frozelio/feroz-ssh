@@ -358,6 +358,6 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 > Branch `versao-0.3.3`. Traz a T33 (aviso de versao nova). Versao, READMEs e guias ja atualizados no Windows em 2026-12-23.
 
 - [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run dist` no Windows
-- [ ] Usuario instala `dist/feroz-ssh-0.3.3-instalador.exe` por cima e testa
-- [ ] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.3` e a release com o instalador e o SHA-256
+- [x] Usuario instala `dist/feroz-ssh-0.3.3-instalador.exe` por cima e testa
+- [x] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.3` e a release com o instalador e o SHA-256
 - [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`; anexar os pacotes e os `.sha256` a release `v0.3.3`
