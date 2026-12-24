@@ -24,6 +24,8 @@ export interface ConnectValues {
   port: number
   username: string
   auth: AuthRequest
+  /** Gravar esta autenticacao na conexao salva, se conectar. */
+  remember?: boolean
 }
 
 export interface ConnectFailure {
@@ -48,7 +50,7 @@ interface ConnectDialogProps {
   /** Devolve a falha (com mensagem em pt-BR) ou null se a conexao foi iniciada. */
   onSubmit(values: ConnectValues): Promise<ConnectFailure | null>
   onClose(): void
-  /** Fecha o dialogo e desiste da conexao em andamento. */
+  /** Desiste da conexao em andamento; o dialogo continua aberto. */
   onCancelConnect(): void
 }
 
@@ -86,7 +88,12 @@ export function ConnectDialog(props: ConnectDialogProps) {
   const [connecting, setConnecting] = useState(false)
   // Conectando da para desistir; gravando, nao.
   const locked = busy && !connecting
-  const dismiss = connecting ? props.onCancelConnect : onClose
+  const [remember, setRemember] = useState(false)
+  // So a ultima tentativa mexe na tela; uma cancelada pode responder depois.
+  const attemptRef = useRef(0)
+  const canRemember = !!saved && canSave && method !== saved.auth.method
+  // Conectando, o primeiro "Cancelar" so interrompe a tentativa; o seguinte fecha.
+  const dismiss = connecting ? stop : onClose
   const [prompt, setPrompt] = useState<PromptEvent | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const hostRef = useRef<HTMLInputElement>(null)
@@ -102,7 +109,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !locked && !isPickerOpen()) dismiss()
+      if (e.key === 'Escape' && !e.repeat && !locked && !isPickerOpen()) dismiss()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -198,6 +205,15 @@ export function ConnectDialog(props: ConnectDialogProps) {
     if (error) setFailure({ error })
   }
 
+  function stop() {
+    attemptRef.current += 1
+    props.onCancelConnect()
+    setBusy(false)
+    setConnecting(false)
+    setPrompt(null)
+    setNotice(t(locale, 'connect.cancelled'))
+  }
+
   async function attempt() {
     if (busy) return
     setFailure(null)
@@ -209,7 +225,15 @@ export function ConnectDialog(props: ConnectDialogProps) {
     }
     setBusy(true)
     setConnecting(true)
-    const result = await onSubmit({ host, port: portNumber, username, auth: buildAuth() })
+    const mine = ++attemptRef.current
+    const result = await onSubmit({
+      host,
+      port: portNumber,
+      username,
+      auth: buildAuth(),
+      remember: canRemember && remember,
+    })
+    if (mine !== attemptRef.current) return
     setBusy(false)
     setConnecting(false)
     setPrompt(null)
@@ -505,6 +529,23 @@ export function ConnectDialog(props: ConnectDialogProps) {
               <p className="hint">
                 {t(locale, platformKey('connect.agentHint', window.feroz?.app.platform ?? 'win32'))}
               </p>
+            )}
+
+            {canRemember && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  disabled={busy}
+                />
+                {t(
+                  locale,
+                  method !== 'agent' && encryptionAvailable
+                    ? 'connect.rememberWithSecret'
+                    : 'connect.remember',
+                )}
+              </label>
             )}
 
             {!saved && (

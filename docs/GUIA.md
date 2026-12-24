@@ -76,6 +76,8 @@ Para conectar numa conexão salva, dê um duplo clique nela, ou selecione e aper
 
 Com **Só conectar** nada é salvo. A senha digitada ao abrir uma conexão já salva também não: para guardá-la, edite a conexão.
 
+Se uma conexão salva falhar, dá para escolher outra autenticação (senha, chave ou agente) na própria janela. Marque **Usar este método das próximas vezes** para gravar a troca (com a senha digitada) assim que conectar. Durante o **Conectando…**, o primeiro **Cancelar** só interrompe a tentativa; o segundo fecha a janela.
+
 ### A pergunta sobre a chave do servidor
 
 Na primeira vez que você conecta num servidor, aparece **Primeira conexão com este servidor** com uma **impressão digital**. Ela identifica o servidor. Se puder, confira com quem o administra e clique em **Confiar e conectar**.

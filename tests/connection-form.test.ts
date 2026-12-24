@@ -6,6 +6,7 @@ import {
   folderOptions,
   formFromSaved,
   type ConnectionForm,
+  rememberedInput,
 } from '../src/renderer/src/connection-form'
 
 const base: ConnectionForm = { ...emptyForm(), host: 'srv.local', username: 'ana' }
@@ -109,5 +110,49 @@ describe('folderOptions', () => {
 
   it('ao mover uma pasta, ela e as filhas nao aparecem como destino', () => {
     expect(folderOptions(folders, 'a').map((f) => f.id)).toEqual(['b'])
+  })
+})
+
+describe('lembrar a autenticacao usada', () => {
+  const saved = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'servidor',
+    host: 'exemplo.local',
+    port: 2222,
+    username: 'ana',
+    auth: { method: 'agent' },
+    folderId: null,
+    favorite: true,
+    notes: 'nota',
+    hasPassword: false,
+    hasPassphrase: false,
+    createdAt: '2026-12-23T00:00:00.000Z',
+    updatedAt: '2026-12-23T00:00:00.000Z',
+  } as const
+
+  it('troca so a autenticacao e leva a senha digitada', () => {
+    const built = rememberedInput(saved, { method: 'password', password: 'segredo' })
+    expect(built).toMatchObject({
+      ok: true,
+      value: {
+        id: saved.id,
+        name: 'servidor',
+        host: 'exemplo.local',
+        port: 2222,
+        favorite: true,
+        notes: 'nota',
+        auth: { method: 'password' },
+        secrets: { password: 'segredo' },
+      },
+    })
+  })
+
+  it('chave sem senha nao grava segredo', () => {
+    const built = rememberedInput(saved, { method: 'key', keyPath: '/home/ana/id' })
+    expect(built).toMatchObject({
+      ok: true,
+      value: { auth: { method: 'key', keyPath: '/home/ana/id' } },
+    })
+    expect(built.ok && built.value.secrets).toBeUndefined()
   })
 })

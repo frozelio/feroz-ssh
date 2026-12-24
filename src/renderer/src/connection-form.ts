@@ -7,7 +7,7 @@ import {
   type SavedConnection,
   type SecretPatch,
 } from '@shared/connections'
-import type { AuthMethod, Parsed } from '@shared/ssh'
+import type { AuthMethod, AuthRequest, Parsed } from '@shared/ssh'
 import { buildTree, type TreeNode } from './tree'
 
 export interface ConnectionForm {
@@ -92,6 +92,26 @@ export function buildConnectionInput(
     notes: form.notes,
     ...(secrets ? { secrets } : {}),
   })
+}
+
+/**
+ * A conexao salva passando a usar a autenticacao com que acabou de conectar. O segredo digitado
+ * vai junto; o do metodo antigo e apagado pelo main.
+ */
+export function rememberedInput(
+  saved: SavedConnection,
+  auth: AuthRequest,
+): Parsed<ConnectionInput> {
+  return buildConnectionInput(
+    {
+      ...formFromSaved(saved),
+      method: auth.method,
+      password: auth.method === 'password' ? auth.password : '',
+      keyPath: auth.method === 'key' ? auth.keyPath : '',
+      passphrase: auth.method === 'key' ? (auth.passphrase ?? '') : '',
+    },
+    saved,
+  )
 }
 
 export interface FolderOption {

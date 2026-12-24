@@ -366,3 +366,24 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] Usuario instala o `.deb` e testa
 - [x] Marcar aqui, fazer commit e push
   - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas; o usuario instalou o `.deb` no Linux e confirmou que esta tudo ok
+
+## T34: trocar a autenticacao sem passar pelo Editar (pedido em 2026-12-23)
+
+- [ ] **T34 Cancelar sem fechar e lembrar o metodo** - branch `t34-cancelar-e-metodo`
+  - "Cancelar", X e Esc durante "Conectando..." interrompem so a tentativa; a janela fica aberta, e um segundo Cancelar fecha
+  - Ao trocar o metodo numa conexao salva, opcao "Usar este metodo das proximas vezes" (desmarcada), que grava so se a conexao der certo
+  - Testar no Linux e no Windows
+  - Feito no codigo (2026-12-23): testes, typecheck e lint passam; conferido no app em modo producao no Linux com servidor local (cancelar, fechar no segundo, trocar de agente para senha e gravar)
+  - Conferido pelo usuario no Linux em 2026-12-23: cancelar (nao fecha no primeiro) e lembrar o metodo
+  - Falta testar no Windows (ver abaixo)
+
+## Testar a T34 no Windows
+
+> Para o Claude na maquina Windows. Escrito no Linux em 2026-12-23. Branch `t34-cancelar-e-metodo`. Nao e uma release: a versao continua 0.3.3.
+
+- [ ] `git fetch`, `git switch t34-cancelar-e-metodo`, `git pull`, `npm ci`
+- [ ] `npm test`, `npm run typecheck`, `npm run lint`
+- [ ] `npm run dev` (fechar antes o feroz-ssh instalado) e o usuario testa numa conexao salva:
+  - com o Pageant fechado ou um servidor que nao responde, "Cancelar" durante "Conectando..." mantem a janela aberta; o segundo fecha
+  - trocar o metodo, marcar "Usar este metodo das proximas vezes", conectar e conferir que o proximo duplo clique ja usa o novo
+- [ ] Se passar: marcar aqui, fazer commit e push, e perguntar antes de levar para o `main`

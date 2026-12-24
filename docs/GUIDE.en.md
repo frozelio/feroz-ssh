@@ -76,6 +76,8 @@ To open a saved connection, double-click it, or select it and press `Enter`. If 
 
 With **Connect only**, nothing is saved. A password entered when opening a saved connection is not stored either: to save it, edit the connection.
 
+If a saved connection fails, you can pick another authentication method (password, key or agent) in the same window. Check **Use this method from now on** to save the change (with the typed password) once it connects. While **Connecting…**, the first **Cancel** only stops the attempt; the second one closes the window.
+
 ### The server key prompt
 
 The first time you connect to a server, **First connection to this server** appears with a **fingerprint**. It identifies the server. If possible, verify it with the server administrator and click **Trust & connect**.

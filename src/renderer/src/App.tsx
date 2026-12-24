@@ -28,6 +28,7 @@ import { AboutDialog } from './components/AboutDialog'
 import { HelpDialog } from './components/HelpDialog'
 import { PreferencesDialog } from './components/PreferencesDialog'
 import { loadPreferences, savePreferences, type Preferences } from './preferences'
+import { rememberedInput } from './connection-form'
 import { LocaleProvider } from './locale'
 import { BackupDialog } from './components/BackupDialog'
 import { ConnectDialog, type ConnectFailure, type ConnectValues } from './components/ConnectDialog'
@@ -175,12 +176,13 @@ export function App() {
     if (status) statuses[connectionId] = status
   }
 
-  const cancelled = useRef(false)
+  // Numero da tentativa em andamento: cancelar ou tentar de novo torna a anterior sem efeito.
+  const attempt = useRef(0)
 
+  // O dialogo continua aberto, para trocar a autenticacao e tentar de novo.
   function cancelConnect() {
-    cancelled.current = true
+    attempt.current += 1
     window.feroz?.ssh.cancelConnect()
-    setDialog(null)
   }
 
   async function connect(values: ConnectValues): Promise<ConnectFailure | null> {
@@ -188,14 +190,14 @@ export function App() {
     if (!api) return { error: 'A conexão só funciona dentro do aplicativo.' }
     const saved = dialog?.saved
     const replaceId = dialog?.replaceId
-    cancelled.current = false
+    const mine = ++attempt.current
     // A sessao antiga ja terminou: libera o lugar dela antes de abrir a nova.
     if (replaceId) api.ssh.close(replaceId)
     const result =
       saved && usesSavedAuth(saved.auth, values.auth)
         ? await api.ssh.connectSaved(saved.id, 100, 30)
         : await api.ssh.connect({ ...values, cols: 100, rows: 30 })
-    if (cancelled.current) {
+    if (mine !== attempt.current) {
       // Conectou no mesmo instante em que o usuario desistiu: fecha sem abrir aba.
       if (result.ok) api.ssh.close(result.id)
       return null
@@ -237,6 +239,12 @@ export function App() {
       setTabState((s) => replaceTab(s, replaceId, result.id))
     } else setTabState((s) => openTab(s, result.id))
     setDialog(null)
+    // So depois de conectar: um metodo que falhou nunca substitui o que esta salvo.
+    if (saved && values.remember) {
+      const input = rememberedInput(saved, values.auth)
+      if (input.ok) void change(api.connections.save(input.value))
+      else setWarning(input.error)
+    }
     return null
   }
 
