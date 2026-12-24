@@ -393,8 +393,9 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 > Para o Claude na maquina Linux. Escrito no Windows em 2026-12-23. Tudo ja esta no `main`; a tag `v0.3.4` e a release estao publicadas so com o instalador do Windows. Traz a T34 (cancelar sem fechar e lembrar o metodo). Versao, READMEs e guias ja atualizados.
 
 - [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run dist` no Windows (instalador publicado a pedido do usuario, sem teste do pacote instalado; a T34 foi testada em modo dev)
-- [ ] `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`
-- [ ] Gerar o `.sha256` de cada pacote (se o build nao gerar), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.3.4-linux-*` com `gh release upload v0.3.4`
-- [ ] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.2` (`gh release view v0.3.2`), sem apagar o do Windows
-- [ ] Usuario instala o `.deb` e testa
-- [ ] Marcar aqui, fazer commit e push
+- [x] `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`
+- [x] Gerar o `.sha256` de cada pacote (se o build nao gerar), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.3.4-linux-*` com `gh release upload v0.3.4`
+- [x] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.2` (`gh release view v0.3.2`), sem apagar o do Windows
+- [x] Usuario instala o `.deb` e testa
+- [x] Marcar aqui, fazer commit e push
+  - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas; o usuario instalou o `.deb` no Linux e confirmou que esta tudo ok
