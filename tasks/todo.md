@@ -30,8 +30,8 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Dependencias: T3
 
 ### Checkpoint 1 (apos T4)
-- [ ] Conectar a um servidor real por senha, chave e Pageant
-  - Agente (Pageant/ssh-agent) e senha confirmados pelo usuario em servidor real. Chave privada (com e sem senha da chave) ainda nao testada em servidor real.
+- [x] Conectar a um servidor real por senha, chave e Pageant
+  - Agente (Pageant/ssh-agent), senha e chave privada testados pelo usuario em servidor real (confirmado em 2026-12-23).
 
 ## Fase 2: Conexoes e armazenamento
 - [x] **T5 Modelo e armazenamento** - pastas/conexoes, CRUD, JSON versionado, `safeStorage`
