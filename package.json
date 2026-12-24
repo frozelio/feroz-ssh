@@ -1,6 +1,6 @@
 {
   "name": "feroz-ssh",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Cliente SSH moderno e limpo",
   "homepage": "https://github.com/frozelio/feroz-ssh",
   "desktopName": "feroz-ssh.desktop",
