@@ -399,3 +399,16 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] Usuario instala o `.deb` e testa
 - [x] Marcar aqui, fazer commit e push
   - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas; o usuario instalou o `.deb` no Linux e confirmou que esta tudo ok
+
+## Fila de melhorias (do mais rapido ao mais trabalhoso, 2026-12-23)
+
+> Ordem por esforco estimado. T31 e T27b ja estavam descritas acima; aqui so entram na ordem.
+
+- [ ] 1. **T35 Limpar o erro ao trocar de metodo** (minimo) - na janela de conexao, ao escolher Senha, Chave ou Agente, o erro da tentativa anterior some
+- [ ] 2. **T36 Duplicar conexao** (pequeno) - item no menu de contexto que abre uma copia para editar; definir na hora se a senha salva vai junto
+- [ ] 3. **T37 Buscar no terminal** (pequeno) - `Ctrl+Shift+F`, proxima e anterior, `Esc` fecha
+- [ ] 4. **T31 Importacao de backup com selecao** (medio) - ver "Proximas melhorias"
+- [ ] 5. **T38 Reconectar sozinho** (medio) - opcao, desligada por padrao, para quando a sessao cair; nunca depois de `exit` ou de fechar a aba; com limite de tentativas
+- [ ] 6. **T27b `safeStorage` assincrono** (medio) - ver "Fase L1"; obrigatoria antes de subir a versao principal do Electron
+- [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
+- [ ] 8. **T40 Conectar atraves de outro servidor (bastion)** (grande) - planejar antes de implementar
