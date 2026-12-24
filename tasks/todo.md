@@ -355,9 +355,13 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 ## Publicar a 0.3.3
 
-> Branch `versao-0.3.3`. Traz a T33 (aviso de versao nova). Versao, READMEs e guias ja atualizados no Windows em 2026-12-23.
+> Para o Claude na maquina Linux. Escrito no Windows em 2026-12-23. Tudo ja esta no `main`; a tag `v0.3.3` e a release estao publicadas so com o instalador do Windows. Traz a T33 (aviso de versao nova). Versao, READMEs e guias ja atualizados.
 
 - [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run dist` no Windows
 - [x] Usuario instala `dist/feroz-ssh-0.3.3-instalador.exe` por cima e testa
 - [x] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.3` e a release com o instalador e o SHA-256
-- [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`; anexar os pacotes e os `.sha256` a release `v0.3.3`
+- [ ] `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`
+- [ ] Gerar o `.sha256` de cada pacote (se o build nao gerar), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.3.3-linux-*` com `gh release upload v0.3.3`
+- [ ] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.2` (`gh release view v0.3.2`), sem apagar o do Windows
+- [ ] Usuario instala o `.deb` e testa
+- [ ] Marcar aqui, fazer commit e push
