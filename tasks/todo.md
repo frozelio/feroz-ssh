@@ -352,3 +352,12 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] Para o aviso aparecer, trocar **so localmente** a versao do `package.json` para 0.3.1, rodar `npm run dev` e depois desfazer com `git restore package.json` (nao fazer commit da troca)
 - [x] Usuario testa: aparece "Versao 0.3.2 disponivel"; o clique abre a release no navegador; desligar e religar em Preferencias
 - [x] Se passar: marcar aqui, fazer commit e push, e perguntar antes de levar para o `main`
+
+## Publicar a 0.3.3
+
+> Branch `versao-0.3.3`. Traz a T33 (aviso de versao nova). Versao, READMEs e guias ja atualizados no Windows em 2026-12-23.
+
+- [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run dist` no Windows
+- [ ] Usuario instala `dist/feroz-ssh-0.3.3-instalador.exe` por cima e testa
+- [ ] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.3` e a release com o instalador e o SHA-256
+- [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`; anexar os pacotes e os `.sha256` a release `v0.3.3`
