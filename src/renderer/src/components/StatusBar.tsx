@@ -23,6 +23,8 @@ const STYLE_KEYS: Record<StyleName, TranslationKey> = {
 
 interface StatusBarProps {
   sessions: number
+  /** Versao mais nova publicada, se houver. */
+  update: string | null
   appearance: Appearance
   onChange(next: Appearance): void
   onPreferences(): void
@@ -32,6 +34,7 @@ interface StatusBarProps {
 
 export function StatusBar({
   sessions,
+  update,
   appearance,
   onChange,
   onPreferences,
@@ -66,6 +69,15 @@ export function StatusBar({
           : tPlural(locale, 'status.sessions.one', 'status.sessions.other', sessions)}
       </span>
       <span className="statusbar-spacer" />
+      {update && (
+        <button
+          type="button"
+          className="status-btn update"
+          onClick={() => window.feroz?.app.openRelease()}
+        >
+          {t(locale, 'status.update', { version: update })}
+        </button>
+      )}
       <button type="button" className="status-btn" onClick={onPreferences}>
         {t(locale, 'status.preferences')}
       </button>

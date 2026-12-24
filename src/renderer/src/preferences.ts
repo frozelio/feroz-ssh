@@ -45,6 +45,8 @@ export interface Preferences {
   fontSize: number
   scrollback: number
   language: Locale
+  /** Consultar o GitHub ao abrir o app para avisar de versao nova. */
+  checkUpdates: boolean
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -52,6 +54,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   fontSize: 13,
   scrollback: 5000,
   language: DEFAULT_LOCALE,
+  checkUpdates: true,
 }
 export function defaultPreferences(platform: string = currentPlatform()): Preferences {
   return { ...DEFAULT_PREFERENCES, font: fontsFor(platform)[0] ?? DEFAULT_PREFERENCES.font }
@@ -82,6 +85,7 @@ export function parsePreferences(raw: unknown, platform: string = currentPlatfor
     fontSize: intIn(obj['fontSize'], FONT_SIZE, DEFAULT_PREFERENCES.fontSize),
     scrollback: intIn(obj['scrollback'], SCROLLBACK, DEFAULT_PREFERENCES.scrollback),
     language: parseLocale(obj['language']),
+    checkUpdates: obj['checkUpdates'] !== false,
   }
 }
 

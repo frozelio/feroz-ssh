@@ -5,6 +5,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  net,
   session,
   shell,
   type IpcMainEvent,
@@ -48,6 +49,7 @@ import {
   parseWrite,
   type ConnectResult,
 } from '@shared/ssh'
+import type { UpdateInfo } from '@shared/update'
 import { BackupFlow } from './connections/backup-flow'
 import { electronCipher, warmUpCipher } from './connections/electron-cipher'
 import { ConnectionService } from './connections/service'
@@ -60,6 +62,7 @@ import { SessionManager, createSshFactory } from './ssh/session-manager'
 import { getLocale, setLocale } from './locale'
 import { guardClose, quitMessage } from './quit-guard'
 import { sendToWindow } from './send-to-window'
+import { checkForUpdate } from './update-check'
 import { createWindowOptions, isAllowedNavigation } from './window-options'
 
 // No app instalado a variavel de ambiente e ignorada: ela trocaria a pagina que recebe a ponte IPC.
@@ -78,6 +81,7 @@ let knownHosts: KnownHosts
 let prompter: Prompter
 let connections: ConnectionService
 let backup: BackupFlow
+let newRelease: UpdateInfo | null = null
 
 function createServices(): void {
   warmUpCipher()
@@ -189,6 +193,19 @@ function registerIpc(): void {
 
   ipcMain.on(IPC.appOpenRepository, (event) => {
     if (isTrustedSender(event)) void shell.openExternal(REPOSITORY_URL)
+  })
+
+  ipcMain.handle(IPC.appCheckUpdate, async (event): Promise<UpdateInfo | null> => {
+    if (!isTrustedSender(event)) return null
+    newRelease = await checkForUpdate(app.getVersion(), (url, init) => net.fetch(url, init))
+    return newRelease
+  })
+
+  // O endereco e montado aqui, com a versao ja validada: o renderer nao escolhe o que abrir.
+  ipcMain.on(IPC.appOpenRelease, (event) => {
+    if (isTrustedSender(event) && newRelease) {
+      void shell.openExternal(`${REPOSITORY_URL}/releases/tag/v${newRelease.version}`)
+    }
   })
 
   ipcMain.on(IPC.appSetLanguage, (event, language: unknown) => {

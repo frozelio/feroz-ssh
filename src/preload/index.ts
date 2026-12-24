@@ -15,6 +15,8 @@ const api: FerozApi = {
     platform: process.platform,
     info: () => ipcRenderer.invoke(IPC.appInfo),
     openRepository: () => ipcRenderer.send(IPC.appOpenRepository),
+    checkUpdate: () => ipcRenderer.invoke(IPC.appCheckUpdate),
+    openRelease: () => ipcRenderer.send(IPC.appOpenRelease),
     setLanguage: (language) => ipcRenderer.send(IPC.appSetLanguage, language),
   },
   clipboard: {

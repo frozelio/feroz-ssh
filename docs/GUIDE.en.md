@@ -61,7 +61,9 @@ On Linux, passwords are only saved when a system keyring is available (GNOME Key
 
 ## Update
 
-The app does not auto-update. To install a new version, export a backup, close the app, and run the new installer over the existing installation. Your connections remain intact. The installed version is shown in **About**.
+The app does not auto-update, but it tells you: on startup it asks GitHub and, if there is a new version, shows **Version X available** in the bottom bar, which opens the download page. None of your data is sent (GitHub sees your IP address, as with any website). To turn it off, uncheck **Tell me when a new version is out** in **Preferences**.
+
+To install a new version, export a backup, close the app, and run the new installer over the existing installation. Your connections remain intact. The installed version is shown in **About**.
 
 ## First connection
 

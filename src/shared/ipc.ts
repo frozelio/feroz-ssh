@@ -22,6 +22,7 @@ import type {
   SftpTransferRequest,
   SftpTransferStartResult,
 } from './sftp'
+import type { UpdateInfo } from './update'
 import type { ConnectRequest, ConnectResult, PromptEvent, SshDataEvent, SshStateEvent } from './ssh'
 
 /** Contrato IPC entre main e renderer. Lista fechada de canais: nada alem disto atravessa a ponte. */
@@ -31,6 +32,8 @@ export const IPC = {
   appInfo: 'app:info',
   appOpenRepository: 'app:open-repository',
   appSetLanguage: 'app:set-language',
+  appCheckUpdate: 'app:check-update',
+  appOpenRelease: 'app:open-release',
   clipboardRead: 'clipboard:read',
   clipboardWrite: 'clipboard:write',
   sshConnect: 'ssh:connect',
@@ -88,6 +91,10 @@ export interface FerozApi {
     info(): Promise<AppInfo>
     /** Abre o repositorio do projeto no navegador (endereco fixo, definido no main). */
     openRepository(): void
+    /** Pergunta ao GitHub se ha versao mais nova; null se nao houver ou se a consulta falhar. */
+    checkUpdate(): Promise<UpdateInfo | null>
+    /** Abre no navegador a pagina da versao nova encontrada. */
+    openRelease(): void
     /** Sincroniza o idioma escolhido no renderer com o processo principal. */
     setLanguage(language: Locale): void
   }

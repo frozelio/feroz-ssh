@@ -61,7 +61,9 @@ No Linux, as senhas só são salvas se houver um chaveiro do sistema (GNOME Keyr
 
 ## Atualizar
 
-O app não se atualiza sozinho. Para instalar uma versão nova, exporte um backup, feche o app e rode o instalador novo por cima. Suas conexões ficam. A versão instalada aparece em **Sobre**.
+O app não se atualiza sozinho, mas avisa: ao abrir, ele consulta o GitHub e, se houver versão nova, mostra **Versão X disponível** na barra de baixo, que abre a página para baixar. Nenhum dado seu é enviado (o GitHub vê o seu endereço IP, como em qualquer acesso a um site). Para desligar, desmarque **Avisar quando houver versão nova** em **Preferências**.
+
+Para instalar uma versão nova, exporte um backup, feche o app e rode o instalador novo por cima. Suas conexões ficam. A versão instalada aparece em **Sobre**.
 
 ## Primeira conexão
 

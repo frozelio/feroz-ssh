@@ -18,7 +18,13 @@ describe('preferencias', () => {
   })
 
   it('mantem o que e valido', () => {
-    const value = { font: 'consolas', fontSize: 16, scrollback: 20000, language: 'en' as const }
+    const value = {
+      font: 'consolas',
+      fontSize: 16,
+      scrollback: 20000,
+      language: 'en' as const,
+      checkUpdates: false,
+    }
     expect(parsePreferences(JSON.stringify(value))).toEqual(value)
   })
 

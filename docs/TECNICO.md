@@ -153,6 +153,10 @@ Configurado em `electron-builder.yml`:
 
 O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiza também o `package-lock.json`). A 0.1.x recebe ajustes; a 0.2.0 fica para SFTP e SCP.
 
+## Aviso de versão nova
+
+`src/main/update-check.ts` consulta `api.github.com/repos/frozelio/feroz-ssh/releases/latest` uma vez ao abrir (preferência `checkUpdates`, ligada por padrão), com `net.fetch`, sem cookies e com prazo de 10 s. Qualquer falha é ignorada. Só conta uma tag `vX.Y.Z` maior que a versão instalada; o link aberto é montado no processo principal. O aviso só aparece para releases publicadas (rascunhos e pré-lançamentos não entram).
+
 ## Limitações conhecidas
 
 - O instalador não é assinado e não há atualização automática.

@@ -339,4 +339,16 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
   - Feito no codigo (2026-12-23), branch `t32-ppk-v3`: `src/main/ssh/ppk.ts` le v3 (RSA, Ed25519, ECDSA; Argon2 via `hash-wasm`) e tambem Ed25519/ECDSA em v2; testes com chaves do `puttygen` 0.83
   - DSA nao autentica dentro do Electron (BoringSSL), com ou sem `.ppk`
   - Conferido pelo usuario no Linux em 2026-12-23 (modo dev), conectando com a propria chave. Testado pelo usuario no Windows em 2026-12-23, com o instalador 0.3.2 (chave `.ppk`, Pageant e senha salva). Release `v0.3.2` publicada com o instalador do Windows; faltam os pacotes do Linux (ver "Publicar a 0.3.2")
-- [ ] **T33 Avisar quando houver versao nova** - link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)
+- [x] **T33 Avisar quando houver versao nova** - link para a release e opcao de desligar (seria o primeiro acesso do app a internet alem dos servidores do usuario)
+  - Feito no codigo (2026-12-23), branch `t33-aviso-versao`: consulta a release mais recente ao abrir; botao na barra de baixo abre a pagina; opcao em Preferencias (ligada por padrao). Testes, typecheck e lint passam; conferido no app em modo producao no Linux, fingindo ser a 0.3.1
+  - Conferido pelo usuario no Linux em 2026-12-23: aviso, clique que abre a pagina da release, desligar e religar. Falta testar no Windows
+
+## Testar a T33 no Windows
+
+> Para o Claude na maquina Windows. Escrito no Linux em 2026-12-23. Branch `t33-aviso-versao`. Nao e uma release: a versao continua 0.3.2.
+
+- [ ] `git fetch`, `git switch t33-aviso-versao`, `git pull`, `npm ci` (se o `npm run dev` falhar com `Electron uninstall`, rodar `npx install-electron`)
+- [ ] `npm test`, `npm run typecheck`, `npm run lint`
+- [ ] Para o aviso aparecer, trocar **so localmente** a versao do `package.json` para 0.3.1, rodar `npm run dev` e depois desfazer com `git restore package.json` (nao fazer commit da troca)
+- [ ] Usuario testa: aparece "Versao 0.3.2 disponivel"; o clique abre a release no navegador; desligar e religar em Preferencias
+- [ ] Se passar: marcar aqui, fazer commit e push, e perguntar antes de levar para o `main`

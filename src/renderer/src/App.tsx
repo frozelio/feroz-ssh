@@ -132,6 +132,18 @@ export function App() {
     window.feroz?.app.setLanguage(preferences.language)
   }, [preferences.language])
 
+  const [update, setUpdate] = useState<string | null>(null)
+  useEffect(() => {
+    if (!preferences.checkUpdates) return
+    let current = true
+    void window.feroz?.app.checkUpdate().then((found) => {
+      if (current) setUpdate(found?.version ?? null)
+    })
+    return () => {
+      current = false
+    }
+  }, [preferences.checkUpdates])
+
   useEffect(() => {
     const api = window.feroz
     if (!api) return
@@ -478,6 +490,7 @@ export function App() {
         </div>
         <StatusBar
           sessions={tabs.length}
+          update={preferences.checkUpdates ? update : null}
           appearance={appearance}
           onChange={setAppearance}
           onPreferences={() => setPanel('preferences')}

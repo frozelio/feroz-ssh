@@ -25,6 +25,7 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
   const [fontSize, setFontSize] = useState(String(value.fontSize))
   const [scrollback, setScrollback] = useState(String(value.scrollback))
   const [language, setLanguage] = useState(value.language)
+  const [checkUpdates, setCheckUpdates] = useState(value.checkUpdates)
 
   function submit() {
     onSave(
@@ -33,6 +34,7 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
         fontSize: Number(fontSize),
         scrollback: Number(scrollback),
         language,
+        checkUpdates,
       }),
     )
     onClose()
@@ -44,6 +46,7 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
     setFontSize(String(defaults.fontSize))
     setScrollback(String(defaults.scrollback))
     setLanguage(defaults.language)
+    setCheckUpdates(defaults.checkUpdates)
   }
 
   return (
@@ -94,6 +97,14 @@ export function PreferencesDialog({ value, onSave, onClose }: PreferencesDialogP
             </option>
           ))}
         </select>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={checkUpdates}
+          onChange={(e) => setCheckUpdates(e.target.checked)}
+        />
+        {t(language, 'preferences.checkUpdates')}
       </label>
       <dl className="shortcut-list">
         {shortcutsFor(language).map(([keys, action]) => (
