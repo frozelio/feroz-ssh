@@ -360,8 +360,9 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run dist` no Windows
 - [x] Usuario instala `dist/feroz-ssh-0.3.3-instalador.exe` por cima e testa
 - [x] Se passar: perguntar antes de levar para o `main`, criar a tag `v0.3.3` e a release com o instalador e o SHA-256
-- [ ] `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`
-- [ ] Gerar o `.sha256` de cada pacote (se o build nao gerar), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.3.3-linux-*` com `gh release upload v0.3.3`
-- [ ] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.2` (`gh release view v0.3.2`), sem apagar o do Windows
-- [ ] Usuario instala o `.deb` e testa
-- [ ] Marcar aqui, fazer commit e push
+- [x] `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`
+- [x] Gerar o `.sha256` de cada pacote (se o build nao gerar), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.3.3-linux-*` com `gh release upload v0.3.3`
+- [x] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.2` (`gh release view v0.3.2`), sem apagar o do Windows
+- [x] Usuario instala o `.deb` e testa
+- [x] Marcar aqui, fazer commit e push
+  - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas; o usuario instalou o `.deb` no Linux e confirmou que esta tudo ok
