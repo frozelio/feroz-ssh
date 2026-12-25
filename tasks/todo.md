@@ -411,3 +411,11 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
+
+## Publicar a 0.4.0
+
+> Preparada no Linux em 2026-12-25. Tudo ja esta no `main`; ainda **sem tag e sem release**. Traz a T35 (erro some ao trocar de metodo), a T36 (duplicar conexao) e a T37 (buscar no terminal). So a versao do `package.json` mudou: os READMEs e guias ainda dizem 0.3.4.
+
+- [ ] Usuario testa no Linux com o `.deb` ou o AppImage de `dist/`
+- [ ] No Windows: `git pull`, `npm ci`, `npm run dist` e usuario testa (principalmente `Ctrl+Shift+F` e duplicar conexao com senha salva)
+- [ ] Se passar: perguntar antes de atualizar a versao nos READMEs e guias, criar a tag `v0.4.0` e a release com os pacotes e os SHA-256
