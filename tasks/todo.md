@@ -395,7 +395,7 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 > Lista unica das tarefas em aberto, ordenada por esforco estimado. Windows e Linux.
 
-- [ ] 1. **T35 Limpar o erro ao trocar de metodo** (minimo) - na janela de conexao, ao escolher Senha, Chave ou Agente, o erro da tentativa anterior some
+- [x] 1. **T35 Limpar o erro ao trocar de metodo** (minimo) - na janela de conexao, ao escolher Senha, Chave ou Agente, o erro da tentativa anterior some. Feita em 2026-12-25 (branch `t35-limpar-erro`), conferida no app; o aviso de chave do servidor alterada continua na tela
 - [ ] 2. **T36 Duplicar conexao** (pequeno) - item no menu de contexto que abre uma copia para editar; definir na hora se a senha salva vai junto
 - [ ] 3. **T37 Buscar no terminal** (pequeno) - `Ctrl+Shift+F`, proxima e anterior, `Esc` fecha
 - [ ] 4. **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha

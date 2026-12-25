@@ -135,6 +135,14 @@ export function ConnectDialog(props: ConnectDialogProps) {
     setPrompt(null)
   }
 
+  /** O erro e o aviso eram do metodo anterior. A chave de servidor alterada continua na tela. */
+  function chooseMethod(next: AuthMethod) {
+    if (next === method) return
+    setMethod(next)
+    setNotice(null)
+    setFailure((prev) => (prev?.code === 'host-key-changed' ? prev : null))
+  }
+
   async function chooseKeyFile() {
     const picked = await window.feroz?.ssh.pickKeyFile()
     if (picked) {
@@ -372,7 +380,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                   role="radio"
                   aria-checked={method === m.id}
                   className={method === m.id ? 'on' : ''}
-                  onClick={() => setMethod(m.id)}
+                  onClick={() => chooseMethod(m.id)}
                   disabled={busy}
                 >
                   {t(locale, m.labelKey)}
