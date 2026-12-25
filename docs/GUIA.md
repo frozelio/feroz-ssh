@@ -4,7 +4,7 @@ O feroz-ssh é um cliente SSH para Windows e Linux: você guarda suas conexões 
 
 ## Instalar
 
-1. Execute `feroz-ssh-0.3.4-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
+1. Execute `feroz-ssh-0.4.0-instalador.exe`. Antes, [confira o arquivo](#conferir-o-arquivo-antes-de-instalar).
 2. O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Só continue (**Mais informações** → **Executar assim mesmo**) se o arquivo veio de uma fonte em que você confia.
 3. Escolha a pasta, se quiser, e conclua. A instalação é só para o seu usuário.
 
@@ -17,13 +17,13 @@ O SHA-256 é a "impressão digital" do instalador. Se o arquivo for trocado ou c
 3. Rode o comando, com o nome do arquivo que você recebeu:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.3.4-instalador.exe).Hash
+(Get-FileHash .\feroz-ssh-0.4.0-instalador.exe).Hash
 ```
 
 4. Compare com o valor recebido. Maiúsculas e minúsculas não fazem diferença. Para não comparar no olho, troque `COLE_AQUI` pelo valor recebido; a resposta deve ser `True`:
 
 ```powershell
-(Get-FileHash .\feroz-ssh-0.3.4-instalador.exe).Hash -eq 'COLE_AQUI'
+(Get-FileHash .\feroz-ssh-0.4.0-instalador.exe).Hash -eq 'COLE_AQUI'
 ```
 
 **Se for diferente (`False`), não instale.** Apague o arquivo e peça de novo.
@@ -35,7 +35,7 @@ A conferência mostra que o arquivo é o mesmo que a pessoa enviou. Ela não sub
 Há dois pacotes para computadores de 64 bits (x86_64). Antes de usar, confira o arquivo:
 
 ```bash
-sha256sum feroz-ssh-0.3.4-linux-amd64.deb
+sha256sum feroz-ssh-0.4.0-linux-amd64.deb
 ```
 
 Compare o resultado com o SHA-256 recebido de quem enviou. **Se for diferente, não instale.**
@@ -43,7 +43,7 @@ Compare o resultado com o SHA-256 recebido de quem enviou. **Se for diferente, n
 **Pacote `.deb`** (Debian, Ubuntu, Linux Mint). Instala no menu de aplicativos:
 
 ```bash
-sudo apt install ./feroz-ssh-0.3.4-linux-amd64.deb
+sudo apt install ./feroz-ssh-0.4.0-linux-amd64.deb
 ```
 
 Para remover: `sudo apt remove feroz-ssh`. Suas conexões ficam em `~/.config/feroz-ssh`.
@@ -51,8 +51,8 @@ Para remover: `sudo apt remove feroz-ssh`. Suas conexões ficam em `~/.config/fe
 **AppImage** (não instala; é um arquivo que se executa):
 
 ```bash
-chmod +x feroz-ssh-0.3.4-linux-x86_64.AppImage
-./feroz-ssh-0.3.4-linux-x86_64.AppImage
+chmod +x feroz-ssh-0.4.0-linux-x86_64.AppImage
+./feroz-ssh-0.4.0-linux-x86_64.AppImage
 ```
 
 Se aparecer erro sobre FUSE, instale `libfuse2` (no Ubuntu 24.04 ou mais novo, `libfuse2t64`).
