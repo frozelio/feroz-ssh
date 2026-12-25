@@ -409,6 +409,8 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [ ] 6. **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
   - Nao e urgente (hoje so gera avisos no modo dev), mas **conferir antes de subir a versao principal do Electron** (atual: 45): se as funcoes sincronas tiverem sido removidas, o app deixa de salvar e ler senhas
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
+- [ ] 8. **T41 Destaques da busca por cima das janelas** (minimo) - com a busca do terminal aberta, os destaques aparecem sobre os dialogos (ex.: confirmar ao fechar a aba). So visual; presente na 0.4.0. Achado em 2026-12-25; pode sair numa 0.4.1 ou junto com a T31
+- [ ] 9. **T42 Capturas de tela no README** (pequeno) - `README.md` e `README.en.md` nao tem nenhuma imagem; usar so dados ficticios
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
 
