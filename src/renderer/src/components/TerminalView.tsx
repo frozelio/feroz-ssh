@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
 import '@xterm/xterm/css/xterm.css'
-import { clipboardShortcut } from '../clipboard-keys'
+import { clipboardShortcut, isSearchShortcut } from '../clipboard-keys'
 import { useLocale } from '../locale'
 import { FONT_STACKS, type Preferences } from '../preferences'
 import { readTerminalTheme } from '../terminal-theme'
 import { ContextMenu } from './ContextMenu'
+import { TerminalSearch } from './TerminalSearch'
 
 interface TerminalViewProps {
   sessionId: string
@@ -42,6 +44,16 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
   const fitRef = useRef<FitAddon | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  const searchAddonRef = useRef<SearchAddon | null>(null)
+  const [search, setSearch] = useState<{ initial: string; focusRequest: number } | null>(null)
+  const openSearch = useCallback(() => {
+    // Uma selecao de uma linha so ja vem como texto a buscar.
+    const selected = termRef.current?.getSelection() ?? ''
+    const initial = selected.includes('\n') ? '' : selected
+    setSearch((s) =>
+      s ? { ...s, focusRequest: s.focusRequest + 1 } : { initial, focusRequest: 0 },
+    )
+  }, [])
   // Lido na criacao do terminal; mudancas depois sao aplicadas pelo efeito abaixo, sem recria-lo.
   const preferencesRef = useRef(preferences)
   // Sessao atual e a anterior: ao reconectar, o terminal continua o mesmo.
@@ -60,11 +72,21 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
       cursorBlink: true,
       scrollback: preferencesRef.current.scrollback,
       theme: readTerminalTheme(),
+      // Exigido pelos destaques da busca.
+      allowProposedApi: true,
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
+    const searchAddon = new SearchAddon()
+    term.loadAddon(searchAddon)
+    searchAddonRef.current = searchAddon
     term.open(host)
     term.attachCustomKeyEventHandler((e) => {
+      if (isSearchShortcut(e)) {
+        e.preventDefault()
+        if (e.type === 'keydown') openSearch()
+        return false
+      }
       const action = clipboardShortcut(e)
       if (!action) return true
       e.preventDefault()
@@ -111,6 +133,7 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
       term.dispose()
       termRef.current = null
       fitRef.current = null
+      searchAddonRef.current = null
     }
   }, [])
 
@@ -164,6 +187,11 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
     termRef.current?.focus()
   }, [active])
 
+  function closeSearch() {
+    setSearch(null)
+    termRef.current?.focus()
+  }
+
   function run(action: (term: Terminal) => void) {
     const term = termRef.current
     if (!term) return
@@ -173,15 +201,25 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
 
   return (
     <>
-      <div
-        className="terminal-host"
-        ref={hostRef}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          const hasSelection = termRef.current?.hasSelection() ?? false
-          setMenu({ x: e.clientX, y: e.clientY, hasSelection })
-        }}
-      />
+      <div className="terminal-wrap">
+        {search && searchAddonRef.current && (
+          <TerminalSearch
+            addon={searchAddonRef.current}
+            initial={search.initial}
+            focusRequest={search.focusRequest}
+            onClose={closeSearch}
+          />
+        )}
+        <div
+          className="terminal-host"
+          ref={hostRef}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            const hasSelection = termRef.current?.hasSelection() ?? false
+            setMenu({ x: e.clientX, y: e.clientY, hasSelection })
+          }}
+        />
+      </div>
       {menu && active && (
         <ContextMenu
           x={menu.x}
@@ -195,6 +233,8 @@ export function TerminalView({ sessionId, active, preferences }: TerminalViewPro
             },
             { label: t(locale, 'terminal.paste'), run: () => run((term) => void pasteInto(term)) },
             { label: t(locale, 'terminal.selectAll'), run: () => run((term) => term.selectAll()) },
+            // Depois do menu fechar, que devolve o foco ao terminal.
+            { label: t(locale, 'terminal.search'), run: () => setTimeout(openSearch) },
           ]}
         />
       )}

@@ -397,7 +397,7 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 - [x] 1. **T35 Limpar o erro ao trocar de metodo** (minimo) - na janela de conexao, ao escolher Senha, Chave ou Agente, o erro da tentativa anterior some. Feita em 2026-12-25 (branch `t35-limpar-erro`), conferida no app; o aviso de chave do servidor alterada continua na tela
 - [x] 2. **T36 Duplicar conexao** (pequeno) - item no menu de contexto que abre uma copia para editar. Feita em 2026-12-25 (branch `t36-duplicar-conexao`), conferida no app no Linux; a senha salva vai junto so se servidor, porta, usuario e metodo (e arquivo de chave) continuarem iguais
-- [ ] 3. **T37 Buscar no terminal** (pequeno) - `Ctrl+Shift+F`, proxima e anterior, `Esc` fecha
+- [x] 3. **T37 Buscar no terminal** (pequeno) - `Ctrl+Shift+F`, proxima e anterior, `Esc` fecha. Feita em 2026-12-25 (branch `t37-buscar-no-terminal`), conferida no app no Linux; `Enter` sobe, `Shift+Enter` desce; tambem no botao direito do terminal
 - [ ] 4. **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
   - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
   - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso

@@ -10,3 +10,8 @@ export function clipboardShortcut(e: {
   if (e.code === 'KeyC') return 'copy'
   return e.code === 'KeyV' ? 'paste' : null
 }
+
+/** Ctrl+Shift+F abre a busca no terminal. Ctrl+F continua indo para o servidor. */
+export function isSearchShortcut(e: Parameters<typeof clipboardShortcut>[0]): boolean {
+  return e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && e.code === 'KeyF'
+}

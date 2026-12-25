@@ -10,6 +10,7 @@ export function shortcutsFor(locale: Locale): [string, string][] {
     ['Ctrl+9', t(locale, 'shortcuts.lastTab')],
     ['Ctrl+Shift+C', t(locale, 'shortcuts.copy')],
     ['Ctrl+Shift+V', t(locale, 'shortcuts.paste')],
+    ['Ctrl+Shift+F', t(locale, 'shortcuts.search')],
   ]
 }
 

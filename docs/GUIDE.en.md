@@ -123,6 +123,9 @@ Each connection opens in a tab. To close it, use the tab's close button, middle-
 | `Ctrl+9`                      | Go to last tab          |
 | `Ctrl+Shift+C`                | Copy selected text      |
 | `Ctrl+Shift+V`                | Paste                   |
+| `Ctrl+Shift+F`                | Search the terminal     |
+
+`Ctrl+Shift+F` (or right-click → **Find…**) searches the terminal text. `Enter` goes to the previous match, above; `Shift+Enter` to the next one, below; `Esc` closes.
 
 Right-clicking inside the terminal shows **Copy**, **Paste**, and **Select all**. `Ctrl+C` and `Ctrl+V` are sent to the server, as in any terminal.
 

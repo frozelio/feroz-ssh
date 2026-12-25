@@ -123,6 +123,9 @@ Cada conexão abre numa aba. Para fechar, use o botão da aba, o botão do meio 
 | `Ctrl+9`                      | Ir para a última aba       |
 | `Ctrl+Shift+C`                | Copiar o texto selecionado |
 | `Ctrl+Shift+V`                | Colar                      |
+| `Ctrl+Shift+F`                | Buscar no terminal         |
+
+`Ctrl+Shift+F` (ou botão direito → **Buscar…**) procura no texto do terminal. `Enter` vai para o resultado anterior, acima; `Shift+Enter`, para o próximo, abaixo; `Esc` fecha.
 
 O botão direito no terminal mostra **Copiar**, **Colar** e **Selecionar tudo**. `Ctrl+C` e `Ctrl+V` vão para o servidor, como em qualquer terminal.
 

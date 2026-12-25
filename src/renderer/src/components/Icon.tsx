@@ -16,6 +16,7 @@ export type IconName =
   | 'backup'
   | 'arrow'
   | 'arrow-up'
+  | 'arrow-down'
   | 'refresh'
   | 'eye'
   | 'file'
@@ -27,6 +28,7 @@ const PATHS: Record<IconName, string> = {
   backup: 'M8 4v14m0 0-3-3m3 3 3-3m5 5V6m0 0-3 3m3-3 3 3',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
   'arrow-up': 'M12 19V5m-6 6 6-6 6 6',
+  'arrow-down': 'M12 5v14m-6-6 6 6 6-6',
   refresh:
     'M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5',
   eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Zm10-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
