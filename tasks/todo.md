@@ -208,8 +208,6 @@ Plano completo e decisoes: `plan.md`. Marque `[x]` ao concluir (testes verdes + 
   - Feito no codigo (2026-12-20), com testes: sem chaveiro (`basic_text`) nao salva senha e avisa; textos sem citar Windows; avisos de caminho de chave do Windows e de chave com permissao aberta (ao salvar e ao importar; nada e alterado); backup exportado com permissao 600
   - Medido no Linux Mint (Cinnamon): o Electron usa `gnome_libsecret`
   - Conferido no app pelo usuario (2026-12-20): senha salva apos reabrir, confirmacao ao fechar, backup com permissao 600 e importacao. Login por chave (criada no Linux) e por `ssh-agent` tambem confirmados
-- [ ] **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
-  - Nao e urgente (hoje so gera avisos no modo dev), mas **conferir antes de subir a versao principal do Electron** (atual: 45): se as funcoes sincronas tiverem sido removidas, o app deixa de salvar e ler senhas
 
 ### Fase L2: Interface, fontes e atalhos
 - [x] **T28 Fontes, janela e atalhos no Linux** - incluir fallbacks de fontes Linux (`Ubuntu`, `Cantarell`, `DejaVu Sans Mono`, `Liberation Mono`) em `tokens.css` / `terminal-theme.ts`, revisar `window-options.ts` e validar atalhos (`Ctrl+Shift+C`/`V`) e drag-and-drop no Linux
@@ -326,15 +324,8 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [x] O usuario instala o `.deb` e testa o login com o `.ppk`
   - Feito em 2026-12-23: pacotes e `.sha256` anexados a release, SHA-256 nas notas (sem gerar de novo: desde o build so mudaram documentos); o usuario instalou o `.deb` e o login com o `.ppk` funcionou
 
-## Proximas melhorias (Windows e Linux)
+## Melhorias ja feitas (Windows e Linux)
 
-- [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
-  - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
-  - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso
-  - Criar so as pastas necessarias para as conexoes marcadas
-  - Mostrar quais trazem senha; avisar quando a atualizacao mudar servidor, usuario ou metodo (a senha salva e descartada)
-  - Botao com a contagem ("Importar 3 conexoes") e resumo no final (adicionadas, atualizadas, ignoradas)
-  - Textos em `pt-BR` e `en`; testes
 - [x] **T32 Ler chave `.ppk` atual do PuTTY** - suporte a versao 3 (hoje so versao 2, RSA ou DSA)
   - Feito no codigo (2026-12-23), branch `t32-ppk-v3`: `src/main/ssh/ppk.ts` le v3 (RSA, Ed25519, ECDSA; Argon2 via `hash-wasm`) e tambem Ed25519/ECDSA em v2; testes com chaves do `puttygen` 0.83
   - DSA nao autentica dentro do Electron (BoringSSL), com ou sem `.ppk`
@@ -402,13 +393,21 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 ## Fila de melhorias (do mais rapido ao mais trabalhoso, 2026-12-23)
 
-> Ordem por esforco estimado. T31 e T27b ja estavam descritas acima; aqui so entram na ordem.
+> Lista unica das tarefas em aberto, ordenada por esforco estimado. Windows e Linux.
 
 - [ ] 1. **T35 Limpar o erro ao trocar de metodo** (minimo) - na janela de conexao, ao escolher Senha, Chave ou Agente, o erro da tentativa anterior some
 - [ ] 2. **T36 Duplicar conexao** (pequeno) - item no menu de contexto que abre uma copia para editar; definir na hora se a senha salva vai junto
 - [ ] 3. **T37 Buscar no terminal** (pequeno) - `Ctrl+Shift+F`, proxima e anterior, `Esc` fecha
-- [ ] 4. **T31 Importacao de backup com selecao** (medio) - ver "Proximas melhorias"
+- [ ] 4. **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
+  - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
+  - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso
+  - Criar so as pastas necessarias para as conexoes marcadas
+  - Mostrar quais trazem senha; avisar quando a atualizacao mudar servidor, usuario ou metodo (a senha salva e descartada)
+  - Botao com a contagem ("Importar 3 conexoes") e resumo no final (adicionadas, atualizadas, ignoradas)
+  - Textos em `pt-BR` e `en`; testes
 - [ ] 5. **T38 Reconectar sozinho** (medio) - opcao, desligada por padrao, para quando a sessao cair; nunca depois de `exit` ou de fechar a aba; com limite de tentativas
-- [ ] 6. **T27b `safeStorage` assincrono** (medio) - ver "Fase L1"; obrigatoria antes de subir a versao principal do Electron
+- [ ] 6. **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
+  - Nao e urgente (hoje so gera avisos no modo dev), mas **conferir antes de subir a versao principal do Electron** (atual: 45): se as funcoes sincronas tiverem sido removidas, o app deixa de salvar e ler senhas
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
-- [ ] 8. **T40 Conectar atraves de outro servidor (bastion)** (grande) - planejar antes de implementar
+
+Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
