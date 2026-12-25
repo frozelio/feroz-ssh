@@ -422,7 +422,8 @@ Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o 
 
 **Depois, de volta ao Linux** (escrito no Windows em 2026-12-25; a tag `v0.4.0` e a release estao publicadas so com o instalador do Windows):
 
-- [ ] `git switch main`, `git pull`. Os pacotes ja testados em `dist/` podem ser anexados sem gerar de novo (desde a versao 0.4.0 so mudaram documentos); se nao estiverem mais la, `npm ci` e `npm run dist:linux`
-- [ ] Gerar o `.sha256` de cada pacote (se nao houver), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.4.0-linux-*` com `gh release upload v0.4.0`
-- [ ] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.4` (`gh release view v0.3.4`), sem apagar o do Windows
-- [ ] Marcar aqui, fazer commit e push
+- [x] `git switch main`, `git pull`. Os pacotes ja testados em `dist/` podem ser anexados sem gerar de novo (desde a versao 0.4.0 so mudaram documentos); se nao estiverem mais la, `npm ci` e `npm run dist:linux`
+- [x] Gerar o `.sha256` de cada pacote (se nao houver), no mesmo formato das releases anteriores, e anexar `feroz-ssh-0.4.0-linux-*` com `gh release upload v0.4.0`
+- [x] Acrescentar os SHA-256 do Linux nas notas da release, no mesmo formato da `v0.3.4` (`gh release view v0.3.4`), sem apagar o do Windows
+- [x] Marcar aqui, fazer commit e push
+  - Feito em 2026-12-25: pacotes testados pelo usuario e `.sha256` anexados a release, SHA-256 nas notas
