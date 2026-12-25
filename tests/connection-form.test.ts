@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Folder, SavedConnection } from '@shared/connections'
 import {
   buildConnectionInput,
+  duplicateForm,
   emptyForm,
   folderOptions,
   formFromSaved,
@@ -154,5 +155,44 @@ describe('lembrar a autenticacao usada', () => {
       value: { auth: { method: 'key', keyPath: '/home/ana/id' } },
     })
     expect(built.ok && built.value.secrets).toBeUndefined()
+  })
+})
+
+describe('duplicateForm', () => {
+  const source: SavedConnection = {
+    id: 'a',
+    name: 'web',
+    host: 'h',
+    port: 2222,
+    username: 'u',
+    auth: { method: 'password' },
+    folderId: 'f',
+    favorite: true,
+    notes: 'n',
+    createdAt: '',
+    updatedAt: '',
+    hasPassword: true,
+    hasPassphrase: false,
+  }
+
+  it('leva os dados, sem segredo, com um nome que nao repete', () => {
+    expect(duplicateForm(source, ['web'], 'cópia')).toMatchObject({
+      name: 'web (cópia)',
+      host: 'h',
+      port: '2222',
+      password: '',
+      folderId: 'f',
+      notes: 'n',
+    })
+    expect(duplicateForm(source, ['web (cópia)'], 'cópia').name).toBe('web (cópia) (2)')
+  })
+
+  it('nome no limite continua valido', () => {
+    const long = { ...source, name: 'x'.repeat(100) }
+    const form = duplicateForm(long, [], 'cópia')
+    expect(buildConnectionInput(form, undefined, 'a')).toMatchObject({
+      ok: true,
+      value: { copySecretsFrom: 'a' },
+    })
   })
 })

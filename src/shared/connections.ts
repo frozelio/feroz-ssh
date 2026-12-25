@@ -58,6 +58,25 @@ export interface SavedConnection extends ConnectionRecord {
   hasPassphrase: boolean
 }
 
+/**
+ * Para onde e como se entra. Um segredo guardado so vale para o mesmo destino: servidor, porta,
+ * usuario e metodo (com o mesmo arquivo de chave).
+ */
+export function sameTarget(
+  a: Pick<ConnectionFields, 'host' | 'port' | 'username' | 'auth'>,
+  b: Pick<ConnectionFields, 'host' | 'port' | 'username' | 'auth'>,
+): boolean {
+  const key = (c: typeof a) =>
+    JSON.stringify([
+      c.host,
+      c.port,
+      c.username,
+      c.auth.method,
+      c.auth.method === 'key' ? c.auth.keyPath : '',
+    ])
+  return key(a) === key(b)
+}
+
 export interface ConnectionsSnapshot {
   folders: Folder[]
   connections: SavedConnection[]
@@ -116,6 +135,8 @@ export interface ConnectionInput extends Partial<
   auth: SavedAuth
   folderId: string | null
   secrets?: SecretPatch
+  /** So ao criar: copiar os segredos desta conexao, se o destino for o mesmo. */
+  copySecretsFrom?: string
 }
 
 export interface FolderInput {
@@ -256,8 +277,11 @@ export function parseConnectionInput(raw: unknown): Parsed<ConnectionInput> {
   if (!fields.ok) return fields
   const secrets = parseSecretPatch(raw['secrets'])
   if (!secrets.ok) return secrets
+  const from = raw['copySecretsFrom']
+  if (from !== undefined && !isValidId(from)) return { ok: false, error: 'Conexão inválida.' }
   const input: ConnectionInput = { ...fields.value }
   if (typeof raw['id'] === 'string') input.id = raw['id']
+  else if (typeof from === 'string') input.copySecretsFrom = from
   if (secrets.value) input.secrets = secrets.value
   return { ok: true, value: input }
 }

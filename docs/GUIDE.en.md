@@ -104,6 +104,7 @@ If the server asks for a code (two-factor authentication, for example), the app 
 - **New folder:** button at the top of the sidebar. Folders can be nested inside folders.
 - **Move:** drag the connection or folder into another folder. Dropping on empty space moves it to the root. The right-click menu also has **Move to…**.
 - **Favorites:** right-click → **Add to favorites**. Favorites appear at the top.
+- **Duplicate:** right-click → **Duplicate**. Opens a copy for you to adjust and save. The saved password is copied only if the host, port, user, and sign-in method (and key file) stay the same.
 - **Edit:** click the pencil icon, press `F2`, or use the right-click menu.
 - **Delete:** `Delete` key or right-click → **Delete…**. The app asks for confirmation. Deleting a folder deletes everything inside it, including saved passwords, and **cannot be undone**.
 

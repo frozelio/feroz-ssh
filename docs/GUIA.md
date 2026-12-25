@@ -104,6 +104,7 @@ Se o servidor pedir um código (verificação em duas etapas, por exemplo), o ap
 - **Nova pasta:** botão no alto da barra lateral. Pastas podem ficar dentro de pastas.
 - **Mover:** arraste a conexão ou a pasta para outra pasta. Soltar no espaço vazio leva para a raiz. No menu do botão direito há **Mover para…**.
 - **Favoritos:** botão direito → **Marcar como favorito**. Eles aparecem no topo.
+- **Duplicar:** botão direito → **Duplicar**. Abre uma cópia para você ajustar e salvar. A senha salva vai junto somente se o servidor, a porta, o usuário e a forma de entrar (e o arquivo de chave) continuarem iguais.
 - **Editar:** clique no lápis, aperte `F2` ou use o menu do botão direito.
 - **Apagar:** tecla `Delete` ou botão direito → **Apagar…**. O app pede confirmação. Apagar uma pasta apaga tudo dentro dela, com as senhas salvas, e **não dá para desfazer**.
 

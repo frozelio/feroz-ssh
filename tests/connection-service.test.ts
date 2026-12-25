@@ -271,3 +271,63 @@ describe('estado do arquivo chega ao renderer', () => {
     expect(JSON.stringify(r)).not.toContain(dir)
   })
 })
+
+describe('duplicar conexao', () => {
+  function original() {
+    const svc = open()
+    const r = good(svc.saveConnection(base({ secrets: { password: SECRET } })))
+    return { svc, from: r.id as string }
+  }
+
+  function copy(over: Partial<ConnectionInput> = {}) {
+    const { svc, from } = original()
+    const r = good(
+      svc.saveConnection(base({ name: 'web-01 (cópia)', copySecretsFrom: from, ...over })),
+    )
+    return { svc, from, r, made: r.snapshot.connections.find((c) => c.id === r.id) }
+  }
+
+  it('mesmo destino: a senha vai junto, sem passar pelo renderer nem pelo arquivo', () => {
+    const { svc, r, made } = copy({ notes: 'outra' })
+    expect(made).toMatchObject({ hasPassword: true })
+    expect(made).not.toHaveProperty('copySecretsFrom')
+    expect(svc.buildConnectRequest(r.id as string, 80, 24)).toMatchObject({
+      request: { auth: { method: 'password', password: SECRET } },
+    })
+    expect(JSON.stringify(r)).not.toContain(SECRET)
+    expect(everythingOnDisk()).not.toContain(SECRET)
+  })
+
+  it.each([
+    ['servidor', { host: '10.0.4.99' }],
+    ['porta', { port: 2222 }],
+    ['usuario', { username: 'root' }],
+    ['metodo', { auth: { method: 'agent' } as const }],
+  ])('mudou %s: a senha nao vai', (_what, over) => {
+    expect(copy(over).made).toMatchObject({ hasPassword: false, hasPassphrase: false })
+  })
+
+  it('senha digitada na copia vale mais que a da origem', () => {
+    const { svc, r, from } = copy({ secrets: { password: 'nova' } })
+    expect(svc.buildConnectRequest(r.id as string, 80, 24)).toMatchObject({
+      request: { auth: { password: 'nova' } },
+    })
+    expect(svc.buildConnectRequest(from, 80, 24)).toMatchObject({
+      request: { auth: { password: SECRET } },
+    })
+  })
+
+  it('senha da chave: so vai com o mesmo arquivo de chave', () => {
+    const svc = open()
+    const auth = { method: 'key', keyPath: '/k/a' } as const
+    const from = good(svc.saveConnection(base({ auth, secrets: { passphrase: PHRASE } }))).id
+    const make = (keyPath: string) => {
+      const r = good(
+        svc.saveConnection(base({ auth: { method: 'key', keyPath }, copySecretsFrom: from })),
+      )
+      return r.snapshot.connections.find((c) => c.id === r.id)
+    }
+    expect(make('/k/a')).toMatchObject({ hasPassphrase: true })
+    expect(make('/k/b')).toMatchObject({ hasPassphrase: false })
+  })
+})

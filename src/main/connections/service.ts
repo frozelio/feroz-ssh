@@ -1,14 +1,15 @@
 import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import type {
-  ConnectionInput,
-  ConnectionRecord,
-  ConnectionsResult,
-  ConnectionsSnapshot,
-  DeleteFolderRequest,
-  FolderInput,
-  SavedConnection,
-  SecretPatch,
+import {
+  sameTarget,
+  type ConnectionInput,
+  type ConnectionRecord,
+  type ConnectionsResult,
+  type ConnectionsSnapshot,
+  type DeleteFolderRequest,
+  type FolderInput,
+  type SavedConnection,
+  type SecretPatch,
 } from '@shared/connections'
 import { t } from '@shared/i18n'
 import type { ConnectErrorCode, ConnectRequest } from '@shared/ssh'
@@ -58,13 +59,13 @@ export class ConnectionService {
 
   saveConnection(input: ConnectionInput): ConnectionsResult {
     try {
-      const { id, secrets, ...fields } = input
+      const { id, secrets, copySecretsFrom, ...fields } = input
       const record = this.store.upsertConnection(
         { port: 22, favorite: false, notes: '', ...fields },
         id,
       )
       // Um segredo que nao serve ao metodo escolhido nao fica guardado a toa.
-      const patch: SecretPatch = { ...secrets }
+      const patch: SecretPatch = { ...this.copiedSecrets(copySecretsFrom, record), ...secrets }
       if (record.auth.method !== 'password') patch.password = null
       if (record.auth.method !== 'key') patch.passphrase = null
       let warning: string | undefined
@@ -140,11 +141,9 @@ export class ConnectionService {
   importBackup(data: BackupData): ConnectionsResult {
     try {
       // Se o destino de uma conexao mudou, a senha guardada aqui nao pode ir para o novo.
-      const target = (c: BackupData['connections'][number]) =>
-        JSON.stringify([c.host, c.port, c.username, c.auth])
       const moved = data.connections.filter((c) => {
         const old = this.store.getConnection(c.id)
-        return old !== undefined && target(old) !== target(c)
+        return old !== undefined && !sameTarget(old, c)
       })
       this.store.merge(data.folders, data.connections)
       this.removeSecrets(moved.map((c) => c.id))
@@ -204,6 +203,12 @@ export class ConnectionService {
       case 'agent':
         return { ok: true, request: { ...base, auth: { method: 'agent' } } }
     }
+  }
+
+  /** Segredos da conexao de origem de uma copia; nada se o destino mudou. */
+  private copiedSecrets(from: string | undefined, record: ConnectionRecord): SecretPatch {
+    const source = from ? this.store.getConnection(from) : undefined
+    return source && sameTarget(source, record) ? this.vault.get(source.id) : {}
   }
 
   /** Fora do Windows: avisa sobre chaves que nao vao servir ou que estao expostas. Nada e alterado. */

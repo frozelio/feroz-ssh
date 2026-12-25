@@ -1,5 +1,6 @@
 /** Formulario de conexao e de pasta, em funcoes puras. A validacao e a mesma do main. */
 import {
+  CONNECTION_LIMITS,
   parseConnectionInput,
   type ConnectionInput,
   type Folder,
@@ -8,6 +9,7 @@ import {
   type SecretPatch,
 } from '@shared/connections'
 import type { AuthMethod, AuthRequest, Parsed } from '@shared/ssh'
+import { uniqueName } from './sessions'
 import { buildTree, type TreeNode } from './tree'
 
 export interface ConnectionForm {
@@ -58,6 +60,18 @@ export function formFromSaved(c: SavedConnection): ConnectionForm {
   }
 }
 
+/** Uma conexao nova com os dados de outra. O nome recebe `suffix` e nao repete os existentes. */
+export function duplicateForm(
+  source: SavedConnection,
+  takenNames: string[],
+  suffix: string,
+): ConnectionForm {
+  // Sobra espaco para o sufixo e para um eventual " (2)".
+  const room = CONNECTION_LIMITS.nameMax - suffix.length - 7
+  const name = uniqueName(`${source.name.slice(0, room).trim()} (${suffix})`, takenNames)
+  return { ...formFromSaved(source), name }
+}
+
 /** Vazio = manter o que esta guardado; marcado para apagar = null. */
 function secretPatch(form: ConnectionForm): SecretPatch | undefined {
   if (form.method === 'password') {
@@ -74,6 +88,7 @@ function secretPatch(form: ConnectionForm): SecretPatch | undefined {
 export function buildConnectionInput(
   form: ConnectionForm,
   existing?: SavedConnection,
+  copySecretsFrom?: string,
 ): Parsed<ConnectionInput> {
   const port = form.port.trim() === '' ? Number.NaN : Number(form.port)
   const host = form.host.trim()
@@ -91,6 +106,7 @@ export function buildConnectionInput(
     favorite: existing?.favorite ?? false,
     notes: form.notes,
     ...(secrets ? { secrets } : {}),
+    ...(copySecretsFrom ? { copySecretsFrom } : {}),
   })
 }
 

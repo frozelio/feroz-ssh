@@ -112,6 +112,7 @@ export function App() {
   const [dialog, setDialog] = useState<{
     saved?: SavedConnection
     editing?: SavedConnection
+    duplicating?: SavedConnection
     prefill?: QuickTarget
     /** Aba que esta sendo reconectada. */
     replaceId?: string
@@ -328,6 +329,10 @@ export function App() {
     items.push({ label: t(locale, 'menu.edit'), run: () => editItem(item) })
     if (connection) {
       items.push({
+        label: t(locale, 'menu.duplicate'),
+        run: () => setDialog({ duplicating: connection }),
+      })
+      items.push({
         label: t(locale, connection.favorite ? 'menu.unfavorite' : 'menu.favorite'),
         run: () => {
           const api = window.feroz
@@ -522,6 +527,8 @@ export function App() {
             key={dialog.saved?.id ?? 'form'}
             saved={dialog.saved}
             editing={dialog.editing}
+            duplicating={dialog.duplicating}
+            takenNames={snapshot?.connections.map((c) => c.name)}
             prefill={dialog.prefill}
             folders={snapshot?.folders ?? []}
             canSave={!!snapshot && !snapshot.readOnlyReason}

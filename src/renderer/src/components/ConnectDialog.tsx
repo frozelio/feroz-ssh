@@ -8,9 +8,15 @@ import type {
   HostKeyChange,
   PromptEvent,
 } from '@shared/ssh'
-import type { ConnectionInput, Folder, SavedConnection } from '@shared/connections'
+import {
+  sameTarget,
+  type ConnectionInput,
+  type Folder,
+  type SavedConnection,
+} from '@shared/connections'
 import {
   buildConnectionInput,
+  duplicateForm,
   emptyForm,
   formFromSaved,
   type ConnectionForm,
@@ -38,6 +44,10 @@ interface ConnectDialogProps {
   /** Conexao salva sendo editada: so salva, nao conecta. */
   editing?: SavedConnection
   folders: Folder[]
+  /** Conexao de origem de uma copia: preenche o formulario de uma conexao nova. */
+  duplicating?: SavedConnection
+  /** Nomes ja usados, para o da copia nao repetir. */
+  takenNames?: string[]
   /** Dados da conexao rapida para uma conexao nova. */
   prefill?: { username: string; host: string; port: string }
   /** Falso se a lista de conexoes nao pode ser alterada. */
@@ -62,13 +72,25 @@ const METHODS: { id: AuthMethod; labelKey: TranslationKey }[] = [
 
 export function ConnectDialog(props: ConnectDialogProps) {
   const locale = useLocale()
-  const { saved, editing, folders, canSave, encryptionAvailable, onSave, onSubmit, onClose } = props
+  const {
+    saved,
+    editing,
+    duplicating,
+    folders,
+    canSave,
+    encryptionAvailable,
+    onSave,
+    onSubmit,
+    onClose,
+  } = props
   const [initial] = useState<ConnectionForm>(() =>
     editing
       ? formFromSaved(editing)
       : saved
         ? formFromSaved(saved)
-        : { ...emptyForm(), ...props.prefill },
+        : duplicating
+          ? duplicateForm(duplicating, props.takenNames ?? [], t(locale, 'connect.copySuffix'))
+          : { ...emptyForm(), ...props.prefill },
   )
   const [name, setName] = useState(initial.name)
   const [folderId, setFolderId] = useState(initial.folderId)
@@ -92,6 +114,19 @@ export function ConnectDialog(props: ConnectDialogProps) {
   // So a ultima tentativa mexe na tela; uma cancelada pode responder depois.
   const attemptRef = useRef(0)
   const canRemember = !!saved && canSave && method !== saved.auth.method
+  // O segredo da origem so vai para a copia se o destino continuar o mesmo (o main confere).
+  const copiesSecrets =
+    !!duplicating &&
+    sameTarget(duplicating, {
+      host: host.trim(),
+      port: Number(port),
+      username: username.trim(),
+      auth: method === 'key' ? { method, keyPath: keyPath.trim() } : { method },
+    })
+  const sourceHasSecret =
+    method === 'password'
+      ? !!duplicating?.hasPassword
+      : method === 'key' && !!duplicating?.hasPassphrase
   // Conectando, o primeiro "Cancelar" so interrompe a tentativa; o seguinte fecha.
   const dismiss = connecting ? stop : onClose
   const [prompt, setPrompt] = useState<PromptEvent | null>(null)
@@ -202,6 +237,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
         notes,
       },
       editing,
+      duplicating?.id,
     )
     if (!built.ok) {
       setFailure({ error: built.error })
@@ -289,7 +325,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
               ? t(locale, 'connect.titleEdit')
               : saved
                 ? saved.name
-                : t(locale, 'connect.titleNew')}
+                : t(locale, duplicating ? 'connect.titleDuplicate' : 'connect.titleNew')}
           </h2>
           <button
             type="button"
@@ -463,7 +499,9 @@ export function ConnectDialog(props: ConnectDialogProps) {
                       ? t(locale, 'connect.passwordSavedKeep')
                       : saved?.hasPassword
                         ? t(locale, 'connect.passwordSavedUse')
-                        : undefined
+                        : copiesSecrets && duplicating?.hasPassword
+                          ? t(locale, 'connect.passwordSavedCopy')
+                          : undefined
                   }
                 />
               </label>
@@ -516,7 +554,9 @@ export function ConnectDialog(props: ConnectDialogProps) {
                         ? t(locale, 'connect.passwordSavedKeep')
                         : saved?.hasPassphrase
                           ? t(locale, 'connect.passwordSavedUse')
-                          : undefined
+                          : copiesSecrets && duplicating?.hasPassphrase
+                            ? t(locale, 'connect.passwordSavedCopy')
+                            : undefined
                     }
                   />
                 </label>
@@ -537,6 +577,10 @@ export function ConnectDialog(props: ConnectDialogProps) {
               <p className="hint">
                 {t(locale, platformKey('connect.agentHint', window.feroz?.app.platform ?? 'win32'))}
               </p>
+            )}
+
+            {sourceHasSecret && !copiesSecrets && (
+              <p className="hint">{t(locale, 'connect.secretNotCopied')}</p>
             )}
 
             {canRemember && (
@@ -633,7 +677,7 @@ export function ConnectDialog(props: ConnectDialogProps) {
                 >
                   {t(locale, 'common.save')}
                 </button>
-                {canSave && (
+                {canSave && !duplicating && (
                   <button
                     type="button"
                     className="btn ghost"
