@@ -15,7 +15,7 @@ SSH client for Windows and Linux, with connections organized in folders and one 
 
 ![feroz-ssh: connections in folders, terminal and file panel (sample data)](docs/img/principal-en.png)
 
-Current version: **0.4.0** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
+Current version: **0.4.1** (includes SSH terminal, connection manager, backup, and file transfer over SFTP and SCP).
 
 ## Install
 

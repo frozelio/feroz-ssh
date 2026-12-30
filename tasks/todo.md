@@ -436,7 +436,15 @@ Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo
 - [x] **T41 (busca):** `Ctrl+Shift+F`, procurar algo com varios resultados e fechar a aba (ou abrir **Nova conexao**): os destaques nao podem aparecer por cima do dialogo; menu do botao direito e barra de busca normais; nos temas claro e escuro
 - [x] **T44 (textos):** abrir em portugues e em ingles e ver que nada quebrou; as duas mensagens novas so aparecem se a leitura ou a gravacao das conexoes falhar
   - Feito em 2026-12-30: testado pelo usuario no Windows com `npm run dev` ("deu certo"); antes, `npm test` (475 passaram, 3 pulados), typecheck e lint sem falhas
-- [ ] Se tudo passar: avisar, e so entao enviar a `main` ao GitHub (sem tag e sem mudar a versao, a menos que seja para a 0.4.1)
+- [x] Se tudo passar: avisar, e so entao enviar a `main` ao GitHub (sem tag e sem mudar a versao, a menos que seja para a 0.4.1)
+  - Feito em 2026-12-30: o usuario pediu o envio junto com a release 0.4.1 (abaixo)
+
+## Publicar a 0.4.1
+
+> Preparada no Windows em 2026-12-30. Traz a T41 (destaques da busca abaixo dos dialogos), a T43 (envio por SCP) e a T44 (textos no i18n). Versao, READMEs e guias ja atualizados.
+
+- [ ] No Windows: `npm run dist`, tag `v0.4.1` e release com o instalador e o SHA-256
+- [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`, gerar os `.sha256`, anexar `feroz-ssh-0.4.1-linux-*` com `gh release upload v0.4.1` e acrescentar os SHA-256 do Linux nas notas, sem apagar o do Windows
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
 
