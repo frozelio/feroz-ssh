@@ -411,7 +411,7 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
 - [ ] 8. **T41 Destaques da busca por cima das janelas** (minimo) - com a busca do terminal aberta, os destaques aparecem sobre os dialogos (ex.: confirmar ao fechar a aba). So visual; presente na 0.4.0. Achado em 2026-12-25; pode sair numa 0.4.1 ou junto com a T31
 - [ ] 9. **T42 Capturas de tela no README** (pequeno) - `README.md` e `README.en.md` nao tem nenhuma imagem; usar so dados ficticios
-- [ ] 10. **T43 Envio por SCP** (pequeno; **prioridade** entre os itens novos) - achado em analise critica, conferido so no codigo em 2026-12-29
+- [x] 10. **T43 Envio por SCP** (pequeno; **prioridade** entre os itens novos) - **feita em 2026-12-30 (branch `t43-scp-envio`, so local): espera o `drain`, progresso conta o que o canal aceitou, `rm -f` do parcial com aviso se falhar; testes escritos antes e confirmados falhando no codigo antigo; falta testar num servidor real (Linux e Windows)** - achado em analise critica, conferido so no codigo em 2026-12-29
   - `scp-service.ts` chama `stream.write()` sem esperar a rede: em arquivo grande e link lento a memoria cresce; usar `pipe` ou pausar ate o `drain`, com teste que reproduza antes
   - O progresso conta o que foi lido do disco, nao o enviado: a barra deve chegar perto de 100% cedo (conferir ao corrigir)
   - Envio cancelado ou com falha deixa o arquivo parcial no servidor: tentar apagar e, se nao der, avisar que ficou incompleto (nem todo aparelho so com SCP aceita `rm`)

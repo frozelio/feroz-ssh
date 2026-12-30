@@ -396,6 +396,8 @@ const ptBR = {
   'sftp.error.cancelled': 'Transferência cancelada.',
   'sftp.error.transferFailed': 'Falha na transferência do arquivo.',
   'sftp.error.scpFailed': 'Falha na transferência via SCP.',
+  'sftp.error.scpPartialRemote':
+    'Não foi possível apagar o arquivo parcial no servidor; ele pode ter ficado incompleto.',
   'sftp.error.scpInvalidFilename': 'Nome de arquivo inválido retornado pelo servidor.',
   'sftp.error.generic': 'Não foi possível concluir a operação.',
   'main.dialog.pickUploadFiles': 'Selecionar arquivos para enviar',
@@ -834,6 +836,8 @@ const en: Record<TranslationKey, string> = {
   'sftp.error.cancelled': 'Transfer cancelled.',
   'sftp.error.transferFailed': 'File transfer failed.',
   'sftp.error.scpFailed': 'SCP transfer failed.',
+  'sftp.error.scpPartialRemote':
+    'Could not delete the partial file on the server; it may be left incomplete.',
   'sftp.error.scpInvalidFilename': 'Invalid filename returned by the server.',
   'sftp.error.generic': 'Could not complete the operation.',
   'main.dialog.pickUploadFiles': 'Select files to upload',
