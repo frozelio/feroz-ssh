@@ -411,6 +411,8 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
 - [ ] 8. **T41 Destaques da busca por cima das janelas** (minimo) - com a busca do terminal aberta, os destaques aparecem sobre os dialogos (ex.: confirmar ao fechar a aba). So visual; presente na 0.4.0. Achado em 2026-12-25; pode sair numa 0.4.1 ou junto com a T31
 - [ ] 9. **T42 Capturas de tela no README** (pequeno) - `README.md` e `README.en.md` nao tem nenhuma imagem; usar so dados ficticios
+  - **Nao feita em 2026-12-30 (branch `t42-capturas-readme`, so local):** capturar exige abrir o app real com janela (Electron na tela do usuario) e um servidor SSH de mentira com dados ficticios; nao fiz isso sem o usuario acompanhar. Os READMEs nao foram alterados (nao ha imagem para apontar)
+  - Falta decidir: quais telas (lista de conexoes, terminal, SFTP, busca, dialogo de conexao), tema (claro/escuro), idioma e sistema (Linux e/ou Windows); pasta sugerida `docs/img/`; capturar com `webContents.capturePage()` ou captura de tela do sistema; revisar se nao aparece nome de usuario, host ou caminho reais
 - [ ] 10. **T43 Envio por SCP** (pequeno; **prioridade** entre os itens novos) - achado em analise critica, conferido so no codigo em 2026-12-29
   - `scp-service.ts` chama `stream.write()` sem esperar a rede: em arquivo grande e link lento a memoria cresce; usar `pipe` ou pausar ate o `drain`, com teste que reproduza antes
   - O progresso conta o que foi lido do disco, nao o enviado: a barra deve chegar perto de 100% cedo (conferir ao corrigir)
