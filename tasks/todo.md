@@ -416,7 +416,7 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
   - O progresso conta o que foi lido do disco, nao o enviado: a barra deve chegar perto de 100% cedo (conferir ao corrigir)
   - Envio cancelado ou com falha deixa o arquivo parcial no servidor: tentar apagar e, se nao der, avisar que ficou incompleto (nem todo aparelho so com SCP aceita `rm`)
   - Testar no Linux e no Windows
-- [ ] 11. **T44 Textos e documentacao** (minimo)
+- [x] 11. **T44 Textos e documentacao** (minimo) - feita em 2026-12-30 (branch `t44-textos`): as duas mensagens passaram para o i18n (`connections.loadFailed` e `connections.saveFailed`, pt-BR e en) e o `TECNICO.md` foi corrigido; testes, typecheck e lint ok
   - `App.tsx`: "Nao foi possivel ler as conexoes salvas" e "Nao foi possivel gravar" estao fixas em portugues; passar para o i18n
   - `docs/TECNICO.md`: "Limitacoes conhecidas" diz que nao ha SFTP nem SCP e que o login por chave nao foi testado em servidor real; "Versoes" trata a 0.2.0 como futura
 
