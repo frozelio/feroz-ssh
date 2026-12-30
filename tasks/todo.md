@@ -443,7 +443,8 @@ Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo
 
 > Preparada no Windows em 2026-12-30. Traz a T41 (destaques da busca abaixo dos dialogos), a T43 (envio por SCP) e a T44 (textos no i18n). Versao, READMEs e guias ja atualizados.
 
-- [ ] No Windows: `npm run dist`, tag `v0.4.1` e release com o instalador e o SHA-256
+- [x] No Windows: `npm run dist`, tag `v0.4.1` e release com o instalador e o SHA-256
+  - Feito em 2026-12-30: https://github.com/frozelio/feroz-ssh/releases/tag/v0.4.1. O app gerado abriu em `dist/win-unpacked`; o instalador nao foi instalado
 - [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`, gerar os `.sha256`, anexar `feroz-ssh-0.4.1-linux-*` com `gh release upload v0.4.1` e acrescentar os SHA-256 do Linux nas notas, sem apagar o do Windows
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
