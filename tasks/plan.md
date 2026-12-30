@@ -4,7 +4,7 @@ Cliente SSH para Windows (SFTP adiado para depois da 1.0), com visual moderno e 
 
 Fonte da especificacao: conversa com o usuario (sem SPEC.md separado). O codigo do mRemoteNG (GPL v2, publico no GitHub) serve de **referencia de comportamento**; nao ha engenharia reversa e o REA nao e necessario.
 
-## Situacao em 2026-12-18
+## Situacao em 2026-12-30
 
 Versao **0.4.0** publicada (SFTP e SCP entraram na 0.2.0; texto abaixo e historico da 0.1.x). Versoes: os ajustes sobem o ultimo numero; as novidades sobem o do meio. O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Andamento detalhado em `todo.md`.
 
