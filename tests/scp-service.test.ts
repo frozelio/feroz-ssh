@@ -196,4 +196,189 @@ describe('ScpService', () => {
       error: 'Invalid filename returned by the server.',
     })
   })
+
+  describe('envio (T43)', () => {
+    /** Canal falso: o write so "esvazia" quando o teste chama flush(), como numa rede lenta. */
+    function fakeUploadChannel() {
+      const ch = new EventEmitter() as EventEmitter & Record<string, unknown>
+      const pending: Array<{ size: number; cb?: () => void }> = []
+      let written = 0
+      let flushedBytes = 0
+      ch.write = (chunk: Buffer | string, cb?: () => void): boolean => {
+        const size = Buffer.byteLength(chunk)
+        written += size
+        pending.push({ size, cb })
+        return false
+      }
+      ch.end = () => undefined
+      ch.close = () => undefined
+      return {
+        ch: ch as unknown as ClientChannel,
+        flush: () => {
+          const items = pending.splice(0)
+          for (const it of items) {
+            flushedBytes += it.size
+            it.cb?.()
+          }
+          ch.emit('drain')
+        },
+        written: () => written,
+        flushed: () => flushedBytes,
+        emit: (data: Buffer) => ch.emit('data', data),
+      }
+    }
+
+    const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms))
+
+    it('espera o canal esvaziar antes de ler mais e conta so o que o canal aceitou', async () => {
+      const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-bp-'))
+      tempDirs.push(dir)
+      const file = path.join(dir, 'big.bin')
+      const size = 2 * 1024 * 1024
+      await fs.promises.writeFile(file, Buffer.alloc(size, 'B'))
+
+      const fake = fakeUploadChannel()
+      const session = {
+        getLocale: () => 'pt-BR' as const,
+        exec: async () => fake.ch,
+      } as unknown as SshSession
+      const progress: number[] = []
+      const done = new ScpService(session).upload({
+        localPath: file,
+        remotePath: '/big.bin',
+        progressIntervalMs: 0,
+        onProgress: (n) => progress.push(n),
+      })
+
+      await tick()
+      fake.emit(Buffer.from([0])) // servidor pronto
+      await tick()
+      fake.emit(Buffer.from([0])) // cabecalho aceito
+      await tick(100)
+
+      // Sem drain, so pode ter saido um bloco (64 KiB) alem do cabecalho, nao o arquivo todo
+      expect(fake.written()).toBeLessThan(256 * 1024)
+      // Nada foi aceito pelo canal ainda, entao a barra nao avanca
+      expect(Math.max(...progress)).toBe(0)
+
+      for (let i = 0; i < 200 && fake.written() < size; i += 1) {
+        fake.flush()
+        await tick(2)
+      }
+      fake.flush()
+      await tick()
+      fake.emit(Buffer.from([0])) // confirmacao final
+      expect(await done).toEqual({ ok: true, total: size })
+      expect(progress[progress.length - 1]).toBe(size)
+    })
+
+    it('cancelar apaga o arquivo parcial no servidor', async () => {
+      const remoteRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-pr-'))
+      const localRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-pl-'))
+      tempDirs.push(remoteRoot, localRoot)
+      const file = path.join(localRoot, 'big.bin')
+      await fs.promises.writeFile(file, Buffer.alloc(16 * 1024 * 1024, 'P'))
+
+      const server = await startTestServer({ sftpRoot: remoteRoot, disableSftp: true })
+      servers.push(server)
+      const session = await openConnectedSession(server.port)
+      sessions.push(session)
+
+      const controller = new AbortController()
+      const res = await new ScpService(session).upload({
+        localPath: file,
+        remotePath: '/parcial.bin',
+        signal: controller.signal,
+        progressIntervalMs: 0,
+        onProgress: (n) => {
+          if (n > 0) controller.abort()
+        },
+      })
+      expect(res).toEqual({ ok: false, error: 'Transferência cancelada.', cancelled: true })
+      expect(fs.existsSync(path.join(remoteRoot, 'parcial.bin'))).toBe(false)
+    })
+
+    it('avisa quando nao da para apagar o arquivo parcial', async () => {
+      const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-nr-'))
+      tempDirs.push(dir)
+      const file = path.join(dir, 'a.bin')
+      await fs.promises.writeFile(file, Buffer.alloc(1024, 'A'))
+
+      const fake = fakeUploadChannel()
+      const session = {
+        getLocale: () => 'en' as const,
+        exec: async (cmd: string) => {
+          if (cmd.startsWith('rm ')) throw new Error('unsupported')
+          return fake.ch
+        },
+      } as unknown as SshSession
+      const controller = new AbortController()
+      const done = new ScpService(session).upload({
+        localPath: file,
+        remotePath: '/a.bin',
+        signal: controller.signal,
+      })
+      await tick()
+      fake.emit(Buffer.from([0]))
+      await tick()
+      fake.emit(Buffer.from([0]))
+      await tick()
+      controller.abort()
+      const res = await done
+      expect(res.ok).toBe(false)
+      expect(res).toMatchObject({ cancelled: true })
+      expect((res as { error: string }).error).toContain('may be left incomplete')
+    })
+
+    it('nao trava quando o exec do rm nunca responde (prazo de 5 s)', async () => {
+      try {
+        const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-to-'))
+        tempDirs.push(dir)
+        const file = path.join(dir, 'a.bin')
+        await fs.promises.writeFile(file, Buffer.alloc(1024, 'A'))
+        const fake = fakeUploadChannel()
+        const session = {
+          getLocale: () => 'en' as const,
+          exec: (cmd: string) =>
+            cmd.startsWith('rm ')
+              ? new Promise<ClientChannel>(() => undefined)
+              : Promise.resolve(fake.ch),
+        } as unknown as SshSession
+        const controller = new AbortController()
+        const done = new ScpService(session).upload({
+          localPath: file,
+          remotePath: '/a.bin',
+          signal: controller.signal,
+        })
+        await tick()
+        fake.emit(Buffer.from([0]))
+        await tick()
+        fake.emit(Buffer.from([0]))
+        await tick()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        controller.abort()
+        await vi.advanceTimersByTimeAsync(5001)
+        const res = await done
+        expect((res as { error: string }).error).toContain('may be left incomplete')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('falha antes de o servidor aceitar o cabecalho nao tenta apagar nada', async () => {
+      const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-nh-'))
+      tempDirs.push(dir)
+      const file = path.join(dir, 'a.bin')
+      await fs.promises.writeFile(file, 'x')
+      const fake = fakeUploadChannel()
+      const exec = vi.fn(async () => fake.ch)
+      const session = { getLocale: () => 'en' as const, exec } as unknown as SshSession
+      const done = new ScpService(session).upload({ localPath: file, remotePath: '/a.bin' })
+      await tick()
+      fake.emit(Buffer.from('\x01Permission denied\n'))
+      const res = await done
+      expect(res.ok).toBe(false)
+      expect(exec).toHaveBeenCalledTimes(1)
+    })
+  })
 })
