@@ -536,6 +536,8 @@ button {
 
 .terminal-wrap {
   position: relative;
+  /* Os destaques da busca do xterm usam z-index; aqui ficam presos ao terminal. */
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -593,6 +595,7 @@ button {
 
 .modal-backdrop {
   position: fixed;
+  z-index: 100;
   inset: 0;
   display: grid;
   place-items: center;
