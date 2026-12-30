@@ -362,7 +362,7 @@ const ptBR = {
     ' na própria aba. O botão direito no terminal copia e cola; Ctrl+C e Ctrl+V vão para o servidor.',
   'help.filesTitle': 'Arquivos (SFTP e SCP)',
   'help.filesBody':
-    'Em sessões conectadas, o botão Arquivos abre o painel lateral para navegar em pastas, enviar (por botão ou arrastando arquivos), baixar, criar pasta, renomear, ajustar permissões (chmod) e apagar. Se o servidor não tiver SFTP, o app avisa e permite enviar ou baixar informando o caminho via SCP.',
+    'Em sessões conectadas, o botão Arquivos abre o painel lateral para navegar em pastas, enviar (por botão ou arrastando arquivos), baixar, criar pasta, renomear, ajustar permissões (chmod) e apagar. Se o servidor não tiver SFTP, o app avisa e permite enviar ou baixar informando o caminho via SCP. Se um envio por SCP for cancelado ou falhar no meio, o app tenta apagar o arquivo parcial no servidor e avisa quando não conseguir.',
   'help.shortcutsTitle': 'Atalhos',
   'help.backupTitle': 'Backup',
   'help.backupP1':
@@ -804,7 +804,7 @@ const en: Record<TranslationKey, string> = {
     ' right in the tab. Right-clicking the terminal copies and pastes; Ctrl+C and Ctrl+V go to the server.',
   'help.filesTitle': 'Files (SFTP and SCP)',
   'help.filesBody':
-    'In connected sessions, the Files button opens the side panel to browse folders, upload (by button or drag-and-drop), download, create folders, rename, change permissions (chmod), and delete. If the server does not support SFTP, the app warns you and lets you upload or download by path over SCP.',
+    'In connected sessions, the Files button opens the side panel to browse folders, upload (by button or drag-and-drop), download, create folders, rename, change permissions (chmod), and delete. If the server does not support SFTP, the app warns you and lets you upload or download by path over SCP. If an SCP upload is cancelled or fails midway, the app tries to delete the partial file on the server and warns you when it cannot.',
   'help.shortcutsTitle': 'Shortcuts',
   'help.backupTitle': 'Backup',
   'help.backupP1':
