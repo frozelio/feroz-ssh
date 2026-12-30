@@ -218,6 +218,8 @@ const ptBR = {
   'menu.favorite': 'Marcar como favorito',
   'menu.moveTo': 'Mover para…',
   'menu.delete': 'Apagar…',
+  'connections.loadFailed': 'Não foi possível ler as conexões salvas.',
+  'connections.saveFailed': 'Não foi possível gravar. Tente de novo.',
   'delete.connectionTitle': 'Apagar conexão',
   'delete.connectionMessage': 'Apagar “{name}” e a senha salva dela? Não dá para desfazer.',
   'delete.folderTitle': 'Apagar pasta',
@@ -360,7 +362,7 @@ const ptBR = {
     ' na própria aba. O botão direito no terminal copia e cola; Ctrl+C e Ctrl+V vão para o servidor.',
   'help.filesTitle': 'Arquivos (SFTP e SCP)',
   'help.filesBody':
-    'Em sessões conectadas, o botão Arquivos abre o painel lateral para navegar em pastas, enviar (por botão ou arrastando arquivos), baixar, criar pasta, renomear, ajustar permissões (chmod) e apagar. Se o servidor não tiver SFTP, o app avisa e permite enviar ou baixar informando o caminho via SCP.',
+    'Em sessões conectadas, o botão Arquivos abre o painel lateral para navegar em pastas, enviar (por botão ou arrastando arquivos), baixar, criar pasta, renomear, ajustar permissões (chmod) e apagar. Se o servidor não tiver SFTP, o app avisa e permite enviar ou baixar informando o caminho via SCP. Se um envio por SCP for cancelado ou falhar no meio, o app tenta apagar o arquivo parcial no servidor e, numa falha, avisa quando não conseguir (ao cancelar não há aviso).',
   'help.shortcutsTitle': 'Atalhos',
   'help.backupTitle': 'Backup',
   'help.backupP1':
@@ -396,6 +398,8 @@ const ptBR = {
   'sftp.error.cancelled': 'Transferência cancelada.',
   'sftp.error.transferFailed': 'Falha na transferência do arquivo.',
   'sftp.error.scpFailed': 'Falha na transferência via SCP.',
+  'sftp.error.scpPartialRemote':
+    'Não foi possível apagar o arquivo parcial no servidor; ele pode ter ficado incompleto.',
   'sftp.error.scpInvalidFilename': 'Nome de arquivo inválido retornado pelo servidor.',
   'sftp.error.generic': 'Não foi possível concluir a operação.',
   'main.dialog.pickUploadFiles': 'Selecionar arquivos para enviar',
@@ -659,6 +663,8 @@ const en: Record<TranslationKey, string> = {
   'menu.favorite': 'Add to favorites',
   'menu.moveTo': 'Move to…',
   'menu.delete': 'Delete…',
+  'connections.loadFailed': 'Could not read the saved connections.',
+  'connections.saveFailed': 'Could not save. Try again.',
   'delete.connectionTitle': 'Delete connection',
   'delete.connectionMessage': 'Delete “{name}” and its saved password? This cannot be undone.',
   'delete.folderTitle': 'Delete folder',
@@ -798,7 +804,7 @@ const en: Record<TranslationKey, string> = {
     ' right in the tab. Right-clicking the terminal copies and pastes; Ctrl+C and Ctrl+V go to the server.',
   'help.filesTitle': 'Files (SFTP and SCP)',
   'help.filesBody':
-    'In connected sessions, the Files button opens the side panel to browse folders, upload (by button or drag-and-drop), download, create folders, rename, change permissions (chmod), and delete. If the server does not support SFTP, the app warns you and lets you upload or download by path over SCP.',
+    'In connected sessions, the Files button opens the side panel to browse folders, upload (by button or drag-and-drop), download, create folders, rename, change permissions (chmod), and delete. If the server does not support SFTP, the app warns you and lets you upload or download by path over SCP. If an SCP upload is cancelled or fails midway, the app tries to delete the partial file on the server and, on a failure, warns you when it cannot (no warning on cancel).',
   'help.shortcutsTitle': 'Shortcuts',
   'help.backupTitle': 'Backup',
   'help.backupP1':
@@ -834,6 +840,8 @@ const en: Record<TranslationKey, string> = {
   'sftp.error.cancelled': 'Transfer cancelled.',
   'sftp.error.transferFailed': 'File transfer failed.',
   'sftp.error.scpFailed': 'SCP transfer failed.',
+  'sftp.error.scpPartialRemote':
+    'Could not delete the partial file on the server; it may be left incomplete.',
   'sftp.error.scpInvalidFilename': 'Invalid filename returned by the server.',
   'sftp.error.generic': 'Could not complete the operation.',
   'main.dialog.pickUploadFiles': 'Select files to upload',

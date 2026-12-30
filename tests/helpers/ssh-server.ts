@@ -531,6 +531,14 @@ function parseScpCommand(command: string): { mode: 'sink' | 'source'; target: st
 }
 
 function handleScpExec(stream: import('ssh2').ServerChannel, command: string, root: string): void {
+  const rm = /^\s*rm -f -- (.+)$/.exec(command)
+  if (rm?.[1]) {
+    const victim = resolveSandboxPath(root, unquoteScpArg(rm[1]))
+    if (victim) fs.rmSync(victim.fsPath, { force: true })
+    stream.exit(victim ? 0 : 1)
+    stream.end()
+    return
+  }
   const parsed = parseScpCommand(command)
   if (!parsed) {
     stream.stderr.write('unsupported command\n')

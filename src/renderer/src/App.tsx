@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { t, tPlural } from '@shared/i18n'
+import { t, tPlural, type Locale } from '@shared/i18n'
 import type {
   ConnectionInput,
   ConnectionsResult,
@@ -75,7 +75,7 @@ function useAppearance(): [Appearance, (next: Appearance) => void] {
   return [appearance, update]
 }
 
-function useConnections() {
+function useConnections(locale: Locale) {
   const [snapshot, setSnapshot] = useState<ConnectionsSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -84,20 +84,24 @@ function useConnections() {
     if (!api) return
     api.connections.list().then(
       (result) => (result.ok ? setSnapshot(result.snapshot) : setError(result.error)),
-      () => setError('Não foi possível ler as conexões salvas.'),
+      () => setError(t(locale, 'connections.loadFailed')),
     )
+    // Só na abertura; o idioma vale o do momento da leitura.
   }, [])
 
   /** Grava pelo main e atualiza a lista. Devolve a mensagem de erro, ou o resultado. */
-  const apply = useCallback(async (request: Promise<ConnectionsResult>) => {
-    try {
-      const result = await request
-      if (result.ok) setSnapshot(result.snapshot)
-      return result
-    } catch {
-      return { ok: false, error: 'Não foi possível gravar. Tente de novo.' } as const
-    }
-  }, [])
+  const apply = useCallback(
+    async (request: Promise<ConnectionsResult>) => {
+      try {
+        const result = await request
+        if (result.ok) setSnapshot(result.snapshot)
+        return result
+      } catch {
+        return { ok: false, error: t(locale, 'connections.saveFailed') } as const
+      }
+    },
+    [locale],
+  )
 
   return { snapshot, error, apply }
 }
@@ -127,7 +131,7 @@ export function App() {
   const [warning, setWarning] = useState<string | null>(null)
   // Aba esperando a confirmacao para fechar; `focus` devolve o teclado a quem o tinha.
   const [closing, setClosing] = useState<{ id: string; focus: HTMLElement | null } | null>(null)
-  const { snapshot, error, apply } = useConnections()
+  const { snapshot, error, apply } = useConnections(preferences.language)
 
   useEffect(() => {
     document.documentElement.lang = preferences.language

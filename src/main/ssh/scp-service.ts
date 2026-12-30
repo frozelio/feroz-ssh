@@ -39,6 +39,8 @@ export function validateScpDownloadFilename(name: string): boolean {
   return true
 }
 
+const REMOTE_CLEANUP_TIMEOUT_MS = 5000
+
 function closeWriteStream(ws: fs.WriteStream): Promise<void> {
   return new Promise((resolve) => {
     if (ws.closed) {
@@ -117,7 +119,56 @@ export class ScpService {
       }
     }
 
-    return this.runUploadProtocol(stream, options, baseName, mode, total, locale)
+    return this.runUploadProtocol(stream, options, baseName, mode, total, locale, quotedTarget)
+  }
+
+  /**
+   * Tenta apagar o arquivo parcial no servidor. Devolve false se nao foi possivel confirmar.
+   * O prazo vale para o exec inteiro (conexao meio morta pode nunca responder).
+   */
+  private removeRemote(quotedTarget: string): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let finished = false
+      let channel: ClientChannel | null = null
+      const done = (ok: boolean): void => {
+        if (finished) return
+        finished = true
+        clearTimeout(timer)
+        if (!ok) {
+          try {
+            channel?.close()
+          } catch {
+            // canal ja fechado
+          }
+        }
+        resolve(ok)
+      }
+      const timer = setTimeout(() => done(false), REMOTE_CLEANUP_TIMEOUT_MS)
+
+      this.session.exec(`rm -f -- ${quotedTarget}`).then(
+        (rm) => {
+          channel = rm
+          if (finished) {
+            // exec respondeu depois do prazo: nao deixa o canal aberto
+            try {
+              rm.close()
+            } catch {
+              // canal ja fechado
+            }
+            return
+          }
+          let exitCode: number | null = null
+          rm.on('exit', (code: number | null) => {
+            exitCode = code
+          })
+          rm.on('error', () => done(false))
+          // O ssh2 entrega o codigo de saida no proprio 'close' (e antes disso em 'exit').
+          rm.on('close', (code?: number | null) => done((code ?? exitCode) === 0))
+          rm.resume()
+        },
+        () => done(false),
+      )
+    })
   }
 
   private runUploadProtocol(
@@ -127,6 +178,7 @@ export class ScpService {
     mode: string,
     total: number,
     locale: Locale,
+    quotedTarget: string,
   ): Promise<ScpResult> {
     const intervalMs = options.progressIntervalMs ?? 100
 
@@ -135,12 +187,16 @@ export class ScpService {
       let settled = false
       let buf = Buffer.alloc(0)
       let rs: fs.ReadStream | null = null
+      // Bytes que o canal ja aceitou (callback do write), nao os lidos do disco.
       let transferred = 0
       let lastEmit = Date.now()
+      // O servidor so cria o arquivo depois de aceitar o cabecalho.
+      let remoteFileCreated = false
 
       const finish = (res: ScpResult): void => {
         if (settled) return
         settled = true
+        const needsCleanup = !res.ok && remoteFileCreated
         step = 'done'
         options.signal?.removeEventListener('abort', onAbort)
         rs?.destroy()
@@ -150,7 +206,17 @@ export class ScpService {
         } catch {
           // canal ja fechado
         }
-        resolve(res)
+        if (!needsCleanup || res.ok) {
+          resolve(res)
+          return
+        }
+        void this.removeRemote(quotedTarget).then((removed) => {
+          resolve(
+            removed
+              ? res
+              : { ...res, error: `${res.error} ${t(locale, 'sftp.error.scpPartialRemote')}` },
+          )
+        })
       }
 
       const onAbort = (): void => {
@@ -198,21 +264,30 @@ export class ScpService {
             return
           }
           step = 'sending'
+          remoteFileCreated = true
           options.onProgress?.(0, total)
-          rs = fs.createReadStream(options.localPath)
-          rs.on('data', (dataChunk: Buffer | string) => {
+          const reader = fs.createReadStream(options.localPath)
+          rs = reader
+          reader.on('data', (dataChunk: Buffer | string) => {
             if (settled) return
             const bytes = typeof dataChunk === 'string' ? Buffer.from(dataChunk) : dataChunk
-            transferred += bytes.length
-            stream.write(bytes)
-            const now = Date.now()
-            if (now - lastEmit >= intervalMs) {
-              lastEmit = now
-              options.onProgress?.(transferred, total)
+            const flushed = stream.write(bytes, (err?: Error | null) => {
+              if (settled || err) return
+              transferred += bytes.length
+              const now = Date.now()
+              if (now - lastEmit >= intervalMs) {
+                lastEmit = now
+                options.onProgress?.(transferred, total)
+              }
+            })
+            if (!flushed) {
+              // Rede mais lenta que o disco: espera o canal esvaziar antes de ler mais.
+              reader.pause()
+              stream.once('drain', () => reader.resume())
             }
           })
-          rs.on('error', () => finish({ ok: false, error: t(locale, 'sftp.error.localRead') }))
-          rs.on('end', () => {
+          reader.on('error', () => finish({ ok: false, error: t(locale, 'sftp.error.localRead') }))
+          reader.on('end', () => {
             if (settled) return
             step = 'eof'
             stream.write('\0')

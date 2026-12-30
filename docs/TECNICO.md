@@ -68,7 +68,7 @@ Para conectar uma conexão salva, a interface envia só o identificador (`ssh.co
 ## SFTP e SCP
 
 - `SftpService` (`src/main/ssh/sftp-service.ts`) abre o canal SFTP de forma lazy por `SshSession` (`list`, `stat`, `mkdir`, `rename`, `delete`, `chmod`) e sinaliza `sftpUnsupported` quando o servidor recusa o subsistema.
-- `ScpService` (`src/main/ssh/scp-service.ts`) executa `scp -t`/`scp -f` via `client.exec`, escapando caminhos com aspas simples POSIX (rejeitando caracteres de controle) e validando nomes retornados pelo servidor no download.
+- `ScpService` (`src/main/ssh/scp-service.ts`) executa `scp -t`/`scp -f` via `client.exec`, escapando caminhos com aspas simples POSIX (rejeitando caracteres de controle) e validando nomes retornados pelo servidor no download. No envio, o `write` respeita o `drain` do canal (a leitura do disco pausa enquanto a rede não esvazia, então a memória não cresce com o arquivo) e o progresso conta só o que o canal aceitou; o job só vira concluído com a confirmação do servidor (a barra pode marcar 100% um instante antes). Se o envio falhar ou for cancelado depois de o servidor aceitar o cabeçalho, tenta `rm -f -- <caminho>` (prazo de 5 s, inclusive para abrir o canal); se não conseguir (por exemplo, aparelho só com SCP), anexa ao erro o aviso `sftp.error.scpPartialRemote`. Esse aviso só chega à tela quando o envio falha; ao cancelar, a fila emite `cancelled` sem texto (`sftp-transfers.ts`, `runScpJob`), então o usuário não vê o aviso (limitação conhecida). Falha antes do aceite do cabeçalho não apaga nada, para não remover um arquivo que já existia.
 - `SftpTransferQueue` (`src/main/ssh/sftp-transfers.ts`) gerencia a fila sequencial com progresso com throttling, cancelamento com remoção de arquivo parcial e fallback automático para SCP quando `protocol` é omitido e o SFTP não é suportado. A cópia SFTP (`sftp-copy.ts`) mantém 64 pedidos de 32 KiB em voo; um bloco por vez fica limitado pela latência da rede.
 - Os contratos e parsers ficam em `src/shared/sftp.ts`, os canais em `src/shared/ipc.ts` e o estado puro do painel em `src/renderer/src/sftp.ts`.
 
@@ -151,7 +151,7 @@ Configurado em `electron-builder.yml`:
 
 ## Versões
 
-O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiza também o `package-lock.json`). A 0.1.x recebe ajustes; a 0.2.0 fica para SFTP e SCP.
+O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiza também o `package-lock.json`). A numeração segue as versões publicadas no GitHub (`git tag`); SFTP e SCP já estão no app desde a 0.2.0.
 
 ## Aviso de versão nova
 
@@ -160,9 +160,7 @@ O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiz
 ## Limitações conhecidas
 
 - O instalador não é assinado e não há atualização automática.
-- Não há SFTP nem SCP (previstos para a 0.2.0) nem importação do mRemoteNG ou do `~/.ssh/config` (cortadas).
-- Reconectar com login por chave ou agente, e a atualização instalando por cima, ainda não foram testados.
-- Login por chave privada ainda não foi testado num servidor real.
+- Não há importação do mRemoteNG nem do `~/.ssh/config` (cortadas).
 - Chaves DSA não autenticam: o BoringSSL do Electron não assina com elas.
 - A restauração do backup em outro computador ainda não foi testada.
 - `npm audit` aponta alertas nas ferramentas de empacotamento (`electron-builder`), que não vão no app. Atenção: `npm audit --omit=dev` deixa o Electron de fora, mas ele é distribuído junto; confira também a auditoria completa. Em 18/12/2026 não havia alerta para o Electron.

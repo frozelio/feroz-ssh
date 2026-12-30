@@ -135,7 +135,7 @@ Em uma sessão conectada, clique em **Arquivos** na barra superior do terminal p
 
 - **Navegar:** duplo clique em uma pasta abre; a barra de caminho aceita digitar o caminho e `Enter`; **Voltar**, **Avançar**, **Subir nível**, **Atualizar** e **Mostrar ocultos** ficam no cabeçalho.
 - **Ações:** **Enviar** (ou arrastar arquivos do computador para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **Permissões** (em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação). Renomear, permissões, copiar caminho e apagar também estão no menu do botão direito sobre o item.
-- **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas.
+- **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas. Se um envio por SCP for cancelado ou falhar no meio, o app tenta apagar o arquivo parcial no servidor. Numa falha, se não conseguir, a mensagem avisa que ele pode ter ficado incompleto; ao cancelar, não há aviso, então confira no servidor se o servidor não aceita `rm`.
 - **Servidores só com SCP:** se o servidor recusar SFTP, o painel avisa que o SCP não lista pastas e mostra campos para enviar ou baixar informando o caminho remoto completo. Também é possível abrir o envio/download direto pelo botão **SCP**.
 
 ## Aparência e preferências

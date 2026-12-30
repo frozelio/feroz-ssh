@@ -409,16 +409,26 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 - [ ] 6. **T27b Trocar `safeStorage` sincrono pelo assincrono** (funcoes obsoletas) - separado da T27 porque torna o cofre assincrono e mexe nas senhas ja salvas no Windows; testar nos dois sistemas
   - Nao e urgente (hoje so gera avisos no modo dev), mas **conferir antes de subir a versao principal do Electron** (atual: 45): se as funcoes sincronas tiverem sido removidas, o app deixa de salvar e ler senhas
 - [ ] 7. **T39 Tuneis SSH** (grande) - redirecionar portas locais pela conexao; planejar antes de implementar
-- [ ] 8. **T41 Destaques da busca por cima das janelas** (minimo) - com a busca do terminal aberta, os destaques aparecem sobre os dialogos (ex.: confirmar ao fechar a aba). So visual; presente na 0.4.0. Achado em 2026-12-25; pode sair numa 0.4.1 ou junto com a T31
+- [x] 8. **T41 Destaques da busca por cima das janelas** (minimo) - **feita em 2026-12-30 (branch `t41-destaques-busca`, so local): `isolation: isolate` no terminal e `z-index` no fundo do dialogo; conferida no app em 2026-12-30 (claro e escuro; dialogos, menu de contexto e barra de busca ok; no main o defeito aparecia)** - com a busca do terminal aberta, os destaques aparecem sobre os dialogos (ex.: confirmar ao fechar a aba). So visual; presente na 0.4.0. Achado em 2026-12-25; pode sair numa 0.4.1 ou junto com a T31
 - [ ] 9. **T42 Capturas de tela no README** (pequeno) - `README.md` e `README.en.md` nao tem nenhuma imagem; usar so dados ficticios
-- [ ] 10. **T43 Envio por SCP** (pequeno; **prioridade** entre os itens novos) - achado em analise critica, conferido so no codigo em 2026-12-29
+  - **Nao feita em 2026-12-30 (branch `t42-capturas-readme`, so local):** capturar exige abrir o app real com janela (Electron na tela do usuario) e um servidor SSH de mentira com dados ficticios; nao fiz isso sem o usuario acompanhar. Os READMEs nao foram alterados (nao ha imagem para apontar)
+  - Falta decidir: quais telas (lista de conexoes, terminal, SFTP, busca, dialogo de conexao), tema (claro/escuro), idioma e sistema (Linux e/ou Windows); pasta sugerida `docs/img/`; capturar com `webContents.capturePage()` ou captura de tela do sistema; revisar se nao aparece nome de usuario, host ou caminho reais
+- [x] 10. **T43 Envio por SCP** (pequeno; **prioridade** entre os itens novos) - **feita em 2026-12-30 (branch `t43-scp-envio`, so local): espera o `drain`, progresso conta o que o canal aceitou, `rm -f` do parcial com aviso se falhar; testes escritos antes e confirmados falhando no codigo antigo; conferida pelo usuario no app em 2026-12-30: barra de progresso certa e parcial removido ao cancelar; contra OpenSSH real (200 MB) tambem ok; falta so o Windows e a memoria em link lento; limitacao conhecida: ao cancelar, o aviso de parcial nao apagado nao aparece (`runScpJob` emite `cancelled` sem texto), decidir se vale mostrar** - achado em analise critica, conferido so no codigo em 2026-12-29
   - `scp-service.ts` chama `stream.write()` sem esperar a rede: em arquivo grande e link lento a memoria cresce; usar `pipe` ou pausar ate o `drain`, com teste que reproduza antes
   - O progresso conta o que foi lido do disco, nao o enviado: a barra deve chegar perto de 100% cedo (conferir ao corrigir)
   - Envio cancelado ou com falha deixa o arquivo parcial no servidor: tentar apagar e, se nao der, avisar que ficou incompleto (nem todo aparelho so com SCP aceita `rm`)
   - Testar no Linux e no Windows
-- [ ] 11. **T44 Textos e documentacao** (minimo)
+- [x] 11. **T44 Textos e documentacao** (minimo) - feita em 2026-12-30 (branch `t44-textos`): as duas mensagens passaram para o i18n (`connections.loadFailed` e `connections.saveFailed`, pt-BR e en) e o `TECNICO.md` foi corrigido; testes, typecheck e lint ok
   - `App.tsx`: "Nao foi possivel ler as conexoes salvas" e "Nao foi possivel gravar" estao fixas em portugues; passar para o i18n
-  - `docs/TECNICO.md`: "Limitacoes conhecidas" diz que nao ha SFTP nem SCP e que o login por chave nao foi testado em servidor real; "Versoes" trata a 0.2.0 como futura
+  - (corrigido) `docs/TECNICO.md` dizia que nao havia SFTP nem SCP, que o login por chave nao fora testado em servidor real e tratava a 0.2.0 como futura
+
+### Branches locais de 2026-12-30 (nada publicado, exceto `t44-textos`, que ja foi para o GitHub)
+
+Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo e do `todo.md`; o branch `docs-t41-t43-t44` junta os quatro (`t44-textos`, `t41-destaques-busca`, `t43-scp-envio`, `t42-capturas-readme`) e acrescenta a documentacao (TECNICO, GUIA, GUIDE, Ajuda do app em pt-BR/en, `plan.md`). Para publicar, basta juntar so o `docs-t41-t43-t44` no `main` (o merge ja foi feito sem conflito pendente).
+
+- Conferido no app no Linux: T41 (claro e escuro; dialogos, menu de contexto e barra de busca) e T43 (barra de progresso e cancelamento com parcial removido, pelo usuario; contra OpenSSH real com 200 MB tambem)
+- Pendente: T43 no Windows e com link lento (memoria); T44 so provavel se a leitura/gravacao das conexoes falhar; T42 nao feita
+- Nao mudou a versao do `package.json` (continua 0.4.0)
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
 
