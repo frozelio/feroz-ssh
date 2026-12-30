@@ -445,7 +445,8 @@ Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo
 
 - [x] No Windows: `npm run dist`, tag `v0.4.1` e release com o instalador e o SHA-256
   - Feito em 2026-12-30: https://github.com/frozelio/feroz-ssh/releases/tag/v0.4.1. O app gerado abriu em `dist/win-unpacked`; o instalador nao foi instalado
-- [ ] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`, gerar os `.sha256`, anexar `feroz-ssh-0.4.1-linux-*` com `gh release upload v0.4.1` e acrescentar os SHA-256 do Linux nas notas, sem apagar o do Windows
+- [x] No Linux: `git switch main`, `git pull`, `npm ci`, `npm run dist:linux`, gerar os `.sha256`, anexar `feroz-ssh-0.4.1-linux-*` com `gh release upload v0.4.1` e acrescentar os SHA-256 do Linux nas notas, sem apagar o do Windows
+  - Feito em 2026-12-30: `.deb` e AppImage da 0.4.1 e os `.sha256` anexados a release, SHA-256 do Linux nas notas (Windows mantido). Os pacotes nao foram abertos antes do envio; o app foi testado em modo dev (Linux e Windows)
 
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
 
