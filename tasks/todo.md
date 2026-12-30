@@ -428,6 +428,15 @@ Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo
 - Pendente: T43 no Windows e com link lento (memoria); T44 so provavel se a leitura/gravacao das conexoes falhar; T42 feita (capturas no Linux, claro; falta Windows e tema escuro, se quiser)
 - Nao mudou a versao do `package.json` (continua 0.4.0)
 
+## Testar no Windows (T41, T43, T44)
+
+> Escrito no Linux em 2026-12-30. O branch `teste-windows` do GitHub tem tudo da `main` local (T41 a T44 e a documentacao); a `main` do GitHub ainda nao recebeu nada disso. No Windows: `git fetch origin`, `git switch teste-windows`, `npm ci`, `npm run dev`.
+
+- [ ] **T43 (SCP):** botao **SCP** do painel Arquivos, informar o caminho remoto completo do arquivo e **Enviar via SCP** com um arquivo grande. Conferir: a barra acompanha a rede; a fila mostra **SCP**; cancelar no meio e conferir no servidor que o parcial sumiu (`ls -l`); a memoria do app nao cresce com o tamanho do arquivo
+- [ ] **T41 (busca):** `Ctrl+Shift+F`, procurar algo com varios resultados e fechar a aba (ou abrir **Nova conexao**): os destaques nao podem aparecer por cima do dialogo; menu do botao direito e barra de busca normais; nos temas claro e escuro
+- [ ] **T44 (textos):** abrir em portugues e em ingles e ver que nada quebrou; as duas mensagens novas so aparecem se a leitura ou a gravacao das conexoes falhar
+- [ ] Se tudo passar: avisar, e so entao enviar a `main` ao GitHub (sem tag e sem mudar a versao, a menos que seja para a 0.4.1)
+
 Cortada em 2026-12-25: **T40 Conectar atraves de outro servidor (bastion)** - o usuario nao ve necessidade.
 
 ## Publicar a 0.4.0
