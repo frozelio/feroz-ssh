@@ -13,6 +13,8 @@ Cliente SSH para Windows e Linux, com conexões organizadas em pastas e um termi
 - Backup em um único arquivo
 - Temas claro e escuro
 
+![feroz-ssh: conexões em pastas, terminal e painel de arquivos (dados fictícios)](docs/img/principal-pt-BR.png)
+
 Versão atual: **0.4.0** (inclui terminal SSH, gerenciador de conexões, backup e transferência de arquivos via SFTP e SCP).
 
 ## Instalar
