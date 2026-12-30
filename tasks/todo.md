@@ -422,7 +422,7 @@ A versao ja e 0.3.2 no `package.json`. Os pacotes do Linux (`.deb` e `AppImage`)
 
 ### Branches locais de 2026-12-30 (nada publicado, exceto `t44-textos`, que ja foi para o GitHub)
 
-Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo e do `todo.md`; o branch `docs-t41-t43-t44` junta os quatro (`t44-textos`, `t41-destaques-busca`, `t43-scp-envio`, `t42-capturas-readme`) e acrescenta a documentacao (TECNICO, GUIA, GUIDE, Ajuda do app em pt-BR/en, `plan.md`). Para publicar, basta juntar so o `docs-t41-t43-t44` no `main` (o merge ja foi feito sem conflito pendente).
+Todos partem do `main` em `44f989d`. Cada um tem seus proprios commits de codigo e do `todo.md`; o branch `docs-t41-t43-t44` junta os quatro (`t44-textos`, `t41-destaques-busca`, `t43-scp-envio`, `t42-capturas-readme`, so a nota; as imagens vieram depois no `t42-capturas`, ja junto no `main` local) e acrescenta a documentacao (TECNICO, GUIA, GUIDE, Ajuda do app em pt-BR/en, `plan.md`). Para publicar, basta juntar so o `docs-t41-t43-t44` no `main` (o merge ja foi feito sem conflito pendente).
 
 - Conferido no app no Linux: T41 (claro e escuro; dialogos, menu de contexto e barra de busca) e T43 (barra de progresso e cancelamento com parcial removido, pelo usuario; contra OpenSSH real com 200 MB tambem)
 - Pendente: T43 no Windows e com link lento (memoria); T44 so provavel se a leitura/gravacao das conexoes falhar; T42 feita (capturas no Linux, claro; falta Windows e tema escuro, se quiser)
