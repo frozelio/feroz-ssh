@@ -30,3 +30,17 @@ describe('layout do dialogo de conexao', () => {
     expect(r).toMatch(/flex:\s*none/)
   })
 })
+
+describe('camadas: dialogos acima do terminal', () => {
+  it('o terminal cria o proprio contexto de empilhamento, para os destaques da busca nao vazarem', () => {
+    expect(regra('.terminal-wrap')).toMatch(/isolation:\s*isolate/)
+  })
+
+  it('o fundo do dialogo tem z-index proprio, acima do menu de contexto e abaixo da dica', () => {
+    const z = Number(/z-index:\s*(\d+)/.exec(regra('.modal-backdrop'))?.[1])
+    const menu = Number(/z-index:\s*(\d+)/.exec(regra('.context-menu'))?.[1])
+    const dica = Number(/z-index:\s*(\d+)/.exec(regra('.tooltip'))?.[1])
+    expect(z).toBeGreaterThan(menu)
+    expect(z).toBeLessThan(dica)
+  })
+})
