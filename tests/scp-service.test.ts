@@ -330,6 +330,41 @@ describe('ScpService', () => {
       expect((res as { error: string }).error).toContain('may be left incomplete')
     })
 
+    it('nao trava quando o exec do rm nunca responde (prazo de 5 s)', async () => {
+      try {
+        const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-to-'))
+        tempDirs.push(dir)
+        const file = path.join(dir, 'a.bin')
+        await fs.promises.writeFile(file, Buffer.alloc(1024, 'A'))
+        const fake = fakeUploadChannel()
+        const session = {
+          getLocale: () => 'en' as const,
+          exec: (cmd: string) =>
+            cmd.startsWith('rm ')
+              ? new Promise<ClientChannel>(() => undefined)
+              : Promise.resolve(fake.ch),
+        } as unknown as SshSession
+        const controller = new AbortController()
+        const done = new ScpService(session).upload({
+          localPath: file,
+          remotePath: '/a.bin',
+          signal: controller.signal,
+        })
+        await tick()
+        fake.emit(Buffer.from([0]))
+        await tick()
+        fake.emit(Buffer.from([0]))
+        await tick()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        controller.abort()
+        await vi.advanceTimersByTimeAsync(5001)
+        const res = await done
+        expect((res as { error: string }).error).toContain('may be left incomplete')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('falha antes de o servidor aceitar o cabecalho nao tenta apagar nada', async () => {
       const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'feroz-scp-nh-'))
       tempDirs.push(dir)

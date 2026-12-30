@@ -122,28 +122,53 @@ export class ScpService {
     return this.runUploadProtocol(stream, options, baseName, mode, total, locale, quotedTarget)
   }
 
-  /** Tenta apagar o arquivo parcial no servidor. Devolve false se nao foi possivel confirmar. */
-  private async removeRemote(quotedTarget: string): Promise<boolean> {
-    try {
-      const rm = await this.session.exec(`rm -f -- ${quotedTarget}`)
-      return await new Promise<boolean>((resolve) => {
-        let exitCode: number | null = null
-        const timer = setTimeout(() => done(false), REMOTE_CLEANUP_TIMEOUT_MS)
-        const done = (ok: boolean): void => {
-          clearTimeout(timer)
-          resolve(ok)
+  /**
+   * Tenta apagar o arquivo parcial no servidor. Devolve false se nao foi possivel confirmar.
+   * O prazo vale para o exec inteiro (conexao meio morta pode nunca responder).
+   */
+  private removeRemote(quotedTarget: string): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let finished = false
+      let channel: ClientChannel | null = null
+      const done = (ok: boolean): void => {
+        if (finished) return
+        finished = true
+        clearTimeout(timer)
+        if (!ok) {
+          try {
+            channel?.close()
+          } catch {
+            // canal ja fechado
+          }
         }
-        rm.on('exit', (code: number | null) => {
-          exitCode = code
-        })
-        rm.on('error', () => done(false))
-        // O ssh2 entrega o codigo de saida no proprio 'close' (e antes disso em 'exit').
-        rm.on('close', (code?: number | null) => done((code ?? exitCode) === 0))
-        rm.resume()
-      })
-    } catch {
-      return false
-    }
+        resolve(ok)
+      }
+      const timer = setTimeout(() => done(false), REMOTE_CLEANUP_TIMEOUT_MS)
+
+      this.session.exec(`rm -f -- ${quotedTarget}`).then(
+        (rm) => {
+          channel = rm
+          if (finished) {
+            // exec respondeu depois do prazo: nao deixa o canal aberto
+            try {
+              rm.close()
+            } catch {
+              // canal ja fechado
+            }
+            return
+          }
+          let exitCode: number | null = null
+          rm.on('exit', (code: number | null) => {
+            exitCode = code
+          })
+          rm.on('error', () => done(false))
+          // O ssh2 entrega o codigo de saida no proprio 'close' (e antes disso em 'exit').
+          rm.on('close', (code?: number | null) => done((code ?? exitCode) === 0))
+          rm.resume()
+        },
+        () => done(false),
+      )
+    })
   }
 
   private runUploadProtocol(
@@ -246,8 +271,8 @@ export class ScpService {
           reader.on('data', (dataChunk: Buffer | string) => {
             if (settled) return
             const bytes = typeof dataChunk === 'string' ? Buffer.from(dataChunk) : dataChunk
-            const flushed = stream.write(bytes, () => {
-              if (settled) return
+            const flushed = stream.write(bytes, (err?: Error | null) => {
+              if (settled || err) return
               transferred += bytes.length
               const now = Date.now()
               if (now - lastEmit >= intervalMs) {
