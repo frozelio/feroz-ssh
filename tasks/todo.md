@@ -29,7 +29,7 @@ Testes confirmados pelo usuario em 2026-12-31.
 - [x] **Checkpoint 2** (apos T7): uso diario basico funciona (salvar, organizar, abrir varias abas)
 - [x] **Checkpoint final**: todos os criterios de "pronto" do plano atendidos
 - [x] **T43:** envio por SCP em link lento, observando a memoria do app
-- [ ] **T42 (opcional):** capturas no Windows e no tema escuro
+- [x] **T42:** capturas de tela nos READMEs (as atuais bastam)
 
 ## Cortadas
 
