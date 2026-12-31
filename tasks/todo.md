@@ -5,6 +5,13 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
 ## Em aberto (do mais rapido ao mais trabalhoso)
 
+- [ ] **T45 Nao perder arquivos ao transferir** (prioridade: primeiro desta lista; analise de seguranca de 2026-12-31, visto no codigo, ainda nao reproduzido)
+  - Comecar por testes que reproduzam, em SFTP e SCP, envio e download
+  - Envio por botao ou arrastar sobrescreve o arquivo remoto sem perguntar: pedir confirmacao
+  - Cancelamento ou erro apaga o destino mesmo que ja existisse (remoto no envio, local no download): gravar em `.part` e renomear no final
+  - No SFTP, a troca com substituicao depende do servidor (`posix-rename@openssh.com`): prever os que nao aceitam
+  - Onde: `sftp-transfers.ts`, `scp-service.ts`, `SftpPanel.tsx`; textos em `pt-BR` e `en`
+- [ ] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
   - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
   - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso
@@ -20,6 +27,8 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
 ## A decidir
 
 - [ ] **T43: aviso de parcial ao cancelar** - no envio por SCP cancelado, se o arquivo parcial nao puder ser apagado do servidor, o aviso nao aparece (`runScpJob` emite `cancelled` sem texto). Decidir se vale mostrar
+- [ ] **T47: assinatura do instalador e `asar`** - sem assinatura configurada e com `asar: false`, outro programa do mesmo usuario pode alterar o codigo instalado. `asar` esta desligado por causa do `pagent.exe` (ver `electron-builder.yml`); avaliar se vale o trabalho
+- [ ] **Alerta `tar` (alto, so ferramenta de build)** - em 2026-12-31 o `npm audit fix` (sem `--force`) oferecia correcao; a decisao de 2026-12-22 foi deixar os alertas de desenvolvimento como estao. Em 2026-12-31: nao fazer agora
 - [ ] **T30** - so aparece na auditoria do Linux ("fixar Node 24"), sem item proprio. Decidir se entra na fila ou se e cortada
 
 ## Conferencias do usuario
