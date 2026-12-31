@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * O CSS roda no navegador, entao aqui so garantimos a regra que evitou um defeito real:
  * um input sem largura propria fica do tamanho padrao do navegador (~180 px) e estoura a
- * coluna estreita da porta. A medicao de verdade foi feita no app (ver tasks/todo.md).
+ * coluna estreita da porta. A medicao de verdade foi feita no app (ver tasks/historico.md).
  */
 const css = readFileSync(resolve(import.meta.dirname, '../src/renderer/src/styles.css'), 'utf8')
 
