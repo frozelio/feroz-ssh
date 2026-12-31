@@ -1,6 +1,6 @@
 # Documentação técnica do feroz-ssh
 
-Para quem vai manter o código. O plano e o histórico das decisões estão em `tasks/plan.md` e `tasks/todo.md`.
+Para quem vai manter o código. O plano e o histórico das decisões estão em `tasks/plan.md`, `tasks/todo.md` (pendências) e `tasks/historico.md`.
 
 ## Tecnologias
 
