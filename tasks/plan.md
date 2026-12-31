@@ -1,12 +1,12 @@
 # Plano de implementacao: feroz-ssh
 
-Cliente SSH para Windows (SFTP adiado para depois da 1.0), com visual moderno e limpo. Substitui o uso do mRemoteNG 1.76.20 (WinForms, multi-protocolo, visual antigo) por um app novo focado em SSH (e, mais tarde, SFTP).
+Cliente SSH para Windows e Linux (com SFTP e SCP desde a 0.2.0), com visual moderno e limpo. Substitui o uso do mRemoteNG 1.76.20 (WinForms, multi-protocolo, visual antigo) por um app novo focado em SSH (e, mais tarde, SFTP).
 
 Fonte da especificacao: conversa com o usuario (sem SPEC.md separado). O codigo do mRemoteNG (GPL v2, publico no GitHub) serve de **referencia de comportamento**; nao ha engenharia reversa e o REA nao e necessario.
 
-## Situacao em 2026-12-30
+## Situacao em 2026-12-31
 
-Versao **0.4.1** publicada (SFTP e SCP entraram na 0.2.0; texto abaixo e historico da 0.1.x). Versoes: os ajustes sobem o ultimo numero; as novidades sobem o do meio. O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Andamento detalhado em `todo.md`.
+Versao **0.4.1** publicada (SFTP e SCP entraram na 0.2.0; texto abaixo e historico da 0.1.x). Versoes: os ajustes sobem o ultimo numero; as novidades sobem o do meio. O que este plano chama de "1.0" e o conjunto ja entregue como 0.1.x. Pendencias em `todo.md`; tarefas concluidas em `historico.md`.
 
 ## Objetivo e criterio de "pronto" (versao 1.0)
 
@@ -14,10 +14,10 @@ Versao **0.4.1** publicada (SFTP e SCP entraram na 0.2.0; texto abaixo e histori
 2. Abas de terminal SSH (xterm.js): copiar/colar, historico de rolagem, fonte Cascadia.
 3. Login por senha, chave privada (com senha da chave) e agente (Pageant / OpenSSH).
 4. Verificacao da chave do servidor (known hosts), com aviso forte se ela mudar.
-5. ~~Painel SFTP~~ **adiado para depois da 1.0** (ver a secao "Depois da 1.0"). Ate la, `scp`/`sftp` rodam numa aba do terminal.
+5. Painel SFTP: ficou fora da 1.0 e entrou na 0.2.0, junto com o SCP (ver a secao "Depois da 1.0").
 6. ~~Importar do mRemoteNG (`confCons.xml`)~~ **cortado** em 2026-12-17: poucas conexoes, cadastradas a mao. Em troca, backup proprio (exportar e importar).
 7. Tema escuro e claro, visual limpo e atual.
-8. Instalador para Windows.
+8. Instalador para Windows e pacotes para Linux (AppImage e `.deb`).
 
 **Fora do escopo:** RDP, VNC, Telnet, HTTP, ICA, serial, e qualquer outro protocolo.
 **Fase 2 (depois da 1.0):** paleta de comandos (Ctrl+K), paineis divididos, trechos de comandos, reconexao automatica (a manual, por botao, ja existe), etiquetas, jump host, tuneis (port forwarding).

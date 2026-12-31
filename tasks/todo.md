@@ -24,9 +24,11 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
 ## Conferencias do usuario
 
-- [ ] **Checkpoint 2** (apos T7): uso diario basico funciona (salvar, organizar, abrir varias abas)
-- [ ] **Checkpoint final**: todos os criterios de "pronto" do plano atendidos
-- [ ] **T43:** envio por SCP em link lento, observando a memoria do app
+Testes confirmados pelo usuario em 2026-12-31.
+
+- [x] **Checkpoint 2** (apos T7): uso diario basico funciona (salvar, organizar, abrir varias abas)
+- [x] **Checkpoint final**: todos os criterios de "pronto" do plano atendidos
+- [x] **T43:** envio por SCP em link lento, observando a memoria do app
 - [ ] **T42 (opcional):** capturas no Windows e no tema escuro
 
 ## Cortadas
