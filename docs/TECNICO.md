@@ -164,7 +164,7 @@ O número fica no `package.json` (`npm version <n> --no-git-tag-version` atualiz
 - A atualização instalando por cima ainda não foi testada.
 - Chaves DSA não autenticam: o BoringSSL do Electron não assina com elas.
 - A restauração do backup em outro computador ainda não foi testada.
-- `npm audit` aponta alertas nas ferramentas de empacotamento (`electron-builder`), que não vão no app. Atenção: `npm audit --omit=dev` deixa o Electron de fora, mas ele é distribuído junto; confira também a auditoria completa. Em 18/12/2026 não havia alerta para o Electron.
+- `npm audit` aponta alertas nas ferramentas de empacotamento (`electron-builder`), que não vão no app. Atenção: `npm audit --omit=dev` deixa o Electron de fora, mas ele é distribuído junto; confira também a auditoria completa. Em 31/12/2026 a auditoria sem o `--omit=dev` não apontava nada para o Electron; os alertas restantes eram de `tar`, `minimatch` e `semver`, via `electron-builder`.
 
 ## Licença
 
