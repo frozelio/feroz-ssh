@@ -2,6 +2,7 @@ import { Server, utils, type AuthenticationType, type ParsedKey, type SFTPWrappe
 import type { AddressInfo } from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 
 interface Protocol {
@@ -44,6 +45,8 @@ export interface TestServerOptions {
   sftpRoot?: string
   /** Quando true, recusa o subsistema SFTP mesmo com `sftpRoot` (para testar fallback SCP). */
   disableSftp?: boolean
+  /** Quando true, o `exec` so atende `scp`, como em equipamentos sem shell. */
+  noShell?: boolean
   /**
    * Como o servidor responde a um pedido que nao conhece, caso do keepalive. O RouterOS (MikroTik)
    * responde UNIMPLEMENTED; `silent` simula uma conexao morta. Padrao: REQUEST_FAILURE (OpenSSH).
@@ -176,7 +179,7 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
             rejectExec()
             return
           }
-          handleScpExec(acceptExec(), info.command, options.sftpRoot)
+          handleScpExec(acceptExec(), info.command, options.sftpRoot, !options.noShell)
         })
       })
     })
@@ -264,9 +267,10 @@ function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
     }
     try {
       const st = await fs.promises.stat(target.fsPath)
-      sftp.name(reqId, [
-        { filename: target.posixPath, longname: target.posixPath, attrs: statsToAttrs(st) },
-      ])
+      const real = await fs.promises.realpath(target.fsPath)
+      const base = await fs.promises.realpath(root)
+      const posixPath = `/${path.relative(base, real).split(path.sep).join('/')}`
+      sftp.name(reqId, [{ filename: posixPath, longname: posixPath, attrs: statsToAttrs(st) }])
     } catch (err) {
       sftp.status(reqId, mapFsErrorToSftp(err))
     }
@@ -469,6 +473,11 @@ function attachSftpHandler(sftp: SFTPWrapper, root: string): void {
       sftp.status(reqId, SFTP_STATUS.PERMISSION_DENIED)
       return
     }
+    // SFTP v3 (OpenSSH): renomear sobre um arquivo existente falha
+    if (fs.existsSync(newTarget.fsPath)) {
+      sftp.status(reqId, SFTP_STATUS.FAILURE)
+      return
+    }
     try {
       await fs.promises.rename(oldTarget.fsPath, newTarget.fsPath)
       sftp.status(reqId, SFTP_STATUS.OK)
@@ -530,8 +539,31 @@ function parseScpCommand(command: string): { mode: 'sink' | 'source'; target: st
   }
 }
 
-function handleScpExec(stream: import('ssh2').ServerChannel, command: string, root: string): void {
-  const rm = /^\s*rm -f -- (.+)$/.exec(command)
+// No Windows o `sh` vem com o Git e em geral nao esta no PATH
+const SH = process.platform === 'win32' ? 'C:\\Program Files\\Git\\bin\\sh.exe' : 'sh'
+
+/** Roda o script de verdade, com os caminhos trocados para dentro da pasta de teste. */
+function runShell(stream: import('ssh2').ServerChannel, command: string, root: string): boolean {
+  const match = /^sh -c '([^']*)' sh(.*)$/.exec(command)
+  if (!match) return false
+  const args = [...(match[2] ?? '').matchAll(/ ('(?:[^']|'\\'')*')/g)].map(
+    (m) => resolveSandboxPath(root, unquoteScpArg(m[1] ?? ''))?.fsPath ?? '',
+  )
+  const run = spawnSync(SH, ['-c', match[1] ?? '', 'sh', ...args])
+  if (run.stdout?.length) stream.write(run.stdout)
+  stream.exit(run.status ?? 127)
+  stream.end()
+  return true
+}
+
+function handleScpExec(
+  stream: import('ssh2').ServerChannel,
+  command: string,
+  root: string,
+  shell: boolean,
+): void {
+  if (shell && runShell(stream, command, root)) return
+  const rm = shell ? /^\s*rm -f -- (.+)$/.exec(command) : null
   if (rm?.[1]) {
     const victim = resolveSandboxPath(root, unquoteScpArg(rm[1]))
     if (victim) fs.rmSync(victim.fsPath, { force: true })

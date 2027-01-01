@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { ClientChannel } from 'ssh2'
 import { t, type Locale } from '@shared/i18n'
 import type { SshSession } from './ssh-session'
+import { partPath, stageLocalFile, type LocalStage } from './staging'
 
 export type ScpResult =
   { ok: true; total: number } | { ok: false; error: string; cancelled?: boolean }
@@ -40,6 +41,36 @@ export function validateScpDownloadFilename(name: string): boolean {
 }
 
 const REMOTE_CLEANUP_TIMEOUT_MS = 5000
+/** A troca pode copiar o arquivo inteiro no servidor. */
+const REMOTE_COMMIT_TIMEOUT_MS = 10 * 60 * 1000
+const SHELL_OK = 'feroz-ok'
+
+// Os scripts vao em uma linha e sem aspas simples, porque sao passados entre elas para o `sh -c`.
+const PROBE_SCRIPT = `for c in cat cp mv rm; do command -v $c >/dev/null || exit 1; done; echo ${SHELL_OK}`
+const CHECK_SCRIPT =
+  '[ -d "$1" ] && exit 3; if [ -e "$1" ]; then [ -f "$1" ] || exit 4; [ -w "$1" ] || exit 5; fi'
+// Arquivo que ja existe: parte de uma copia com `cp -p` para manter dono e permissoes.
+const COMMIT_SCRIPT = [
+  'd=$1; t=$2; [ -d "$d" ] && exit 3',
+  'if [ -e "$d" ]; then [ -f "$d" ] || exit 4',
+  'if [ -L "$d" ]; then d=$(readlink -f "$d") || exit 6; fi',
+  'm="$d.feroz$$.part"',
+  'if cp -p -- "$d" "$m" && cat -- "$t" > "$m" && mv -f -- "$m" "$d"; then rm -f -- "$t"',
+  'else rm -f -- "$m"; exit 7; fi',
+  'else mv -f -- "$t" "$d" || exit 7; fi',
+].join('; ')
+
+function shellCommand(script: string, ...args: string[]): string | null {
+  const quoted = args.map(quotePosixShellArg)
+  if (quoted.some((arg) => arg === null)) return null
+  return [`sh -c '${script}' sh`, ...quoted].join(' ')
+}
+
+function remoteCheckError(code: number | null, locale: Locale): string {
+  if (code === 3) return t(locale, 'sftp.error.isDirectory')
+  if (code === 5) return t(locale, 'sftp.error.permissionDenied')
+  return t(locale, 'sftp.error.scpFailed')
+}
 
 function closeWriteStream(ws: fs.WriteStream): Promise<void> {
   return new Promise((resolve) => {
@@ -47,15 +78,8 @@ function closeWriteStream(ws: fs.WriteStream): Promise<void> {
       resolve()
       return
     }
-    let done = false
-    const finish = (): void => {
-      if (done) return
-      done = true
-      resolve()
-    }
-    ws.once('close', finish)
+    ws.once('close', () => resolve())
     ws.destroy()
-    setTimeout(finish, 50)
   })
 }
 
@@ -105,9 +129,26 @@ export class ScpService {
       return { ok: false, error: t(locale, 'sftp.validation.remotePathRequired') }
     }
 
+    // Sem shell (ex.: equipamentos de rede) nao ha como renomear: grava direto e nunca apaga
+    const shell = await this.hasShell()
+    const tempPath = shell ? partPath(options.remotePath) : options.remotePath
+    const quotedTemp = shell ? quotePosixShellArg(tempPath) : quotedTarget
+    const check = shellCommand(CHECK_SCRIPT, options.remotePath)
+    const commit = shellCommand(COMMIT_SCRIPT, options.remotePath, tempPath)
+    if (!quotedTemp || !check || !commit) {
+      return { ok: false, error: t(locale, 'sftp.validation.remotePathRequired') }
+    }
+    if (shell) {
+      const { code } = await this.runRemote(check, REMOTE_CLEANUP_TIMEOUT_MS)
+      if (code !== 0) return { ok: false, error: remoteCheckError(code, locale) }
+    }
+    if (options.signal?.aborted) {
+      return { ok: false, error: t(locale, 'sftp.error.cancelled'), cancelled: true }
+    }
+
     let stream: ClientChannel
     try {
-      stream = await this.session.exec(`scp -t ${quotedTarget}`)
+      stream = await this.session.exec(`scp -t ${quotedTemp}`)
     } catch (err) {
       const msg = (err as Error | null)?.message
       return {
@@ -119,56 +160,94 @@ export class ScpService {
       }
     }
 
-    return this.runUploadProtocol(stream, options, baseName, mode, total, locale, quotedTarget)
+    const sent = await this.runUploadProtocol(
+      stream,
+      options,
+      baseName,
+      mode,
+      total,
+      locale,
+      shell ? quotedTemp : null,
+    )
+    if (!sent.ok || !shell) return sent
+
+    const { code } = await this.runRemote(commit, REMOTE_COMMIT_TIMEOUT_MS)
+    if (code === 0) return sent
+    await this.removeRemote(quotedTemp)
+    return { ok: false, error: remoteCheckError(code, locale) }
   }
 
-  /**
-   * Tenta apagar o arquivo parcial no servidor. Devolve false se nao foi possivel confirmar.
-   * O prazo vale para o exec inteiro (conexao meio morta pode nunca responder).
-   */
-  private removeRemote(quotedTarget: string): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
+  /** Executa um comando curto; `code` e null se nao houve resposta no prazo. */
+  private runRemote(
+    command: string,
+    timeoutMs: number,
+  ): Promise<{ code: number | null; output: string }> {
+    return new Promise((resolve) => {
       let finished = false
       let channel: ClientChannel | null = null
-      const done = (ok: boolean): void => {
+      let output = ''
+      const done = (code: number | null): void => {
         if (finished) return
         finished = true
         clearTimeout(timer)
-        if (!ok) {
+        if (code === null) {
           try {
             channel?.close()
           } catch {
             // canal ja fechado
           }
         }
-        resolve(ok)
+        resolve({ code, output })
       }
-      const timer = setTimeout(() => done(false), REMOTE_CLEANUP_TIMEOUT_MS)
+      const timer = setTimeout(() => done(null), timeoutMs)
 
-      this.session.exec(`rm -f -- ${quotedTarget}`).then(
-        (rm) => {
-          channel = rm
+      this.session.exec(command).then(
+        (ch) => {
+          channel = ch
           if (finished) {
             // exec respondeu depois do prazo: nao deixa o canal aberto
             try {
-              rm.close()
+              ch.close()
             } catch {
               // canal ja fechado
             }
             return
           }
           let exitCode: number | null = null
-          rm.on('exit', (code: number | null) => {
+          ch.on('exit', (code: number | null) => {
             exitCode = code
           })
-          rm.on('error', () => done(false))
+          ch.on('error', () => done(null))
           // O ssh2 entrega o codigo de saida no proprio 'close' (e antes disso em 'exit').
-          rm.on('close', (code?: number | null) => done((code ?? exitCode) === 0))
-          rm.resume()
+          ch.on('close', (code?: number | null) => done(code ?? exitCode))
+          ch.on('data', (chunk: Buffer) => {
+            if (output.length < 1024) output += chunk.toString('utf8')
+          })
         },
-        () => done(false),
+        () => done(null),
       )
     })
+  }
+
+  private async hasShell(): Promise<boolean> {
+    const command = shellCommand(PROBE_SCRIPT)
+    if (!command) return false
+    const { code, output } = await this.runRemote(command, REMOTE_CLEANUP_TIMEOUT_MS)
+    return code === 0 && output.includes(SHELL_OK)
+  }
+
+  /** Tenta apagar o arquivo parcial no servidor. Devolve false se nao foi possivel confirmar. */
+  private async removeRemote(quotedTarget: string): Promise<boolean> {
+    const { code } = await this.runRemote(`rm -f -- ${quotedTarget}`, REMOTE_CLEANUP_TIMEOUT_MS)
+    return code === 0
+  }
+
+  /** Existe algo no caminho? `null` quando o servidor nao tem como responder. */
+  async exists(remotePath: string): Promise<boolean | null> {
+    const command = shellCommand('[ -e "$1" ]', remotePath)
+    if (!command || !(await this.hasShell())) return null
+    const { code } = await this.runRemote(command, REMOTE_CLEANUP_TIMEOUT_MS)
+    return code === null ? null : code === 0
   }
 
   private runUploadProtocol(
@@ -178,7 +257,8 @@ export class ScpService {
     mode: string,
     total: number,
     locale: Locale,
-    quotedTarget: string,
+    /** Temporario a apagar se falhar; null quando a gravacao e direta no destino. */
+    quotedTemp: string | null,
   ): Promise<ScpResult> {
     const intervalMs = options.progressIntervalMs ?? 100
 
@@ -210,13 +290,12 @@ export class ScpService {
           resolve(res)
           return
         }
-        void this.removeRemote(quotedTarget).then((removed) => {
-          resolve(
-            removed
-              ? res
-              : { ...res, error: `${res.error} ${t(locale, 'sftp.error.scpPartialRemote')}` },
-          )
-        })
+        const warned = { ...res, error: `${res.error} ${t(locale, 'sftp.error.scpPartialRemote')}` }
+        if (!quotedTemp) {
+          resolve(warned)
+          return
+        }
+        void this.removeRemote(quotedTemp).then((removed) => resolve(removed ? res : warned))
       }
 
       const onAbort = (): void => {
@@ -356,6 +435,9 @@ export class ScpService {
       let settled = false
       let buf = Buffer.alloc(0)
       let ws: fs.WriteStream | null = null
+      let stage: LocalStage | null = null
+      // Dados que chegam enquanto o temporario e preparado ficam em `buf`
+      let preparing = false
       let total = 0
       let remaining = 0
       let transferred = 0
@@ -372,15 +454,23 @@ export class ScpService {
         } catch {
           // canal ja fechado
         }
-        if (ws) {
-          if (res.ok) {
-            await new Promise<void>((r) => ws?.end(r))
-          } else {
-            await closeWriteStream(ws)
-            await fs.promises.unlink(options.localPath).catch(() => undefined)
+        let result = res
+        if (res.ok && ws && stage) {
+          const writer = ws
+          try {
+            await new Promise<void>((r, reject) =>
+              writer.end((err?: Error | null) => (err ? reject(err) : r())),
+            )
+            await stage.commit()
+          } catch {
+            result = { ok: false, error: t(locale, 'sftp.error.localWrite') }
           }
         }
-        resolve(res)
+        if (!result.ok) {
+          if (ws) await closeWriteStream(ws)
+          await stage?.discard()
+        }
+        resolve(result)
       }
 
       const onAbort = (): void => {
@@ -390,11 +480,26 @@ export class ScpService {
 
       stream.write('\0')
 
-      stream.on('data', (chunk: Buffer) => {
+      const openStage = async (): Promise<void> => {
+        try {
+          stage = await stageLocalFile(options.localPath)
+        } catch {
+          void finish({ ok: false, error: t(locale, 'sftp.error.localWrite') })
+          return
+        }
         if (settled) return
-        buf = Buffer.concat([buf, chunk])
+        ws = fs.createWriteStream(stage.tempPath, { flags: 'wx' })
+        ws.on('error', () => {
+          void finish({ ok: false, error: t(locale, 'sftp.error.localWrite') })
+        })
+        preparing = false
+        options.onProgress?.(0, total)
+        stream.write('\0')
+        consume()
+      }
 
-        while (!settled) {
+      const consume = (): void => {
+        while (!settled && !preparing) {
           if (step === 'header') {
             if (buf.length === 0) return
             if (buf[0] === 1 || buf[0] === 2) {
@@ -428,14 +533,10 @@ export class ScpService {
 
             total = size
             remaining = size
-            ws = fs.createWriteStream(options.localPath)
-            ws.on('error', () => {
-              void finish({ ok: false, error: t(locale, 'sftp.error.localWrite') })
-            })
-            options.onProgress?.(0, total)
             step = remaining === 0 ? 'eof' : 'data'
-            stream.write('\0')
-            continue
+            preparing = true
+            void openStage()
+            return
           }
 
           if (step === 'data') {
@@ -468,6 +569,12 @@ export class ScpService {
             return
           }
         }
+      }
+
+      stream.on('data', (chunk: Buffer) => {
+        if (settled) return
+        buf = Buffer.concat([buf, chunk])
+        consume()
       })
 
       stream.on('error', () => void finish({ ok: false, error: t(locale, 'sftp.error.scpFailed') }))

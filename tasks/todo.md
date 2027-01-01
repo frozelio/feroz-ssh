@@ -11,6 +11,8 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
   - Cancelamento ou erro apaga o destino mesmo que ja existisse (remoto no envio, local no download): gravar em `.part` e renomear no final
   - No SFTP, a troca com substituicao depende do servidor (`posix-rename@openssh.com`): prever os que nao aceitam
   - Onde: `sftp-transfers.ts`, `scp-service.ts`, `SftpPanel.tsx`; textos em `pt-BR` e `en`
+  - Andamento (2027-01-01, branch `fix/t45-nao-perder-arquivos`): codigo e testes prontos no Linux. Falta rodar os testes no Windows e testar no app (o dialogo de substituir e uma transferencia cancelada)
+  - Servidor sem shell, so com SCP: o envio continua direto no destino (com confirmacao), porque nao ha como renomear
 - [ ] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
   - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado

@@ -184,6 +184,24 @@ export class SftpService {
     }
   }
 
+  /** Como o `stat`, mas "nao existe" e uma resposta, e um atalho quebrado conta como existente. */
+  async exists(
+    remotePath: string,
+  ): Promise<
+    { ok: true; exists: boolean } | { ok: false; error: string; sftpUnsupported?: boolean }
+  > {
+    try {
+      const sftp = await this.getSftp()
+      await new Promise((resolve, reject) => {
+        sftp.lstat(remotePath, (err, st) => (err ? reject(err) : resolve(st)))
+      })
+      return { ok: true, exists: true }
+    } catch (err) {
+      if ((err as { code?: number }).code === 2) return { ok: true, exists: false }
+      return { ok: false, ...translateSftpError(err, this.locale()) }
+    }
+  }
+
   async mkdir(remotePath: string): Promise<SftpOpResult> {
     try {
       const sftp = await this.getSftp()

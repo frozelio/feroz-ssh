@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
-import type { RemoteEntry } from '@shared/sftp'
+import type { FileTransferProtocol, RemoteEntry } from '@shared/sftp'
 import { useLocale } from '../locale'
 import {
   applyListError,
   beginList,
   canGoBack,
   canGoForward,
+  findUploadConflicts,
   formatBytes,
   formatOctalMode,
   joinRemotePath,
@@ -21,6 +22,8 @@ import {
   type SftpPanelState,
   type SftpSortField,
   type TransferItem,
+  type UploadConflicts,
+  type UploadTarget,
 } from '../sftp'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { Icon } from './Icon'
@@ -44,6 +47,7 @@ type ActiveModal =
   | { kind: 'chmod'; entry: RemoteEntry }
   | { kind: 'delete'; entry: RemoteEntry }
   | { kind: 'scp' }
+  | { kind: 'overwrite'; conflicts: UploadConflicts; protocol: FileTransferProtocol | undefined }
 
 function localBasename(localPath: string): string {
   const parts = localPath.split(/[\\/]/)
@@ -158,6 +162,52 @@ export function SftpPanel({
     setModal({ kind: 'scp' })
   }
 
+  const sendUploads = async (
+    targets: UploadTarget[],
+    protocol: FileTransferProtocol | undefined,
+  ) => {
+    if (!window.feroz) return
+    for (const target of targets) {
+      const res = await window.feroz.sftp.upload({
+        sessionId,
+        ...target,
+        ...(protocol ? { protocol } : {}),
+      })
+      if (!res.ok) {
+        reportUploadError(res.error, protocol)
+        return
+      }
+    }
+  }
+
+  const reportUploadError = (error: string, protocol: FileTransferProtocol | undefined) => {
+    if (protocol === 'scp') setScpError(error)
+    else onChange(applyListError(state, error))
+  }
+
+  // Nada que ja exista no servidor e substituido sem o usuario confirmar
+  const requestUploads = async (targets: UploadTarget[], protocol?: FileTransferProtocol) => {
+    const api = window.feroz
+    if (!api) return
+    let conflicts: UploadConflicts
+    try {
+      conflicts = await findUploadConflicts(targets, async (path) => {
+        const res = await api.sftp.exists({ sessionId, path, ...(protocol ? { protocol } : {}) })
+        if (!res.ok) throw new Error(res.error)
+        return res.exists
+      })
+    } catch (err) {
+      reportUploadError((err as Error).message, protocol)
+      return
+    }
+    if (conflicts.taken.length > 0) {
+      setModal({ kind: 'overwrite', conflicts, protocol })
+      return
+    }
+    setModal((current) => (current?.kind === 'scp' ? null : current))
+    await sendUploads(conflicts.free, protocol)
+  }
+
   const handleScpUpload = async (targetInput: string) => {
     if (!window.feroz) return
     const trimmed = targetInput.trim()
@@ -165,20 +215,18 @@ export function SftpPanel({
     setScpError(null)
     const files = await window.feroz.sftp.pickUploadFiles()
     if (!files || files.length === 0) return
-    for (const localPath of files) {
-      const remotePath = resolveScpUploadTarget(trimmed, localPath, files.length > 1)
-      const res = await window.feroz.sftp.upload({
-        sessionId,
-        localPath,
-        remotePath,
-        protocol: 'scp',
-      })
-      if (!res.ok) {
-        setScpError(res.error)
-        return
-      }
-    }
-    if (modal?.kind === 'scp') setModal(null)
+    const targets = files.map((localPath) => ({
+      localPath,
+      remotePath: resolveScpUploadTarget(trimmed, localPath, files.length > 1),
+    }))
+    await requestUploads(targets, 'scp')
+  }
+
+  const confirmOverwrite = (skipExisting: boolean) => {
+    if (modal?.kind !== 'overwrite') return
+    const { free, taken } = modal.conflicts
+    setModal(null)
+    void sendUploads(skipExisting ? free : [...free, ...taken], modal.protocol)
   }
 
   const handleScpDownload = async (targetInput: string) => {
@@ -205,16 +253,14 @@ export function SftpPanel({
   }
 
   const uploadLocalPaths = async (paths: string[]) => {
-    if (!window.feroz || paths.length === 0) return
+    if (paths.length === 0) return
     const baseDir = state.cwd || '/'
-    for (const localPath of paths) {
-      const remotePath = joinRemotePath(baseDir, localBasename(localPath))
-      const res = await window.feroz.sftp.upload({ sessionId, localPath, remotePath })
-      if (!res.ok) {
-        onChange(applyListError(state, res.error))
-        break
-      }
-    }
+    await requestUploads(
+      paths.map((localPath) => ({
+        localPath,
+        remotePath: joinRemotePath(baseDir, localBasename(localPath)),
+      })),
+    )
   }
 
   const handleUpload = async () => {
@@ -799,6 +845,39 @@ export function SftpPanel({
             </button>
             <button type="submit" className="btn danger" disabled={busy}>
               {t(locale, 'common.delete')}
+            </button>
+          </footer>
+        </Modal>
+      )}
+
+      {modal?.kind === 'overwrite' && (
+        <Modal
+          title={t(locale, 'sftp.overwrite.title')}
+          onClose={() => setModal(null)}
+          onSubmit={() => confirmOverwrite(false)}
+        >
+          <p>
+            {t(
+              locale,
+              modal.conflicts.unverified ? 'sftp.overwrite.unknown' : 'sftp.overwrite.exists',
+            )}
+          </p>
+          <ul className="muted">
+            {modal.conflicts.taken.map((target) => (
+              <li key={target.localPath}>{target.remotePath}</li>
+            ))}
+          </ul>
+          <footer className="modal-actions">
+            <button type="button" className="btn" autoFocus onClick={() => setModal(null)}>
+              {t(locale, 'common.cancel')}
+            </button>
+            {modal.conflicts.free.length > 0 && (
+              <button type="button" className="btn" onClick={() => confirmOverwrite(true)}>
+                {t(locale, 'sftp.overwrite.skip')}
+              </button>
+            )}
+            <button type="submit" className="btn danger">
+              {t(locale, 'sftp.overwrite.replace')}
             </button>
           </footer>
         </Modal>

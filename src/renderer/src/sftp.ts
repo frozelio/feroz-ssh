@@ -227,3 +227,33 @@ export function formatBytes(bytes: number): string {
   const rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10
   return `${rounded} ${units[idx]}`
 }
+
+export interface UploadTarget {
+  localPath: string
+  remotePath: string
+}
+
+export interface UploadConflicts {
+  /** Podem ser enviados sem perguntar. */
+  free: UploadTarget[]
+  /** Existem no servidor, ou nao foi possivel verificar. */
+  taken: UploadTarget[]
+  unverified: boolean
+}
+
+/** Separa os envios que substituiriam algo no servidor. `exists` lanca se a consulta falhar. */
+export async function findUploadConflicts(
+  targets: UploadTarget[],
+  exists: (remotePath: string) => Promise<boolean | null>,
+): Promise<UploadConflicts> {
+  const free: UploadTarget[] = []
+  const taken: UploadTarget[] = []
+  let unverified = false
+  for (const target of targets) {
+    const found = await exists(target.remotePath)
+    if (found === false) free.push(target)
+    else taken.push(target)
+    if (found === null) unverified = true
+  }
+  return { free, taken, unverified }
+}

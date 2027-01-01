@@ -3,6 +3,7 @@ import { t } from '@shared/i18n'
 import type {
   FileTransferProtocol,
   SftpListResult,
+  SftpExistsResult,
   SftpOpResult,
   SftpStatResult,
   SftpTransferEvent,
@@ -225,6 +226,23 @@ export class SessionManager {
   async sftpStat(id: string, path: string): Promise<SftpStatResult> {
     const resolved = this.resolveSftpEntry(id)
     return 'error' in resolved ? { ok: false, error: resolved.error } : resolved.sftp.stat(path)
+  }
+
+  async sftpExists(
+    id: string,
+    path: string,
+    protocol?: FileTransferProtocol,
+  ): Promise<SftpExistsResult> {
+    const resolved = this.resolveSftpEntry(id)
+    if ('error' in resolved) return { ok: false, error: resolved.error }
+    const { entry, sftp } = resolved
+    entry.scp ??= new ScpService(entry.session as SshSession)
+    if (protocol !== 'scp') {
+      const res = await sftp.exists(path)
+      // Mesma regra da fila: sem protocolo pedido, cai para SCP se nao houver SFTP
+      if (res.ok || protocol === 'sftp' || !res.sftpUnsupported) return res
+    }
+    return { ok: true, exists: await entry.scp.exists(path) }
   }
 
   async sftpMkdir(id: string, path: string): Promise<SftpOpResult> {

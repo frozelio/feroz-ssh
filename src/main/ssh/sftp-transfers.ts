@@ -13,6 +13,15 @@ import { getLocale } from '../locale'
 import type { ScpService } from './scp-service'
 import { copyParallel } from './sftp-copy'
 import { translateSftpError, type SftpService } from './sftp-service'
+import {
+  closeRemote,
+  ReplaceFailedError,
+  sftpCall,
+  stageRemoteFile,
+  watchClose,
+  type RemoteStage,
+} from './sftp-staging'
+import { stageLocalFile, type LocalStage } from './staging'
 
 export interface SftpTransferQueueOptions {
   sessionId: string
@@ -31,24 +40,30 @@ interface TransferJob {
   localPath: string
   remotePath: string
   cancelled: boolean
+  /** Trocando o destino pelo arquivo novo: ja nao da para cancelar. */
+  committing?: boolean
   abortActive?: () => void
 }
 
 interface CopySteps {
+  /** Canal usado na copia: se fechar, a transferencia falha em vez de ficar esperando. */
+  sftp: SFTPWrapper
   copy: (isCancelled: () => boolean, onBytes: (bytes: number) => void) => Promise<void>
-  /** Fecha os arquivos depois de uma copia completa. */
-  close: () => Promise<void>
-  /** Fecha e apaga o destino incompleto. */
+  /** Fecha os arquivos e coloca o novo no lugar do destino. */
+  commit: () => Promise<void>
+  /** Fecha e apaga o temporario; o destino fica como estava. */
   discard: () => Promise<void>
   errorMessage: (error: unknown) => string
 }
 
 class LocalFileError extends Error {}
 
-function closeRemote(sftp: SFTPWrapper, handle: Buffer): Promise<void> {
-  return new Promise((resolve, reject) => {
-    sftp.close(handle, (err) => (err ? reject(err) : resolve()))
-  })
+function uploadErrorMessage(err: unknown, locale: Locale): string {
+  if (err instanceof ReplaceFailedError) {
+    return t(locale, 'sftp.error.replaceFailed', { backup: err.backupPath, temp: err.tempPath })
+  }
+  if ((err as Error | null)?.message === 'IS_DIRECTORY') return t(locale, 'sftp.error.isDirectory')
+  return translateSftpError(err, locale).error
 }
 
 /** Fila de transferencias SFTP com progresso com throttling, cancelamento e limpeza de parcial. */
@@ -97,7 +112,7 @@ export class SftpTransferQueue {
 
   cancel(transferId: string): boolean {
     if (this.activeJob && this.activeJob.transferId === transferId) {
-      if (this.activeJob.cancelled) return false
+      if (this.activeJob.cancelled || this.activeJob.committing) return false
       this.activeJob.cancelled = true
       this.activeJob.abortActive?.()
       return true
@@ -121,7 +136,7 @@ export class SftpTransferQueue {
         this.emit(job, 'cancelled', 0, 0)
       }
     }
-    if (this.activeJob && !this.activeJob.cancelled) {
+    if (this.activeJob && !this.activeJob.cancelled && !this.activeJob.committing) {
       this.activeJob.cancelled = true
       this.activeJob.abortActive?.()
     }
@@ -198,6 +213,7 @@ export class SftpTransferQueue {
       return
     }
 
+    watchClose(sftp)
     if (job.direction === 'upload') {
       await this.runUpload(job, sftp, locale)
     } else {
@@ -264,14 +280,13 @@ export class SftpTransferQueue {
       return
     }
     const source = local
-    let remote: Buffer | undefined
+    let staging: Promise<RemoteStage> | undefined
 
     await this.runCopy(job, total, {
+      sftp,
       copy: async (isCancelled, onBytes) => {
-        const handle = await new Promise<Buffer>((resolve, reject) => {
-          sftp.open(job.remotePath, 'w', (err, h) => (err ? reject(err) : resolve(h)))
-        })
-        remote = handle
+        staging = stageRemoteFile(sftp, job.remotePath)
+        const { handle } = await staging
         await copyParallel({
           total,
           isCancelled,
@@ -291,19 +306,18 @@ export class SftpTransferQueue {
             }),
         })
       },
-      close: async () => {
+      commit: async () => {
         await source.close()
-        if (remote) await closeRemote(sftp, remote)
+        await (await staging)?.commit()
       },
-      // So apaga o destino se esta transferencia chegou a abri-lo
       discard: async () => {
         await source.close().catch(() => undefined)
-        if (!remote) return
-        await closeRemote(sftp, remote).catch(() => undefined)
-        await new Promise<void>((resolve) => sftp.unlink(job.remotePath, () => resolve()))
+        // Cancelamento pode chegar com a abertura ainda a caminho: espera para apagar
+        const stage = await staging?.catch(() => undefined)
+        await stage?.discard()
       },
       errorMessage: (err) =>
-        err instanceof LocalFileError ? localError : translateSftpError(err, locale).error,
+        err instanceof LocalFileError ? localError : uploadErrorMessage(err, locale),
     })
   }
 
@@ -325,19 +339,25 @@ export class SftpTransferQueue {
 
     let remote: Buffer | undefined
     let local: fs.promises.FileHandle | undefined
+    let stage: LocalStage | undefined
+    let opening: Promise<void> | undefined
 
     await this.runCopy(job, total, {
+      sftp,
       // O remoto abre primeiro: uma recusa do servidor nao pode truncar um arquivo local
       copy: async (isCancelled, onBytes) => {
-        const handle = await new Promise<Buffer>((resolve, reject) => {
-          sftp.open(job.remotePath, 'r', (err, h) => (err ? reject(err) : resolve(h)))
-        })
+        const handle = await sftpCall<Buffer>(sftp, (done) => sftp.open(job.remotePath, 'r', done))
         remote = handle
         if (isCancelled()) return
-        const target = await fs.promises.open(job.localPath, 'w').catch(() => {
+        opening = (async () => {
+          stage = await stageLocalFile(job.localPath)
+          local = await fs.promises.open(stage.tempPath, 'wx')
+        })().catch(() => {
           throw new LocalFileError()
         })
-        local = target
+        await opening
+        const target = local
+        if (!target) throw new LocalFileError()
         await copyParallel({
           total,
           isCancelled,
@@ -366,18 +386,21 @@ export class SftpTransferQueue {
           },
         })
       },
-      close: async () => {
+      commit: async () => {
         await local?.close().catch(() => {
+          throw new LocalFileError()
+        })
+        await stage?.commit().catch(() => {
           throw new LocalFileError()
         })
         if (remote) await closeRemote(sftp, remote).catch(() => undefined)
       },
       discard: async () => {
         if (remote) await closeRemote(sftp, remote).catch(() => undefined)
-        if (!local) return
+        await opening?.catch(() => undefined)
         // close espera as gravacoes em andamento, necessario para apagar no Windows
-        await local.close().catch(() => undefined)
-        await fs.promises.unlink(job.localPath).catch(() => undefined)
+        await local?.close().catch(() => undefined)
+        await stage?.discard()
       },
       errorMessage: (err) =>
         err instanceof LocalFileError
@@ -398,6 +421,13 @@ export class SftpTransferQueue {
     const aborted = new Promise<void>((resolve) => {
       job.abortActive = resolve
     })
+    // Com a conexao caida, o ssh2 pode nunca responder aos pedidos pendentes
+    let onLost = (): void => undefined
+    const lost = new Promise<never>((_, reject) => {
+      onLost = () => reject(new Error('NOT_CONNECTED'))
+    })
+    lost.catch(() => undefined)
+    steps.sftp.once('close', onLost)
     this.emit(job, 'active', 0, total)
 
     let transferred = 0
@@ -414,13 +444,17 @@ export class SftpTransferQueue {
 
     try {
       if (!job.cancelled) {
-        await Promise.race([steps.copy(() => job.cancelled, onBytes), aborted])
+        await Promise.race([steps.copy(() => job.cancelled, onBytes), aborted, lost])
       }
-      if (!job.cancelled) await steps.close()
+      if (!job.cancelled) {
+        job.committing = true
+        await steps.commit()
+      }
     } catch (error) {
       failure = { error }
     }
     job.abortActive = undefined
+    steps.sftp.removeListener('close', onLost)
 
     if (!job.cancelled && !failure) {
       const size = Math.max(total, transferred)

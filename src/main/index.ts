@@ -28,6 +28,7 @@ import {
   parseSftpCancelTransferRequest,
   parseSftpChmodRequest,
   parseSftpDeleteRequest,
+  parseSftpExistsRequest,
   parseSftpListRequest,
   parseSftpMkdirRequest,
   parseSftpPickSaveRequest,
@@ -35,7 +36,8 @@ import {
   parseSftpStatRequest,
   parseSftpTransferRequest,
   type SftpListResult,
-  type SftpOpResult,
+  type SftpExistsResult,
+  SftpOpResult,
   type SftpStatResult,
   type SftpTransferStartResult,
 } from '@shared/sftp'
@@ -368,6 +370,14 @@ function registerIpc(): void {
     return p.ok ? sessions.sftpStat(p.value.sessionId, p.value.path) : { ok: false, error: p.error }
   })
 
+  ipcMain.handle(IPC.sftpExists, async (event, raw: unknown): Promise<SftpExistsResult> => {
+    if (!isTrustedSender(event)) return refused()
+    const p = parseSftpExistsRequest(raw, getLocale())
+    return p.ok
+      ? sessions.sftpExists(p.value.sessionId, p.value.path, p.value.protocol)
+      : { ok: false, error: p.error }
+  })
+
   ipcMain.handle(IPC.sftpMkdir, async (event, raw: unknown): Promise<SftpOpResult> => {
     if (!isTrustedSender(event)) return refused()
     const p = parseSftpMkdirRequest(raw, getLocale())
@@ -448,6 +458,8 @@ function registerIpc(): void {
     const result = await dialog.showSaveDialog(mainWindow, {
       title: t(getLocale(), 'main.dialog.pickDownloadPath'),
       ...(defaultName ? { defaultPath: defaultName } : {}),
+      // No Linux, sem isto o dialogo pode nao perguntar antes de substituir
+      properties: ['showOverwriteConfirmation'],
     })
     return result.canceled || !result.filePath ? null : result.filePath
   })

@@ -392,6 +392,8 @@ const ptBR = {
   'sftp.error.alreadyExists': 'Já existe um arquivo ou pasta com esse nome.',
   'sftp.error.notDirectory': 'O caminho informado não é uma pasta.',
   'sftp.error.isDirectory': 'O caminho informado é uma pasta.',
+  'sftp.error.replaceFailed':
+    'Não foi possível concluir a troca. O arquivo antigo está em {backup} e o novo em {temp}.',
   'sftp.error.notEmpty': 'A pasta não está vazia.',
   'sftp.error.localRead': 'Não foi possível ler o arquivo local.',
   'sftp.error.localWrite': 'Não foi possível gravar o arquivo local.',
@@ -399,7 +401,7 @@ const ptBR = {
   'sftp.error.transferFailed': 'Falha na transferência do arquivo.',
   'sftp.error.scpFailed': 'Falha na transferência via SCP.',
   'sftp.error.scpPartialRemote':
-    'Não foi possível apagar o arquivo parcial no servidor; ele pode ter ficado incompleto.',
+    'Não foi possível apagar o arquivo parcial (.part ou destino) no servidor; ele pode ter ficado incompleto.',
   'sftp.error.scpInvalidFilename': 'Nome de arquivo inválido retornado pelo servidor.',
   'sftp.error.generic': 'Não foi possível concluir a operação.',
   'main.dialog.pickUploadFiles': 'Selecionar arquivos para enviar',
@@ -437,6 +439,12 @@ const ptBR = {
   'sftp.dialog.deleteTitle': 'Apagar item',
   'sftp.dialog.deleteConfirm': 'Apagar "{name}" no servidor?',
   'sftp.dialog.deleteDirNote': 'Se a pasta não estiver vazia, o servidor pode recusar.',
+  'sftp.overwrite.title': 'Substituir no servidor?',
+  'sftp.overwrite.exists': 'Já existem no servidor:',
+  'sftp.overwrite.unknown':
+    'Não foi possível verificar se já existem no servidor. Enviar pode substituir:',
+  'sftp.overwrite.replace': 'Substituir',
+  'sftp.overwrite.skip': 'Pular existentes',
   'sftp.panel.dropHint': 'Solte os arquivos aqui para enviar',
   'sftp.queue.title': 'Transferências',
   'sftp.queue.clear': 'Limpar concluídas',
@@ -834,6 +842,8 @@ const en: Record<TranslationKey, string> = {
   'sftp.error.alreadyExists': 'A file or folder with that name already exists.',
   'sftp.error.notDirectory': 'The specified path is not a folder.',
   'sftp.error.isDirectory': 'The specified path is a folder.',
+  'sftp.error.replaceFailed':
+    'Could not finish replacing the file. The old file is at {backup} and the new one at {temp}.',
   'sftp.error.notEmpty': 'The folder is not empty.',
   'sftp.error.localRead': 'Could not read the local file.',
   'sftp.error.localWrite': 'Could not write the local file.',
@@ -879,6 +889,12 @@ const en: Record<TranslationKey, string> = {
   'sftp.dialog.deleteTitle': 'Delete item',
   'sftp.dialog.deleteConfirm': 'Delete "{name}" on the server?',
   'sftp.dialog.deleteDirNote': 'If the folder is not empty, the server may refuse.',
+  'sftp.overwrite.title': 'Replace on the server?',
+  'sftp.overwrite.exists': 'These already exist on the server:',
+  'sftp.overwrite.unknown':
+    'Could not check whether these exist on the server. Uploading may replace:',
+  'sftp.overwrite.replace': 'Replace',
+  'sftp.overwrite.skip': 'Skip existing',
   'sftp.panel.dropHint': 'Drop files here to upload',
   'sftp.queue.title': 'Transfers',
   'sftp.queue.clear': 'Clear completed',

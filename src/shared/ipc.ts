@@ -10,6 +10,8 @@ import type { Locale } from './i18n'
 import type {
   SftpChmodRequest,
   SftpDeleteRequest,
+  SftpExistsRequest,
+  SftpExistsResult,
   SftpListRequest,
   SftpListResult,
   SftpMkdirRequest,
@@ -61,6 +63,7 @@ export const IPC = {
   backupDiscard: 'backup:discard',
   sftpList: 'sftp:list',
   sftpStat: 'sftp:stat',
+  sftpExists: 'sftp:exists',
   sftpMkdir: 'sftp:mkdir',
   sftpRename: 'sftp:rename',
   sftpDelete: 'sftp:delete',
@@ -151,6 +154,7 @@ export interface FerozApi {
 export interface SftpApi {
   list(request: SftpListRequest): Promise<SftpListResult>
   stat(request: SftpStatRequest): Promise<SftpStatResult>
+  exists(request: SftpExistsRequest): Promise<SftpExistsResult>
   mkdir(request: SftpMkdirRequest): Promise<SftpOpResult>
   rename(request: SftpRenameRequest): Promise<SftpOpResult>
   remove(request: SftpDeleteRequest): Promise<SftpOpResult>

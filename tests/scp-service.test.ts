@@ -160,7 +160,11 @@ describe('ScpService', () => {
     const trickyName = "/tricky'file; $(echo pwned).txt"
     const ok = await scp.upload({ localPath: localFile, remotePath: trickyName })
     expect(ok).toEqual({ ok: true, total: 6 })
-    expect(execSpy).toHaveBeenCalledWith(`scp -t '/tricky'\\''file; $(echo pwned).txt'`)
+    expect(execSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^scp -t '\/tricky'\\''file; \$\(echo pwned\)\.txt\.[0-9a-f]{8}\.part'$/,
+      ),
+    )
     expect(
       await fs.promises.readFile(path.join(remoteRoot, "tricky'file; $(echo pwned).txt"), 'utf8'),
     ).toBe('seguro')
@@ -228,6 +232,16 @@ describe('ScpService', () => {
       }
     }
 
+    /** Resposta de um servidor com shell aos comandos auxiliares (checagem e troca). */
+    function shellReply(): ClientChannel {
+      const ch = new EventEmitter()
+      setTimeout(() => {
+        ch.emit('data', Buffer.from('feroz-ok\n'))
+        ch.emit('close', 0)
+      }, 1)
+      return ch as unknown as ClientChannel
+    }
+
     const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms))
 
     it('espera o canal esvaziar antes de ler mais e conta so o que o canal aceitou', async () => {
@@ -240,7 +254,7 @@ describe('ScpService', () => {
       const fake = fakeUploadChannel()
       const session = {
         getLocale: () => 'pt-BR' as const,
-        exec: async () => fake.ch,
+        exec: async (cmd: string) => (cmd.startsWith('sh ') ? shellReply() : fake.ch),
       } as unknown as SshSession
       const progress: number[] = []
       const done = new ScpService(session).upload({
@@ -309,7 +323,7 @@ describe('ScpService', () => {
         getLocale: () => 'en' as const,
         exec: async (cmd: string) => {
           if (cmd.startsWith('rm ')) throw new Error('unsupported')
-          return fake.ch
+          return cmd.startsWith('sh ') ? shellReply() : fake.ch
         },
       } as unknown as SshSession
       const controller = new AbortController()
@@ -342,7 +356,7 @@ describe('ScpService', () => {
           exec: (cmd: string) =>
             cmd.startsWith('rm ')
               ? new Promise<ClientChannel>(() => undefined)
-              : Promise.resolve(fake.ch),
+              : Promise.resolve(cmd.startsWith('sh ') ? shellReply() : fake.ch),
         } as unknown as SshSession
         const controller = new AbortController()
         const done = new ScpService(session).upload({
@@ -371,14 +385,14 @@ describe('ScpService', () => {
       const file = path.join(dir, 'a.bin')
       await fs.promises.writeFile(file, 'x')
       const fake = fakeUploadChannel()
-      const exec = vi.fn(async () => fake.ch)
+      const exec = vi.fn(async (cmd: string) => (cmd.startsWith('sh ') ? shellReply() : fake.ch))
       const session = { getLocale: () => 'en' as const, exec } as unknown as SshSession
       const done = new ScpService(session).upload({ localPath: file, remotePath: '/a.bin' })
       await tick()
       fake.emit(Buffer.from('\x01Permission denied\n'))
       const res = await done
       expect(res.ok).toBe(false)
-      expect(exec).toHaveBeenCalledTimes(1)
+      expect(exec.mock.calls.some(([cmd]) => cmd.startsWith('rm '))).toBe(false)
     })
   })
 })

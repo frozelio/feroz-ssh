@@ -65,6 +65,15 @@ export interface SftpStatRequest {
   path: string
 }
 
+export interface SftpExistsRequest {
+  sessionId: string
+  path: string
+  protocol?: FileTransferProtocol
+}
+
+/** `exists: null` quando o servidor nao permite verificar. */
+export type SftpExistsResult = { ok: true; exists: boolean | null } | { ok: false; error: string }
+
 export interface SftpMkdirRequest {
   sessionId: string
   path: string
@@ -169,6 +178,20 @@ export function parseSftpStatRequest(
   const path = parseRemotePath(raw['path'], locale)
   if (!path.ok) return path
   return { ok: true, value: { sessionId: sessionId.value, path: path.value } }
+}
+
+export function parseSftpExistsRequest(
+  raw: unknown,
+  locale: Locale = DEFAULT_LOCALE,
+): Parsed<SftpExistsRequest> {
+  const base = parseSftpStatRequest(raw, locale)
+  if (!base.ok) return base
+  const protocol = parseTransferProtocol((raw as Record<string, unknown>)['protocol'], locale)
+  if (!protocol.ok) return protocol
+  return {
+    ok: true,
+    value: { ...base.value, ...(protocol.value ? { protocol: protocol.value } : {}) },
+  }
 }
 
 export function parseSftpMkdirRequest(

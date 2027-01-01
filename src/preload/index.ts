@@ -55,6 +55,7 @@ const api: FerozApi = {
   sftp: {
     list: (request) => ipcRenderer.invoke(IPC.sftpList, request),
     stat: (request) => ipcRenderer.invoke(IPC.sftpStat, request),
+    exists: (request) => ipcRenderer.invoke(IPC.sftpExists, request),
     mkdir: (request) => ipcRenderer.invoke(IPC.sftpMkdir, request),
     rename: (request) => ipcRenderer.invoke(IPC.sftpRename, request),
     remove: (request) => ipcRenderer.invoke(IPC.sftpDelete, request),
