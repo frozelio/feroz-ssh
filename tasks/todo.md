@@ -1,6 +1,6 @@
 # feroz-ssh: lista de tarefas
 
-Versao atual: **0.4.1** publicada; **0.4.2** em preparo no branch `fix/t45-nao-perder-arquivos`. Plano e decisoes: `plan.md`. Tarefas concluidas, testes e publicacoes anteriores: `historico.md`.
+Versao atual: **0.4.2** (Windows e Linux). Plano e decisoes: `plan.md`. Tarefas concluidas, testes e publicacoes anteriores: `historico.md`.
 Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
 ## Em aberto (do mais rapido ao mais trabalhoso)
@@ -12,7 +12,7 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
   - No SFTP, a troca com substituicao depende do servidor (`posix-rename@openssh.com`): prever os que nao aceitam
   - Onde: `sftp-transfers.ts`, `scp-service.ts`, `SftpPanel.tsx`; textos em `pt-BR` e `en`
   - Andamento (2027-01-01, branch `fix/t45-nao-perder-arquivos`): codigo e testes prontos no Linux. Testado pelo usuario no Windows em 2027-01-01 (testes e app, com o instalador 0.4.2). Release `v0.4.2` publicada com o instalador do Windows.
-  - [ ] No Linux: anexar os pacotes a release `v0.4.2` (passos 5 e 6 de "Como publicar uma versao")
+  - [x] No Linux: pacotes anexados a release `v0.4.2` e `.deb` instalado pelo usuario em 2027-01-01
   - Servidor sem shell, so com SCP: o envio continua direto no destino (com confirmacao), porque nao ha como renomear
 - [ ] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
