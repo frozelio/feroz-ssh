@@ -3,6 +3,14 @@
 Versao atual: **0.4.2** (Windows e Linux). Plano e decisoes: `plan.md`. Tarefas concluidas, testes e publicacoes anteriores: `historico.md`.
 Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
+## Para a proxima versao (ja no `main`, ainda nao publicado)
+
+Ao publicar, incluir nas notas da release e esvaziar esta lista.
+
+- **T46** (`27885f8`, 2027-01-01): limite de 8 KiB no que o servidor SCP manda antes dos dados, no envio e no download. Conferido no app no Linux; rodar `npm test` no Windows
+  - Nota (pt): O app agora encerra a transferencia SCP se o servidor mandar um cabecalho ou mensagem grande demais, em vez de consumir memoria sem limite
+  - Nota (en): The app now aborts an SCP transfer if the server sends an oversized header or message, instead of using memory without limit
+
 ## Em aberto (do mais rapido ao mais trabalhoso)
 
 - [x] **T45 Nao perder arquivos ao transferir** (prioridade: primeiro desta lista; analise de seguranca de 2026-12-31, visto no codigo, ainda nao reproduzido)
