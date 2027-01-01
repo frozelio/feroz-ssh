@@ -14,7 +14,8 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
   - Andamento (2027-01-01, branch `fix/t45-nao-perder-arquivos`): codigo e testes prontos no Linux. Testado pelo usuario no Windows em 2027-01-01 (testes e app, com o instalador 0.4.2). Release `v0.4.2` publicada com o instalador do Windows.
   - [x] No Linux: pacotes anexados a release `v0.4.2` e `.deb` instalado pelo usuario em 2027-01-01
   - Servidor sem shell, so com SCP: o envio continua direto no destino (com confirmacao), porque nao ha como renomear
-- [ ] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
+- [x] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
+  - Andamento (2027-01-01, branch `fix/t46-limite-cabecalho-scp`): limite de 8 KiB no envio e no download, com testes. Conferido pelo usuario no app (Linux) em 2027-01-01. Vai na proxima versao
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
   - Cada conexao da previa tem caixa de marcacao, com "marcar todas" e "desmarcar todas"; nada e apagado
   - Novas e as que atualizam uma existente vem marcadas; as que parecem repetidas (mesmo servidor, porta e usuario, outro identificador) vem desmarcadas, com aviso

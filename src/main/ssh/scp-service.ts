@@ -44,6 +44,8 @@ const REMOTE_CLEANUP_TIMEOUT_MS = 5000
 /** A troca pode copiar o arquivo inteiro no servidor. */
 const REMOTE_COMMIT_TIMEOUT_MS = 10 * 60 * 1000
 const SHELL_OK = 'feroz-ok'
+/** Maximo guardado de confirmacoes, cabecalho e mensagens de erro; um nome tem ate 255 bytes. */
+const MAX_CONTROL_BYTES = 8 * 1024
 
 // Os scripts vao em uma linha e sem aspas simples, porque sao passados entre elas para o `sh -c`.
 const PROBE_SCRIPT = `for c in cat cp mv rm; do command -v $c >/dev/null || exit 1; done; echo ${SHELL_OK}`
@@ -322,6 +324,10 @@ export class ScpService {
       stream.on('data', (chunk: Buffer) => {
         if (settled) return
         buf = Buffer.concat([buf, chunk])
+        if (buf.length > MAX_CONTROL_BYTES) {
+          finish({ ok: false, error: t(locale, 'sftp.error.scpFailed') })
+          return
+        }
 
         if (step === 'init') {
           const ack = checkAck()
@@ -575,6 +581,9 @@ export class ScpService {
         if (settled) return
         buf = Buffer.concat([buf, chunk])
         consume()
+        if (buf.length > MAX_CONTROL_BYTES) {
+          void finish({ ok: false, error: t(locale, 'sftp.error.scpFailed') })
+        }
       })
 
       stream.on('error', () => void finish({ ok: false, error: t(locale, 'sftp.error.scpFailed') }))
