@@ -5,13 +5,14 @@ Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
 ## Em aberto (do mais rapido ao mais trabalhoso)
 
-- [ ] **T45 Nao perder arquivos ao transferir** (prioridade: primeiro desta lista; analise de seguranca de 2026-12-31, visto no codigo, ainda nao reproduzido)
+- [x] **T45 Nao perder arquivos ao transferir** (prioridade: primeiro desta lista; analise de seguranca de 2026-12-31, visto no codigo, ainda nao reproduzido)
   - Comecar por testes que reproduzam, em SFTP e SCP, envio e download
   - Envio por botao ou arrastar sobrescreve o arquivo remoto sem perguntar: pedir confirmacao
   - Cancelamento ou erro apaga o destino mesmo que ja existisse (remoto no envio, local no download): gravar em `.part` e renomear no final
   - No SFTP, a troca com substituicao depende do servidor (`posix-rename@openssh.com`): prever os que nao aceitam
   - Onde: `sftp-transfers.ts`, `scp-service.ts`, `SftpPanel.tsx`; textos em `pt-BR` e `en`
-  - Andamento (2027-01-01, branch `fix/t45-nao-perder-arquivos`): codigo e testes prontos no Linux. Falta rodar os testes no Windows e testar no app (o dialogo de substituir e uma transferencia cancelada)
+  - Andamento (2027-01-01, branch `fix/t45-nao-perder-arquivos`): codigo e testes prontos no Linux. Testado pelo usuario no Windows em 2027-01-01 (testes e app, com o instalador 0.4.2). Release `v0.4.2` publicada com o instalador do Windows.
+  - [ ] No Linux: anexar os pacotes a release `v0.4.2` (passos 5 e 6 de "Como publicar uma versao")
   - Servidor sem shell, so com SCP: o envio continua direto no destino (com confirmacao), porque nao ha como renomear
 - [ ] **T46 Limitar o cabecalho SCP** (rapido) - no download, um servidor malicioso pode mandar um cabecalho sem fim e consumir memoria (`scp-service.ts`); testar
 - [ ] **T31 Importacao de backup com selecao** - hoje as conexoes do backup se somam as salvas sem escolha
