@@ -1,6 +1,6 @@
 # feroz-ssh: lista de tarefas
 
-Versao atual: **0.4.1** (Windows e Linux). Plano e decisoes: `plan.md`. Tarefas concluidas, testes e publicacoes anteriores: `historico.md`.
+Versao atual: **0.4.1** publicada; **0.4.2** em preparo no branch `fix/t45-nao-perder-arquivos`. Plano e decisoes: `plan.md`. Tarefas concluidas, testes e publicacoes anteriores: `historico.md`.
 Marque `[x]` ao concluir (testes verdes + resultado visivel).
 
 ## Em aberto (do mais rapido ao mais trabalhoso)
