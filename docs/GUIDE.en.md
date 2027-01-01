@@ -135,8 +135,11 @@ In a connected session, click **Files** on the terminal top bar to open the side
 
 - **Browse:** double-click a folder to open it; type a remote path and press `Enter`; **Back**, **Forward**, **Up one level**, **Refresh**, and **Show hidden** are in the header.
 - **Actions:** **Upload** (or drag and drop files from your computer onto the panel), **Download** (or double-click/`Enter` on a file), **New folder**, **Rename** (`F2`), **`chmod`** (octal permissions such as `755` or `644`), and **Delete** (`Delete`, with confirmation). Rename, permissions, copy path, and delete are also in the right-click menu of each item.
-- **Transfer queue:** shows progress and protocol (**SFTP** or **SCP**), lets you cancel an active/queued transfer, and clear finished items. If an SCP upload is cancelled or fails midway, the app tries to delete the partial file on the server. On a failure, if it cannot, the message warns that the file may be left incomplete; on cancel there is no warning, so check the server if it does not accept `rm`.
+- **Replacing:** if the file already exists on the server, the app asks before uploading (**Replace**, **Cancel** or, when the batch also has new files, **Skip existing**). If it cannot check, it says so and asks for the same confirmation. On download, the save dialog does the asking.
+- **Cancel and errors:** the file that was already at the destination stays as it was. The app writes to a temporary (`.part`) file in the same folder and swaps it in at the end, so you need permission to create files in that folder and free space for the new one.
+- **Transfer queue:** shows progress and protocol (**SFTP** or **SCP**), lets you cancel an active/queued transfer, and clear finished items.
 - **SCP-only servers:** if the server refuses SFTP, the panel explains that SCP cannot browse folders and lets you upload or download by entering the full remote path. You can also trigger direct SCP transfers via the **SCP** button.
+- **SCP-only servers without a shell** (common on network devices): there is no way to rename, so an upload writes straight to the destination, after confirmation. If it is cancelled or fails, the file on the server may be left incomplete. On failure the message warns you; on cancel there is no warning, so check the server.
 
 ## Appearance and preferences
 

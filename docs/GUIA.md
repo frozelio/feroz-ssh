@@ -135,8 +135,11 @@ Em uma sessão conectada, clique em **Arquivos** na barra superior do terminal p
 
 - **Navegar:** duplo clique em uma pasta abre; a barra de caminho aceita digitar o caminho e `Enter`; **Voltar**, **Avançar**, **Subir nível**, **Atualizar** e **Mostrar ocultos** ficam no cabeçalho.
 - **Ações:** **Enviar** (ou arrastar arquivos do computador para o painel), **Baixar** (ou duplo clique/Enter em um arquivo), **Nova pasta**, **Renomear** (`F2`), **Permissões** (em octal, como `755` ou `644`) e **Apagar** (`Delete`, com confirmação). Renomear, permissões, copiar caminho e apagar também estão no menu do botão direito sobre o item.
-- **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas. Se um envio por SCP for cancelado ou falhar no meio, o app tenta apagar o arquivo parcial no servidor. Numa falha, se não conseguir, a mensagem avisa que ele pode ter ficado incompleto; ao cancelar, não há aviso, então confira no servidor se o servidor não aceita `rm`.
+- **Substituir:** se o arquivo já existir no servidor, o app pergunta antes de enviar (**Substituir**, **Cancelar** ou, se houver arquivos novos na mesma leva, **Pular existentes**). Se não der para verificar, ele avisa e pede a mesma confirmação. No download, quem pergunta é a janela de salvar.
+- **Cancelamento e erro:** o arquivo que já existia no destino continua como estava. O app grava num arquivo temporário (`.part`) na mesma pasta e só troca no final, por isso é preciso poder criar arquivos nessa pasta e ter espaço livre para o novo.
+- **Fila de transferências:** mostra o progresso, o protocolo (**SFTP** ou **SCP**), permite cancelar uma transferência em andamento e limpar as concluídas.
 - **Servidores só com SCP:** se o servidor recusar SFTP, o painel avisa que o SCP não lista pastas e mostra campos para enviar ou baixar informando o caminho remoto completo. Também é possível abrir o envio/download direto pelo botão **SCP**.
+- **Servidores só com SCP e sem shell** (comum em equipamentos de rede): não há como renomear, então o envio grava direto no destino, depois da confirmação. Se for cancelado ou falhar, o arquivo no servidor pode ficar incompleto. Numa falha a mensagem avisa; ao cancelar não há aviso, então confira no servidor.
 
 ## Aparência e preferências
 
